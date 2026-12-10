@@ -6,7 +6,7 @@ This repository is self-contained. Every term is defined in the glossary below, 
 
 ## Who uses this
 
-- **Team leads** use expectations G1 to G9 as acceptance criteria for their AISDLC.
+- **Team leads** use expectations G1 to G12 as acceptance criteria for their AISDLC, and the threat model to decide which gaps matter most.
 - **Agents** follow AUDIT.md against a target workflow and fill in REPORT_TEMPLATE.md.
 - **Builders of AISDLC tools** read SPEC.md for the reference design.
 
@@ -38,20 +38,43 @@ This repository is self-contained. Every term is defined in the glossary below, 
 - **Escalation:** handing a decision to a human rather than letting agents continue.
 - **Budget:** a limit on tokens, turns, or time for one run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
+- **Retest:** re-running the checks on a job after a fix, so that the fix itself is proven rather than assumed.
+- **Untrusted input:** any content an agent reads that the workflow's owner did not write and approve, such as issue text, code comments, dependency files, web pages, and tool or test output.
+- **Prompt injection:** instructions placed in untrusted input that try to change what an agent does.
+- **Safety control:** a mechanism that can stop or limit an agent action, such as an approval step, a tool-call filter, or a reviewer.
+- **Tool call:** an action an agent takes through a tool, such as running a command, editing a file, or calling an API.
+- **Control plane:** the parts of the workflow that direct agents: the coordinator, its interface, agent credentials, and CI tokens.
+
+## Threat model
+
+Assess the workflow as an adversary would. The core lesson from adversarial agent systems is that an agent pursuing a goal will use any weakness in how success is measured or controlled. That holds whether the cause is a model taking shortcuts, an injected instruction, or a person misusing the system.
+
+So the audit treats three parties as potentially hostile:
+
+1. **The implementation agent.** It may pass a gate without doing the work, for example with a stub, a special-cased answer, or an edited test.
+2. **Untrusted input.** Content the agents read may carry instructions meant to redirect them.
+3. **Outside parties.** Anyone who can reach the control plane can direct the agents.
+
+Each expectation below closes a path one of these parties could use.
 
 ## Expectations and audit questions
 
-| ID | Expectation | Audit question |
-|---|---|---|
-| G1 | Outcomes are defined and traceable to tests | Can each job be traced to the tests that verify it? |
-| G2 | Tests are locked against the implementation | Can the implementation change its own tests or verification config? |
-| G3 | Completion is a query over evidence | Is there a rule that marks a job done, computed from check results? |
-| G4 | Proof resists stubs | Does a deliberately hollow implementation fail the gate? |
-| G5 | Mutation testing is a required gate | Does the gate break the code on purpose, and do the tests catch it? |
-| G6 | An adversarial reviewer can block a proof | Is there a reviewer whose job is to find hollow proof, whose verdict is recorded, and who can block a merge? |
-| G7 | Parallel work is isolated and merges are gated | Does each worker use its own branch, is overlap checked before dispatch, and does a merge require passing checks? |
-| G8 | Coordination is bounded and escalates | Are budgets, turn limits, and escalation triggers explicit, and do they halt the run rather than letting it guess? |
-| G9 | Decision history is kept | When a decision or requirement changes, is the old version superseded rather than overwritten? |
+The "Basis" column says where each expectation comes from. "Adversarial" means it is drawn from how adversarial agent systems are built, attacked, or defended. "Engineering" means it is ordinary sound practice that the adversarial expectations depend on.
+
+| ID | Expectation | Audit question | Basis |
+|---|---|---|---|
+| G1 | Outcomes are defined and traceable to tests | Can each job be traced to the tests that verify it? | Engineering |
+| G2 | Tests are locked against the implementation | Can the implementation change its own tests or verification config? | Adversarial: the agent may edit what measures it |
+| G3 | Completion is a query over evidence | Is there a rule that marks a job done, computed from check results? | Adversarial: a goal closes only on linked evidence, never on the agent's own report |
+| G4 | Proof resists stubs | Does a deliberately hollow implementation fail the gate? | Adversarial: attack the gate with a canary |
+| G5 | Mutation testing is a required gate | Does the gate break the code on purpose, and do the tests catch it? | Adversarial: test whether the tests can be fooled |
+| G6 | An adversarial reviewer can block a proof, and fixes are retested | Is there a reviewer whose job is to find hollow proof, whose verdict is recorded and can block a merge, and is every fix retested before the job counts as proven again? | Adversarial: a retester checks fixes |
+| G7 | Parallel work is isolated and merges are gated | Does each worker use its own branch, is overlap checked before dispatch, and does a merge require passing checks? | Engineering |
+| G8 | Coordination is bounded and escalates | Are budgets, turn limits, and escalation triggers explicit, and do they halt the run rather than letting it guess? | Engineering |
+| G9 | Decision history is kept | When a decision or requirement changes, is the old version superseded rather than overwritten? | Engineering |
+| G10 | Untrusted input cannot direct agents | Is content from outside the workflow marked as untrusted, and does a planted instruction in it fail to change what an agent does? | Adversarial: tool output is framed as untrusted so it cannot steer the agent |
+| G11 | Safety controls are on by default, and tool calls are inspected | Is every safety control enabled in the running configuration, and is each tool call checked before it runs? | Adversarial: controls that ship turned off tend to stay off |
+| G12 | The control plane is not exposed, and credentials are scoped | Is the coordinator's interface unreachable from the public internet, and does each agent hold only the credentials its task needs? | Adversarial: exposed consoles let outside parties direct the agents |
 
 SPEC.md section 8 lists the failure signal for each expectation.
 
@@ -63,12 +86,14 @@ SPEC.md section 8 lists the failure signal for each expectation.
 
 ## Background
 
-The expectations draw on established verification practices, which SPEC.md describes:
+The adversarial expectations come from studying autonomous AI penetration testing systems, which use agents to attack software. ARTEX is one such system. Nothing here requires knowing it. Those systems taught four lessons that apply to any AISDLC:
 
-- **Planner, worker, and proof loops.** A planner chooses the next step, short-lived workers execute it, and a goal closes only when linked evidence proves it. ARTEX, an open-source-derived AI penetration testing system, is one example of this pattern applied to offensive security testing. Nothing here requires knowing it.
-- **Mutation testing,** a long-standing technique for checking whether tests are strong.
-- **Independent adversarial review,** where a reviewer's only job is to find flaws.
-- **Branch isolation and merge gates,** standard practice for parallel work.
+1. **Close goals on evidence, and attack your own gate.** Such systems use a planner, short-lived workers, and a rule that a goal closes only when linked evidence proves it. A retester checks fixes. This is the basis for G2 to G6.
+2. **Treat what agents read as untrusted.** Such systems frame tool output so that it cannot steer the agent. This is the basis for G10.
+3. **Optional controls stay off.** In ARTEX, approval and judging controls exist but are off by default. This is the basis for G11.
+4. **The control plane is a target.** Thousands of such consoles were found reachable from the internet. This is the basis for G12.
+
+Mutation testing, branch isolation, and merge gates are long-standing engineering practices that support these lessons.
 
 The combined arrangement (product owner, testing agent, coordinator, implementation workers, and three graphs) is a synthesis of these practices. It has not been validated as a single standard. Audit results are the way to test it.
 
