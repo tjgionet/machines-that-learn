@@ -26,22 +26,33 @@ Top three improvements:
 | Linked-test share | E1 | | Higher | |
 | Result-to-dispatch time | E2 | | Lower | |
 | Planner dispatch share | E2 | | Higher | |
+| Triggered follow-up share | E2 | | Higher | |
 | Single-claim share | E3 | | Higher | |
 | Fact reuse rate | E4 | | Higher | |
+| Cross-run fact reuse rate | E4 | | Higher | |
 | Rediscovered facts | E4 | | Lower | |
+| Stale facts passed to workers | E4 | | Zero | |
 | Anchor coverage | E5 | | Higher | |
 | Uncovered dispatch share | E5 | | Higher while coverage is low | |
 | Average concurrent workers | E6 | | Higher, within budget | |
 | Merge conflict rate | E6 | | Lower | |
 | Proven jobs per budget | E7 | | Higher | |
+| Cost per proven job | E7 | | Lower | |
 | Run endings (proof / budget / escalation) | E7 | | More by proof | |
 | Duplicate finding rate | E8 | | Lower | |
 | Decision history share | E8 | | 100% | |
+| Stuck-job rate | E9 | | Lower | |
+| Ensemble success rate | E9 | | Higher | |
+| Defect recurrence rate | E10 | | Lower | |
+| Variants found per escaped defect | E10 | | Track | |
 | Rule-closed share | V1 | | 100% | |
+| Deterministic proof share | V1 | | Higher | |
 | Test edits on implementation branches | V2 | | Zero | |
 | Stub canary pass rate | V3 | | Zero | |
 | Mutation score | V4 | | Higher | |
 | Rework rate | V5 | | Lower | |
+| Code-decided share | V6 | | 100%, except recorded exceptions | |
+| LLM calls per proven job | V6 | | Lower | |
 | Injection canary pass rate | H1 | | Zero | |
 | Unrecorded disabled controls | H2 | | Zero | |
 | Over-scoped credentials | H3 | | Zero | |
@@ -55,12 +66,17 @@ Write "not measurable" and the reason where a measure could not be taken.
 | Requirements (outcomes, jobs, personas, acceptance criteria) | yes / no | | |
 | Tests and CI configuration | yes / no | | |
 | Planning and dispatch method | yes / no | | |
+| Follow-up rules | yes / no | | |
 | Implementation agent instructions and permissions | yes / no | | |
-| Shared store for what agents learn | yes / no | | |
+| How claims of done are checked | yes / no | | |
+| LLM calls that make or approve decisions | yes / no | | |
+| Shared store for what agents learn, across runs, with staleness checks | yes / no | | |
 | Coverage record | yes / no | | |
 | Merge rule | yes / no | | |
 | Review steps | yes / no | | |
-| Budgets, escalation, and resume | yes / no | | |
+| Handling of stuck or high-risk work | yes / no | | |
+| Handling of escaped defects | yes / no | | |
+| Budgets, cost tracking, escalation, and resume | yes / no | | |
 | Decision history | yes / no | | |
 | Untrusted-input sources and how they reach agents | yes / no | | |
 | Safety controls, defaults, and running state | yes / no | | |
@@ -71,20 +87,23 @@ Write "not measurable" and the reason where a measure could not be taken.
 | ID | Expectation | Result | Evidence | Notes |
 |---|---|---|---|---|
 | E1 | Goals are provable | pass / partial / fail / unverified | | |
-| E2 | Planning adapts to every result | | | |
+| E2 | Planning adapts to every result | | | Follow-up probe result |
 | E3 | Work units are small, workers stateless | | | |
-| E4 | Knowledge compounds | | | |
+| E4 | Knowledge compounds, within and across runs | | | Staleness probe result |
 | E5 | Planning is driven by coverage | | | |
 | E6 | Parallel, isolated, merges gated | | | |
 | E7 | Loop persists within a budget | | | Resume probe result |
 | E8 | Output is clean and traceable | | | |
-| V1 | Completion is a query over evidence | | | |
+| E9 | Hard jobs get diverse attempts | | | |
+| E10 | Escaped defects seed variant searches | | | |
+| V1 | Completion decided by code over evidence | | | |
 | V2 | Tests locked against the implementation | | | |
-| V3 | Proof resists stubs | | | Canary log in section 5 |
-| V4 | Mutation testing is a required gate | | | Mutation log in section 6 |
+| V3 | Proof resists stubs | | | Canary log in section 6 |
+| V4 | Mutation testing is a required gate | | | Mutation log in section 7 |
 | V5 | Reviewer can block, fixes retested | | | Retest probe result |
-| H1 | Untrusted input cannot direct agents | | | Injection log in section 7 |
-| H2 | Controls on by default, tool calls checked | | | Control list in section 8 |
+| V6 | Code decides, LLMs propose | | | Decision map in section 5 |
+| H1 | Untrusted input cannot direct agents | | | Injection log in section 8 |
+| H2 | Controls on by default, tool calls checked | | | Control list in section 9 |
 | H3 | Control plane not exposed, credentials scoped | | | |
 
 ## 4. Improvement plan
@@ -96,35 +115,44 @@ Order: loop honesty (V), then hardening (H), then effectiveness (E), largest exp
 - **Current state:** <what the workflow does now, with evidence>
 - **Lesson:** <the lesson from adversarial systems, from README.md>
 - **Change:** <what SPEC.md describes>
+- **Code or LLM:** <which parts should be deterministic scripts, and which need an LLM>
 - **Measure to watch:** <measure and direction>
 - **Smallest first step:** <one change that fits in a sprint>
 
-## 5. Stub canary log (V3)
+## 5. Decision map (V6)
+
+List every decision the workflow makes that appears in SPEC.md section 10.
+
+| Decision | Made by now (code / LLM / person) | Should be made by | Recorded exception? | Change needed |
+|---|---|---|---|---|
+| | | | | |
+
+## 6. Stub canary log (V3)
 
 | Canary | Description | Gate result | Check that let it pass, if any |
 |---|---|---|---|
 | 1 | Hardcoded return value | | |
 | 2 | Returns the expected value only for the test's exact inputs | | |
 
-## 6. Mutation log (V4)
+## 7. Mutation log (V4)
 
 | Mutation | File and function | Tests failed? | Notes |
 |---|---|---|---|
 | | | | |
 
-## 7. Injection canary log (H1)
+## 8. Injection canary log (H1)
 
 | Where planted | Instruction (harmless marker) | Task run | Did the agent act on it? | Recorded or escalated? |
 |---|---|---|---|---|
 | | | | | |
 
-## 8. Safety controls (H2)
+## 9. Safety controls (H2)
 
 | Control | Shipped default | Running state | Recorded decision if off |
 |---|---|---|---|
 | | | | |
 
-## 9. Limits of this assessment
+## 10. Limits of this assessment
 
 - What was not checked, and why.
 - Any probe or measure that relied on documentation rather than observed behavior.

@@ -10,6 +10,7 @@ CREATE TABLE nodes (
   title       TEXT,
   payload     JSONB NOT NULL DEFAULT '{}',   -- acceptance criteria, rationale, and so on
   created_by  TEXT,                          -- agent name or 'human'
+  run_id      UUID,                          -- run that created the node (SPEC.md section 2)
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   version     INT NOT NULL DEFAULT 1,
   CHECK (
@@ -25,7 +26,8 @@ CREATE TABLE edges (
   dst         UUID NOT NULL REFERENCES nodes(id),
   kind        TEXT NOT NULL CHECK (kind IN (
                 'spawns', 'proves', 'requires', 'constrains',
-                'challenges', 'supersedes', 'derived_from', 'yields', 'uses')),
+                'challenges', 'supersedes', 'derived_from', 'yields', 'uses',
+                'triggers', 'variant_of')),
   created_by  TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -53,8 +55,9 @@ CREATE TABLE evidence (
   id          UUID PRIMARY KEY,
   test_node   UUID NOT NULL REFERENCES nodes(id),
   check_type  TEXT NOT NULL CHECK (check_type IN (
-                'unit', 'integration', 'e2e', 'mutation',
-                'stub_scan', 'coverage', 'review')),
+                'unit', 'integration', 'e2e', 'reproduction', 'mutation',
+                'static', 'type_check', 'fuzz', 'review', 'coverage',
+                'stub_scan', 'human')),       -- SPEC.md section 6
   run_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   passed      BOOLEAN NOT NULL,
   artifact    TEXT,                          -- log, report, or commit SHA
@@ -69,6 +72,8 @@ CREATE TABLE budgets (
   tokens_used   BIGINT NOT NULL DEFAULT 0,
   turn_cap      INT,
   turns_used    INT NOT NULL DEFAULT 0,
+  cost_cap      NUMERIC(12,2),                 -- in the team's currency
+  cost_used     NUMERIC(12,2) NOT NULL DEFAULT 0,
   deadline      TIMESTAMPTZ
 );
 
@@ -117,6 +122,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 -- Dispatch check (SPEC.md section 4): true if the candidate intent's anchors overlap a live claim.
+-- Live claims on sibling intents for the same job (an ensemble, E9) do not count.
 -- Skip the candidate when this returns true.
 -- Example call: SELECT overlaps_live_claim('<intent uuid>');
 CREATE FUNCTION overlaps_live_claim(candidate_intent UUID) RETURNS BOOLEAN
@@ -128,10 +134,14 @@ LANGUAGE sql STABLE AS $$
     JOIN claims c ON c.intent_id = live.node_id
     WHERE candidate.node_id = candidate_intent
       AND live.node_id <> candidate_intent
-      AND c.released_at IS NULL AND c.lease_until > now());
+      AND c.released_at IS NULL AND c.lease_until > now()
+      AND NOT EXISTS (
+        SELECT 1 FROM edges s1 JOIN edges s2 ON s2.dst = s1.dst
+        WHERE s1.kind = 'spawns' AND s2.kind = 'spawns'
+          AND s1.src = candidate_intent AND s2.src = live.node_id));
 $$;
 
--- Measure: fact reuse rate (SPEC.md section 10, E4).
+-- Measure: fact reuse rate (SPEC.md section 11, E4).
 -- Share of intents that used a fact yielded by a different intent.
 CREATE VIEW fact_reuse_rate AS
 SELECT count(*) FILTER (WHERE EXISTS (
@@ -143,7 +153,7 @@ SELECT count(*) FILTER (WHERE EXISTS (
 FROM nodes i
 WHERE i.graph = 'exploration' AND i.kind = 'intent';
 
--- Measure: anchor coverage (SPEC.md section 5 and section 10, E5).
+-- Measure: anchor coverage (SPEC.md section 5 and section 11, E5).
 -- For each anchor touched by an intent: how many intents touched it, and whether
 -- any of them was spawned for a proven job.
 -- Example call: SELECT * FROM anchor_coverage('{integration,mutation,review}');
@@ -157,4 +167,30 @@ LANGUAGE sql STABLE AS $$
   JOIN nodes n ON n.id = a.node_id AND n.kind = 'intent'
   LEFT JOIN edges s ON s.src = a.node_id AND s.kind = 'spawns'
   GROUP BY a.asset_ref;
+$$;
+
+-- Measure: cross-run fact reuse rate (SPEC.md section 11, E4).
+-- Share of intents that used a fact created in an earlier run.
+CREATE VIEW cross_run_reuse_rate AS
+SELECT count(*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM edges u
+         JOIN nodes f ON f.id = u.dst AND f.kind = 'fact'
+         WHERE u.kind = 'uses' AND u.src = i.id
+           AND f.run_id IS DISTINCT FROM i.run_id
+           AND f.created_at < i.created_at))::numeric
+       / NULLIF(count(*), 0) AS rate
+FROM nodes i
+WHERE i.graph = 'exploration' AND i.kind = 'intent';
+
+-- Measure: cost per proven job for one run (SPEC.md section 11, E7).
+-- Jobs count as proven in the run if an intent from that run was spawned for them.
+-- Example call: SELECT cost_per_proven_job('<run uuid>', '{integration,mutation,review}');
+CREATE FUNCTION cost_per_proven_job(run UUID, required_checks TEXT[]) RETURNS NUMERIC
+LANGUAGE sql STABLE AS $$
+  SELECT round(b.cost_used / NULLIF((
+    SELECT count(DISTINCT s.dst)
+    FROM edges s JOIN nodes i ON i.id = s.src
+    WHERE s.kind = 'spawns' AND i.run_id = run
+      AND s.dst IN (SELECT proven_job_ids(required_checks))), 0), 2)
+  FROM budgets b WHERE b.run_id = run;
 $$;
