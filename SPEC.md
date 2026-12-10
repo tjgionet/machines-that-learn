@@ -1,96 +1,107 @@
-# Software Factory Specification
+# AISDLC Reference Design
 
-Status: Draft
+Status: Draft. This is the reference design that expectations G1 to G9 in README.md describe. Terms are defined in the README glossary.
 
 ## 1. Roles
 
-| Role | Responsibility | ARTEX analogue |
-|---|---|---|
-| Product owner agent | Turns desired outcomes into jobs, personas, and acceptance criteria in the PRD graph | Goals agent |
-| Testing agent | Writes locked tests from the PRD and runs them against evidence | Proof layer (prove_goal, retester) |
-| Coordinator | Reads the frontier, ranks work, dispatches intents, enforces budgets and escalation | Planner |
-| Implementation worker | Claims one intent, works on its own branch, writes results back | Worker |
-| Reviewer agent | Argues that a proof is hollow and records challenges | Retester (adversarial) |
-| Human | Owns architectural decisions, resolves escalations | Operator |
+| Role | Responsibility |
+|---|---|
+| Product owner | Turns outcomes into jobs, personas, and acceptance criteria in the PRD graph. |
+| Testing agent | Writes locked tests from the PRD and records evidence. |
+| Coordinator | Reads the frontier, ranks work, dispatches intents, enforces budgets and escalation. |
+| Implementation worker | Claims one intent, works on its own branch, and writes results back. |
+| Reviewer | Tries to show a proof is hollow and records any challenge. |
+| Human | Owns architecture decisions and resolves escalations. |
 
-Workers are short-lived and stateless. All memory lives in the graphs.
+Workers are short-lived and hold no state. All memory lives in the graphs.
 
-## 2. Graphs
+## 2. Graphs and edge meanings
 
-Three graphs share one node and edge store, distinguished by a `graph` column.
+Graphs and their kinds:
 
-- **PRD graph:** `persona`, `job`, `outcome`. A job has acceptance criteria in its payload.
-- **ADR graph:** `decision`, `constraint`. Constraints are attached to jobs or intents and must be respected by workers.
-- **Exploration graph:** `intent`, `fact`, `finding`, `hint`, `test`, `digest`. Records what was attempted, what was learned, and what proved or disproved a job.
+- **PRD graph:** persona, job, outcome.
+- **ADR graph:** decision, constraint.
+- **Exploration graph:** intent, fact, finding, hint, test, digest.
 
-Edge kinds: `spawns`, `derived_from`, `yields`, `proves`, `constrains`, `requires`, `verifies`, `challenges`, `supersedes`.
+Edges are stored as src to dst:
 
-Anchors link intents, facts, and findings to the assets they touch (module, file, service, or route).
+- `spawns`: intent to job. The intent was created to work on the job.
+- `proves`: test to job. The test checks the job.
+- `requires`: job to job. The source cannot be proven until the target is proven and merged.
+- `constrains`: constraint to job or intent.
+- `challenges`: finding (from the reviewer) to job. An open challenge blocks proof.
+- `supersedes`: new node to the old node it replaces.
+- `derived_from`: fact to the fact it was derived from.
+- `yields`: intent to a fact or finding it produced.
+
+Anchors link intents, facts, and findings to the assets they touch.
 
 ## 3. Coordinator loop
 
-1. Read the frontier: jobs whose required checks are missing or failing and that have no live claim.
-2. Rank by `requires` dependency order, then priority, then persona impact.
-3. For the top candidate, skip it if its anchors overlap a live claim (see section 4).
-4. Turn it into one intent. Attach the relevant ADR constraints.
-5. Dispatch to an available worker, which claims the intent with a lease.
-6. On write-back, the testing agent and reviewer run the checks. Each write wakes the coordinator.
+1. Compute the frontier (see `schema.sql`).
+2. Rank candidates by `requires` order, then priority, then persona impact.
+3. Skip any candidate whose anchors overlap a live claim.
+4. Create one intent for the top candidate and attach its constraints.
+5. Dispatch the intent to a worker, which claims it with a lease.
+6. On write-back, the testing agent and the reviewer run their checks. Each write wakes the coordinator.
 
-**Stop conditions**
+The loop stops when every required job is proven, when a budget is reached, or when an escalation trigger fires.
 
-- Done: every required job is proven (section 6).
-- Budget: token, turn, or deadline cap reached.
-- Escalate to a human: constraint conflict, an ADR that needs revisiting, a suspect test, or repeated failure on the same job.
+Escalate to a human for: a constraint conflict, an ADR that needs revision, a test that looks wrong, an open challenge, or repeated failure on the same job.
 
-## 4. Branch isolation
+## 4. Branch isolation and merge gates
 
-1. One branch per worker, created from current main when the claim is made. The claim records the branch name.
-2. An intent merges only when its linked checks pass on its branch.
-3. A failed merge reopens the intent, and the failure is written as a finding.
-4. The coordinator does not dispatch an intent whose anchors overlap a live claim.
-5. A dependent intent waits until its `requires` prerequisite has merged.
-6. A merge conflict returns the intent to the frontier with the conflict recorded. The coordinator re-dispatches it against updated main.
+1. Each worker gets its own branch, created from main when the claim is made. The claim records the branch name.
+2. Work merges only when its linked checks pass on that branch.
+3. A failed merge reopens the intent, and the failure is recorded as a finding.
+4. An intent is not dispatched while its anchors overlap a live claim.
+5. An intent does not merge until its required prerequisites have merged.
+6. A merge conflict returns the intent to the frontier with the conflict recorded.
+7. The merge gate rejects any branch that modifies test files, fixtures, or verification config (section 5).
 
-## 5. Test independence and verification
+## 5. Verification
 
-Tests are written from the PRD before implementation starts. The merge gate rejects any implementation branch that modifies test files, fixtures, or verification config. Tests change only through a testing-agent intent with its own claim.
+Tests are written from the PRD before implementation starts. Tests change only through a testing intent that holds its own claim.
 
-Required checks for each job:
+Required checks for each job, in the default configuration:
 
-1. **Behavioral test.** At least one integration or end-to-end test against real dependencies. Mocks are allowed only at true external boundaries.
-2. **Mutation testing (required gate).** The gate mutates anchored code (flip conditions, remove branches, return defaults). The job's tests must fail under those mutations.
-3. **Skeptical review (required gate).** The reviewer receives the PRD criteria, the diff, and the evidence, and tries to show the proof is hollow. Its verdict is written as a `challenges` edge. An open challenge blocks the proof.
-4. **Coverage on anchors (advisory).** Line and branch coverage threshold for the touched files, not the whole repo.
-5. **Stub scan (advisory).** Flags empty bodies, hardcoded returns, and not-implemented markers. A heuristic and easy to game, so it is an early warning only.
+1. **Behavioral test (required).** At least one integration or end-to-end test against real dependencies. Mocks are allowed only at true external boundaries.
+2. **Mutation testing (required).** The gate mutates the anchored code. The job's tests must fail under those mutations.
+3. **Skeptical review (required).** The reviewer argues that the proof is hollow. Its objection is recorded as a challenge.
+4. **Coverage on anchors (advisory).** A line and branch threshold for the touched files.
+5. **Stub scan (advisory).** Flags empty bodies, hardcoded returns, and not-implemented markers. This is a heuristic and easy to game.
 
-Each evidence row records its `check_type`: `unit`, `integration`, `e2e`, `mutation`, `stub_scan`, `coverage`, or `review`.
+Each evidence row records its check type: unit, integration, e2e, mutation, stub_scan, coverage, or review.
+
+The canary procedure that tests the gate against stubs (G4) is in AUDIT.md.
 
 ## 6. Proof
 
-A job is proven when, for each required check type, the latest evidence passes and no `challenges` edge on the job is unresolved. The product is complete when every required job is proven. Completion is a query over the graph.
+A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, and no challenge on the job is open. The product is complete when every required job is proven.
+
+Proof is a query (see `proven_job_ids` in `schema.sql`). The `status` field on a job is a cache of that query and must never override it.
 
 ## 7. Budgets and escalation
 
-Each run has token, turn, and deadline caps tracked in the `budgets` table. Reaching a cap stops the run with its frontier intact, so it can resume later.
+Each run has token, turn, and deadline caps stored in the `budgets` table. When a cap is reached, the run stops with the frontier intact, so it can resume later.
 
-## 8. Gap-check checklist for another factory
+## 8. Failure signals for G1 to G9
 
-Use these as pass/fail questions. Each failed question names a specific place to improve.
-
-| # | Question | Failure signal |
-|---|---|---|
-| G1 | Are outcomes stored as traceable nodes linked to tests? | Requirements exist only in chat or docs |
-| G2 | Can implementation edit tests or verification config? | Test diffs appear in implementation branches |
-| G3 | Is the done rule a query over evidence? | A person marks work complete |
-| G4 | Does a hollow stub fail the gate? | Stub passes the proof |
-| G5 | Does mutation testing run as a required gate? | No mutation step, or survivors are ignored |
-| G6 | Is there an adversarial reviewer with recorded verdicts? | Review is optional or unrecorded |
-| G7 | Is parallel work isolated by branch and anchor? | Workers share a working tree or overlap silently |
-| G8 | Are escalation triggers explicit and bounded? | The run continues past a conflict or budget |
-| G9 | Are decisions superseded, not overwritten? | Old decisions disappear from history |
+| ID | Failure signal |
+|---|---|
+| G1 | Requirements exist only in prose, or tests cannot be matched to them. |
+| G2 | Test diffs appear in implementation branches without a separate, reviewed step. |
+| G3 | A person's checkbox or an agent's own report marks work done. |
+| G4 | A canary stub passes the gate. |
+| G5 | No mutation gate is required, or a manual mutation survives. |
+| G6 | Review is optional, advisory only, or unrecorded. |
+| G7 | Workers share a working tree, overlap without a check, or merge without passing checks. |
+| G8 | No budget is set, or the run continues past a conflict or repeated failure. |
+| G9 | Decisions are edited in place with no history. |
 
 ## 9. Open questions
 
-- Thresholds for coverage and mutation survival rate.
-- How the reviewer's verdict is resolved when it disagrees with passing checks.
-- Whether the stub scan should ever become a blocking gate.
+- Coverage and mutation survivor thresholds.
+- How to resolve a reviewer's verdict when it disagrees with passing checks.
+- Whether the stub scan should ever block a merge.
+- Whether required check types should vary by job risk.
