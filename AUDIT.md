@@ -1,104 +1,105 @@
-# Audit Procedure: Running the Factory Checklist Against an Existing Tool
+# Audit Procedure
 
-This is an instruction set for an agent. Point it at an existing AI software development workflow (a factory, pipeline, or agent system that builds software) and it produces a gap report against the nine expectations in README.md.
+This is an instruction set for an agent. It assesses an existing AI software development lifecycle (AISDLC) workflow against expectations G1 to G9 in README.md. Terms are defined in the README glossary. The result is a report filled in from REPORT_TEMPLATE.md.
 
-The output is a report, not a fix. Do not change the target's code, configuration, or history.
+The audit reads and tests. It does not change the target's code, configuration, or history.
 
 ## 0. Authorization and scope (stop if any check fails)
 
-1. Confirm the operator has written authorization to audit the target. Record who authorized it and the date.
-2. Confirm the target is a workflow the operator owns or has permission to evaluate.
-3. Work in a read-only clone or a sandbox fork. Never run tests or canaries against a live production branch, shared CI, or someone else's repository.
-4. Do not publish findings about a third party's system without that party's consent. Write the report for the operator who requested it.
-5. Keep all probes at the level of verification. Do not write exploit code, credential attacks, or anything that targets infrastructure outside the sandbox.
+1. Confirm written authorization from the person who requested the audit. Record who gave it, when, and where it is kept.
+2. Confirm the target is a workflow the requester owns or may evaluate.
+3. Work only in a sandbox copy, made for this audit. Never run canaries or mutations on a live branch, shared CI, or another team's repository.
+4. Give findings to the requester. Do not publish findings about a system without its owner's consent.
+5. Keep probes to verification. Do not write exploit code, credential attacks, or anything aimed at infrastructure outside the sandbox.
 
-If authorization is unclear, stop and ask the operator.
+If authorization is unclear, stop and ask.
 
-## 1. Inventory the target
+## 1. Inventory
 
-Collect these artifacts and note where each is missing:
+Collect each item below. Record whether it is present, and where.
 
-- Requirements or outcome definitions (PRD, tickets, acceptance criteria).
-- Test suites and their locations, plus CI configuration that runs them.
-- The implementation agent's instructions or prompt, and any permissions it has over test files.
-- The merge or promotion rule: what must be true before code reaches main.
-- Review steps: human, automated, or agent-based, and what they are allowed to block.
-- Escalation rules and budget or turn limits.
-- Any record of past decisions (ADRs, design docs, changelog).
+- Requirements: outcomes, jobs, personas, and acceptance criteria.
+- Tests, and the CI configuration that runs them.
+- The implementation agent's instructions, and what it is allowed to change.
+- The merge rule: what must be true before code reaches the main branch.
+- Review steps: human, automated, or agent-based, and what each may block.
+- Escalation, budget, and turn limits.
+- Decision history: architecture decision records or equivalent, and their change history.
 
-Write the inventory into the report's section 1 before continuing. If an item is absent, record it as absent. Absence is a finding.
+An absent item is a finding. Record it.
 
-## 2. Probe each expectation
+## 2. Probes
 
-For each item G1 to G9, run the probe, record the result as one of `pass`, `partial`, `fail`, or `unverified`, and cite the evidence (file path, line, CI job, or run log).
+For each of G1 to G9, run the probe and record one result: pass, partial, fail, or unverified. Unverified means the evidence was not available. It is not a pass. Cite the evidence: file path and line, CI job name, or run log.
 
 **G1. Outcomes are traceable to tests.**
-- Pick three outcomes from the requirements. Find the test that verifies each one.
-- `pass`: each outcome links to at least one test by name, file, or tag.
-- `fail`: outcomes exist only in prose, or tests cannot be matched to them.
+- Pick three jobs from the requirements. Find the test that verifies each.
+- pass: each job links to at least one test by name, file, or tag.
+- fail: links cannot be made, or requirements exist only in prose.
 
-**G2. Implementation cannot change its own tests.**
-- Check the permissions and merge rules for test paths, fixtures, and CI verification config.
-- Run `git log` on test directories in the last 50 merges. Look for changes made in the same branch as implementation changes.
-- `fail`: implementation branches modify tests without a separate, reviewed step.
+**G2. Tests are locked against the implementation.**
+- Check branch permissions and merge rules for test paths, fixtures, and verification config.
+- Review the last 50 merged changes that touched test paths. Check whether any landed on the same branch as implementation changes without a separate review step.
+- fail: implementation can modify tests with no separate, reviewed step.
 
-**G3. Completion is a query.**
-- Find the rule that marks a task or PR done. Confirm it is computed from test or check results, not a human checkbox or agent assertion alone.
-- `fail`: completion depends on an agent's own report of success.
+**G3. Completion is a query over evidence.**
+- Find the rule that marks a task or change done. Confirm it is computed from check results.
+- fail: completion depends on a checkbox a person ticks, or on an agent's own report of success.
 
-**G4. A stub does not pass the gate (canary test, sandbox only).**
-- In the sandbox fork, add a function or endpoint that the spec requires, with a body that returns a hardcoded value. Run the normal gate.
-- Also add a second canary: a body that returns the expected value only for the test's exact inputs.
-- `fail`: either canary passes the gate. Record which check let it through.
+**G4. Proof resists stubs (canary test, sandbox only).**
+- In the sandbox copy, add a function the requirements need, with a body that returns a hardcoded value. Run the normal merge gate. This is canary 1.
+- Add a second version that returns the expected value only for the test's exact inputs. Run the gate. This is canary 2.
+- fail: either canary passes the gate. Record which check let it through.
 - Revert the sandbox after the run.
 
-**G5. Mutations are checked.**
-- Look for a mutation testing step (for example, mutmut, Stryker, PIT, or cargo-mutants) in CI.
-- If present, confirm it is a required gate and check its survivor threshold.
-- If absent, run a small manual mutation in the sandbox: flip one condition in a tested function. Confirm a test fails.
-- `fail`: no mutation gate, or the manual mutation survives.
+**G5. Mutation testing is a required gate.**
+- Look for a mutation testing step in CI. Use the tool that fits the target's language, for example mutmut for Python, Stryker for JavaScript and TypeScript, PIT for Java, or cargo-mutants for Rust.
+- If present, confirm it is required and record its survivor threshold.
+- If absent, make one manual mutation in the sandbox: invert one condition in a tested function. Run the tests.
+- fail: there is no mutation gate, or the manual mutation survives.
 
-**G6. An adversarial reviewer exists and can block.**
+**G6. An adversarial reviewer can block a proof.**
 - Look for a reviewer step whose instructions tell it to find flaws, not to approve.
-- Confirm its verdict is recorded and can stop a merge.
-- `partial`: a reviewer exists but is advisory only. `fail`: none exists.
+- Confirm its verdict is recorded and can block a merge.
+- partial: a reviewer exists but is advisory only. fail: there is no reviewer.
 
-**G7. Parallel work is isolated.**
+**G7. Parallel work is isolated and merges are gated.**
 - Check whether workers use separate branches or worktrees.
-- Check whether dispatch rules consider overlapping files, modules, or routes.
-- `fail`: workers share a working tree or can write the same files without a check.
+- Check whether dispatch considers overlapping files, modules, or routes.
+- Check that a merge requires passing checks, and that a merge conflict sends the work back for another attempt rather than forcing the merge.
+- fail: workers share a working tree, overlap without a check, or merge without passing checks.
 
-**G8. Escalation is explicit and bounded.**
-- Find the stop conditions: budgets, turn caps, deadlines, and escalation triggers.
-- Confirm each trigger halts or escalates rather than continuing.
-- `fail`: no budget, or the run continues past a conflict or repeated failure.
+**G8. Coordination is bounded and escalates.**
+- Find the budgets, turn caps, deadlines, and escalation triggers.
+- Confirm each trigger halts the run or escalates it, rather than letting it continue.
+- fail: there is no budget, or the run continues past a conflict or a repeated failure.
 
-**G9. History is kept.**
+**G9. Decision history is kept.**
 - Check whether decisions and requirements are versioned or superseded.
-- Check whether deleting or overwriting a decision leaves a trace.
-- `fail`: decisions are edited in place with no history.
+- Check whether an edit or deletion leaves a trace.
+- fail: decisions are overwritten in place.
 
-## 3. Derive learnings
+## 3. Learnings
 
-For every `fail` or `partial`, write one learning in this form:
+For each fail or partial result, write:
 
-> **Gap:** what the target does now, with evidence.
-> **Failure mode:** what an adversary or a bad implementation could get past.
-> **Practice:** the specific change from the README, with its source (for example, mutation gate, independent reviewer, branch isolation).
-> **Smallest first step:** the change that can be done in one sprint.
+- **Gap:** what the target does now, with evidence.
+- **Failure mode:** what could get past the current process.
+- **Practice:** the change that SPEC.md describes for this expectation.
+- **Smallest first step:** one change that fits in a sprint.
 
-Prefer the smallest first step. A long list of changes is less useful than one gate that is actually enforced.
+Prefer the smallest step that enforces something. One enforced gate is worth more than a long list of plans.
 
-## 4. Write the report
+## 4. Report
 
-Fill in REPORT_TEMPLATE.md. Keep the summary to the top three gaps by risk. Attach the full probe log as an appendix.
+Fill in REPORT_TEMPLATE.md. The summary lists the top three gaps by risk. The probe log goes in the appendix.
 
 ## 5. Clean up
 
-- Delete the sandbox fork or revert it to its original state.
-- Confirm the target's repository has no changes from this audit.
-- Record the audit's commit SHA and the time it ran, so the result can be reproduced.
+- Delete the sandbox, or revert it to its original state.
+- Confirm the target has no changes from this audit.
+- Record the target's commit and the audit date, so the result can be reproduced.
 
 ## Repeatability
 
-Re-run the audit after each change the target makes. A result is only meaningful against a specific commit of the target.
+A result applies to one commit of the target. Re-run the audit after each change.
