@@ -1,4 +1,4 @@
--- AISDLC schema (PostgreSQL). Draft; not yet run against a live database.
+-- AISDLC schema (PostgreSQL 16). Draft; tested on sample data, not yet on a real workload.
 -- Terms are defined in README.md. Edge directions are defined in SPEC.md section 2.
 
 CREATE TABLE nodes (
@@ -25,7 +25,7 @@ CREATE TABLE edges (
   dst         UUID NOT NULL REFERENCES nodes(id),
   kind        TEXT NOT NULL CHECK (kind IN (
                 'spawns', 'proves', 'requires', 'constrains',
-                'challenges', 'supersedes', 'derived_from', 'yields')),
+                'challenges', 'supersedes', 'derived_from', 'yields', 'uses')),
   created_by  TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -79,7 +79,7 @@ SELECT DISTINCT ON (ev.test_node, ev.check_type)
 FROM evidence ev
 ORDER BY ev.test_node, ev.check_type, ev.run_at DESC;
 
--- Proof (SPEC.md section 6). Returns the ids of jobs proven under the given required check types.
+-- Proof (SPEC.md section 7). Returns the ids of jobs proven under the given required check types.
 -- Example call: SELECT * FROM proven_job_ids('{integration,mutation,review}');
 CREATE FUNCTION proven_job_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
@@ -102,21 +102,59 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 -- Frontier (SPEC.md section 3): jobs not yet proven that have no live claim on any intent spawned for them.
--- Example call: parameter is the required check types, e.g. '{integration,mutation,review}'.
-SELECT j.id, j.title
-FROM nodes j
-WHERE j.graph = 'prd' AND j.kind = 'job'
-  AND j.id NOT IN (SELECT proven_job_ids($1))
-  AND NOT EXISTS (
-    SELECT 1 FROM edges s JOIN claims c ON c.intent_id = s.src
-    WHERE s.kind = 'spawns' AND s.dst = j.id
-      AND c.released_at IS NULL AND c.lease_until > now());
+-- Example call: SELECT * FROM frontier('{integration,mutation,review}');
+CREATE FUNCTION frontier(required_checks TEXT[])
+RETURNS TABLE (id UUID, title TEXT)
+LANGUAGE sql STABLE AS $$
+  SELECT j.id, j.title
+  FROM nodes j
+  WHERE j.graph = 'prd' AND j.kind = 'job'
+    AND j.id NOT IN (SELECT proven_job_ids(required_checks))
+    AND NOT EXISTS (
+      SELECT 1 FROM edges s JOIN claims c ON c.intent_id = s.src
+      WHERE s.kind = 'spawns' AND s.dst = j.id
+        AND c.released_at IS NULL AND c.lease_until > now());
+$$;
 
--- Dispatch check (SPEC.md section 4): returns a row if the candidate intent overlaps a live claim.
--- Skip the candidate when this query returns a row.
-SELECT 1
-FROM anchors candidate
-JOIN anchors live ON live.asset_ref = candidate.asset_ref
-JOIN claims c ON c.intent_id = live.node_id
-WHERE candidate.node_id = $1
-  AND c.released_at IS NULL AND c.lease_until > now();
+-- Dispatch check (SPEC.md section 4): true if the candidate intent's anchors overlap a live claim.
+-- Skip the candidate when this returns true.
+-- Example call: SELECT overlaps_live_claim('<intent uuid>');
+CREATE FUNCTION overlaps_live_claim(candidate_intent UUID) RETURNS BOOLEAN
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM anchors candidate
+    JOIN anchors live ON live.asset_ref = candidate.asset_ref
+    JOIN claims c ON c.intent_id = live.node_id
+    WHERE candidate.node_id = candidate_intent
+      AND live.node_id <> candidate_intent
+      AND c.released_at IS NULL AND c.lease_until > now());
+$$;
+
+-- Measure: fact reuse rate (SPEC.md section 10, E4).
+-- Share of intents that used a fact yielded by a different intent.
+CREATE VIEW fact_reuse_rate AS
+SELECT count(*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM edges u
+         JOIN nodes f ON f.id = u.dst AND f.kind = 'fact'
+         JOIN edges y ON y.dst = u.dst AND y.kind = 'yields'
+         WHERE u.kind = 'uses' AND u.src = i.id AND y.src <> i.id))::numeric
+       / NULLIF(count(*), 0) AS rate
+FROM nodes i
+WHERE i.graph = 'exploration' AND i.kind = 'intent';
+
+-- Measure: anchor coverage (SPEC.md section 5 and section 10, E5).
+-- For each anchor touched by an intent: how many intents touched it, and whether
+-- any of them was spawned for a proven job.
+-- Example call: SELECT * FROM anchor_coverage('{integration,mutation,review}');
+CREATE FUNCTION anchor_coverage(required_checks TEXT[])
+RETURNS TABLE (asset_ref TEXT, intents BIGINT, covered BOOLEAN)
+LANGUAGE sql STABLE AS $$
+  SELECT a.asset_ref,
+         count(DISTINCT a.node_id),
+         coalesce(bool_or(s.dst IN (SELECT proven_job_ids(required_checks))), false)
+  FROM anchors a
+  JOIN nodes n ON n.id = a.node_id AND n.kind = 'intent'
+  LEFT JOIN edges s ON s.src = a.node_id AND s.kind = 'spawns'
+  GROUP BY a.asset_ref;
+$$;

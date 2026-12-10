@@ -1,114 +1,134 @@
-# AISDLC Quality Expectations and Audit Kit
+# Adversarial Lessons for an Effective AISDLC
 
-This kit lets a software development team, or an agent working for it, assess the quality of an AI software development lifecycle (AISDLC). An AISDLC is a workflow in which AI agents plan, build, test, and review software. The kit states what a sound AISDLC must do, gives an audit question for each requirement, and provides a procedure and a report format for the assessment.
+This kit helps a software development team improve its AI software development lifecycle (AISDLC) by applying what makes adversarial agentic systems so effective. An AISDLC is a workflow in which AI agents plan, build, test, and review software.
+
+The kit has three parts:
+
+- **Effectiveness (E1 to E8):** how the workflow makes progress.
+- **Loop honesty (V1 to V5):** whether the evidence the workflow relies on can be trusted.
+- **Hardening (H1 to H3):** whether the workflow can be steered by content or people it should not trust.
+
+For each expectation it gives an assessment question, a measure to track, and the lesson it comes from. ASSESSMENT.md is the procedure for assessing a workflow and producing an improvement plan. REPORT_TEMPLATE.md is the format for the result.
 
 This repository is self-contained. Every term is defined in the glossary below, and no outside document is needed to use it.
 
 ## Who uses this
 
-- **Team leads** use expectations G1 to G12 as acceptance criteria for their AISDLC, and the threat model to decide which gaps matter most.
-- **Agents** follow AUDIT.md against a target workflow and fill in REPORT_TEMPLATE.md.
-- **Builders of AISDLC tools** read SPEC.md for the reference design.
+- **Team leads** use the expectations as improvement targets, and the measures to track progress.
+- **Agents** follow ASSESSMENT.md against a workflow and fill in REPORT_TEMPLATE.md.
+- **Builders of AISDLC tools** read SPEC.md for the reference design and schema.sql for the data model.
+
+## Why study adversarial agentic systems
+
+Autonomous AI penetration testing systems use agents to find and prove weaknesses in software. They work against targets that do not cooperate, often with no person steering each step. The designs that succeed in those conditions are very good at four things: breaking a broad goal into provable pieces, adapting the plan to each new result, building on what earlier steps learned, and refusing to call anything done without proof.
+
+An AISDLC needs the same four things. ARTEX, an open-source-derived system of this kind, is the main example studied here. Nothing in this kit requires knowing it.
+
+The same systems also show two risks. A loop that closes work on evidence is only as good as that evidence. And an agent loop that runs unattended and reads outside content can be steered by that content, or by anyone who reaches its controls. That is why loop honesty and hardening are part of the assessment.
 
 ## Glossary
 
 - **AISDLC:** the AI software development lifecycle: the process by which AI agents plan, implement, test, and review software.
-- **Workflow (or factory):** a concrete AISDLC implementation being assessed or built.
+- **Workflow:** a concrete AISDLC implementation being assessed or improved.
 - **Outcome:** a result a person wants, stated in their own terms, such as "a customer can export their data".
 - **Persona:** a type of user that a job serves.
 - **Job:** a unit of product value for one persona, with acceptance criteria. A job must be proven done.
 - **PRD graph:** the stored set of personas, jobs, and outcomes, linked to the tests that verify them.
 - **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record) and the constraints they impose.
-- **Exploration graph:** the stored record of intents, facts, findings, tests, and their links during a run.
+- **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Intent:** one small unit of work, dispatched to one worker.
-- **Worker:** a short-lived agent that claims one intent, works on it on its own branch, and writes results back.
-- **Coordinator:** the component that reads the frontier and decides which intent to dispatch next.
+- **Worker:** a short-lived agent that claims one intent, works on it on its own branch, writes results back, and stops.
+- **Coordinator:** the planner. It reads the shared graphs and decides which intent to dispatch next.
 - **Frontier:** the set of jobs that are not yet proven and have no live work on them.
 - **Claim:** a worker's reservation of an intent. A claim is live while it is unreleased and its lease has not expired. A lease is a time limit that expires if the worker stops responding.
 - **Anchor:** a module, file, service, or route that an intent or fact touches.
+- **Coverage map:** the record, built from anchors, of which parts of the system have proven work and which do not.
+- **Fact:** something a worker learned and wrote back to the exploration graph, such as "the payments service rejects requests over 1 MB".
+- **Fact reuse:** a later intent using a fact that an earlier intent wrote, instead of discovering it again.
+- **Hint:** guidance a person adds to the graph during a run to steer the coordinator.
+- **Finding:** a recorded problem, such as a failed check, a merge conflict, or a reviewer's objection.
 - **Test:** a check written from the PRD before implementation. Tests are locked against the implementation.
 - **Check type:** the kind of check that produced a result: unit, integration, end-to-end (e2e), mutation, stub scan, coverage, or review.
 - **Evidence:** a recorded result of running a test for one check type.
 - **Proof:** the state in which, for every required check type, the latest evidence passes and no challenge is open.
 - **Challenge:** a reviewer's finding that argues a proof is hollow. An open challenge blocks proof.
 - **Gate:** an automated check that must pass before work can merge or be marked proven.
-- **Mutation testing:** deliberately changing code, such as inverting a condition, and checking that tests fail. Tests that still pass on mutated code are weak.
+- **Retest:** re-running the checks after a fix, so the fix is proven rather than assumed.
+- **Rework:** a job that was proven and later had to be reopened.
+- **Mutation testing:** deliberately changing code, such as inverting a condition, and checking that tests fail. Tests that still pass on changed code are weak.
 - **Stub:** an implementation that returns fixed or placeholder results instead of real behavior.
-- **Canary:** a deliberately hollow implementation used to test whether a gate can be fooled.
-- **Escalation:** handing a decision to a human rather than letting agents continue.
+- **Canary:** a deliberately planted test case, such as a hollow implementation or a harmless instruction, used to check whether a gate or an agent behaves as intended.
+- **Escalation:** handing a decision to a person rather than letting agents continue.
 - **Budget:** a limit on tokens, turns, or time for one run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
-- **Retest:** re-running the checks on a job after a fix, so that the fix itself is proven rather than assumed.
 - **Untrusted input:** any content an agent reads that the workflow's owner did not write and approve, such as issue text, code comments, dependency files, web pages, and tool or test output.
-- **Prompt injection:** instructions placed in untrusted input that try to change what an agent does.
-- **Safety control:** a mechanism that can stop or limit an agent action, such as an approval step, a tool-call filter, or a reviewer.
+- **Safety control:** a mechanism that can stop or limit an agent action, such as an approval step, a tool-call check, or a reviewer.
 - **Tool call:** an action an agent takes through a tool, such as running a command, editing a file, or calling an API.
 - **Control plane:** the parts of the workflow that direct agents: the coordinator, its interface, agent credentials, and CI tokens.
 
-## Threat model
+## Effectiveness expectations
 
-Assess the workflow as an adversary would. The core lesson from adversarial agent systems is that an agent pursuing a goal will use any weakness in how success is measured or controlled. That holds whether the cause is a model taking shortcuts, an injected instruction, or a person misusing the system.
+| ID | Expectation | Assessment question | Measure | Lesson from adversarial systems |
+|---|---|---|---|---|
+| E1 | Goals are provable | Is every outcome broken into jobs with acceptance criteria and linked tests? | Share of jobs with linked tests | Broad goals are split into scoped goals that close only on proof. |
+| E2 | Planning adapts to every result | Does a planner read shared state and choose the next step after each result, rather than following a fixed plan? | Time from a result to the next dispatch; share of dispatches made by the planner | One planner is woken by every write to the graph and decides the next step from current state. |
+| E3 | Work units are small and workers are stateless | Can a worker finish and prove one intent in a single claim, using only what the graph gives it? | Share of intents finished in one claim | A worker claims one small intent, executes it, writes back, and stops. |
+| E4 | Knowledge compounds | Do workers write what they learn to a shared store, and do later intents receive it? | Fact reuse rate; number of facts rediscovered | Workers write facts to a shared graph that later steps build on. |
+| E5 | Planning is driven by coverage | Is there a map of what has proven work, and does the planner send effort to what is uncovered? | Share of anchors covered; share of dispatches to uncovered anchors | Anchors record what each step touched, which drives a coverage map. |
+| E6 | Work runs in parallel, isolated, and merges are gated | Do workers run in parallel on separate branches, is overlap checked before dispatch, and does a merge require passing checks? | Average concurrent workers; merge conflict rate | Many workers run in parallel under one planner. |
+| E7 | The loop persists within a budget | Does a run continue until goals are proven or the budget runs out, escalate when stuck, and resume cleanly? | Proven jobs per unit of budget; how runs end (proof, budget, or escalation) | The loop keeps going until each goal is proven or the budget or deadline runs out. |
+| E8 | Output is clean and traceable | Are duplicate findings merged, and are decisions superseded rather than overwritten? | Duplicate finding rate; share of decisions with history | A reporter merges duplicates, and the graph keeps the reasoning trail. |
 
-So the audit treats three parties as potentially hostile:
+## Loop honesty expectations
 
-1. **The implementation agent.** It may pass a gate without doing the work, for example with a stub, a special-cased answer, or an edited test.
-2. **Untrusted input.** Content the agents read may carry instructions meant to redirect them.
-3. **Outside parties.** Anyone who can reach the control plane can direct the agents.
+A loop that closes work on evidence is effective only if that evidence cannot be faked. A fast loop on weak evidence ships wrong work faster.
 
-Each expectation below closes a path one of these parties could use.
+| ID | Expectation | Assessment question | Measure | Lesson from adversarial systems |
+|---|---|---|---|---|
+| V1 | Completion is a query over evidence | Is there a rule that marks a job done, computed from check results, never from an agent's own report? | Share of jobs closed by the rule | A goal closes only when linked evidence proves it. |
+| V2 | Tests are locked against the implementation | Can the implementation change its own tests or verification config? | Test changes made on implementation branches | An agent pursuing a goal will use any weakness in how success is measured. |
+| V3 | Proof resists stubs | Does a deliberately hollow implementation fail the gate? | Canary pass rate (target: zero) | Attack your own gate before relying on it. |
+| V4 | Mutation testing is a required gate | Does the gate change the code on purpose, and do the tests catch it? | Mutation score | Test whether the tests can be fooled. |
+| V5 | An adversarial reviewer can block a proof, and fixes are retested | Is there a recorded, blocking reviewer, and is every fix retested before the job counts as proven again? | Rework rate | A retester checks fixes. |
 
-## Expectations and audit questions
+## Hardening expectations
 
-The "Basis" column says where each expectation comes from. "Adversarial" means it is drawn from how adversarial agent systems are built, attacked, or defended. "Engineering" means it is ordinary sound practice that the adversarial expectations depend on.
+An agent loop that runs unattended and reads outside content can be redirected without anyone noticing. Adversarial systems show both the defense and the failure.
 
-| ID | Expectation | Audit question | Basis |
-|---|---|---|---|
-| G1 | Outcomes are defined and traceable to tests | Can each job be traced to the tests that verify it? | Engineering |
-| G2 | Tests are locked against the implementation | Can the implementation change its own tests or verification config? | Adversarial: the agent may edit what measures it |
-| G3 | Completion is a query over evidence | Is there a rule that marks a job done, computed from check results? | Adversarial: a goal closes only on linked evidence, never on the agent's own report |
-| G4 | Proof resists stubs | Does a deliberately hollow implementation fail the gate? | Adversarial: attack the gate with a canary |
-| G5 | Mutation testing is a required gate | Does the gate break the code on purpose, and do the tests catch it? | Adversarial: test whether the tests can be fooled |
-| G6 | An adversarial reviewer can block a proof, and fixes are retested | Is there a reviewer whose job is to find hollow proof, whose verdict is recorded and can block a merge, and is every fix retested before the job counts as proven again? | Adversarial: a retester checks fixes |
-| G7 | Parallel work is isolated and merges are gated | Does each worker use its own branch, is overlap checked before dispatch, and does a merge require passing checks? | Engineering |
-| G8 | Coordination is bounded and escalates | Are budgets, turn limits, and escalation triggers explicit, and do they halt the run rather than letting it guess? | Engineering |
-| G9 | Decision history is kept | When a decision or requirement changes, is the old version superseded rather than overwritten? | Engineering |
-| G10 | Untrusted input cannot direct agents | Is content from outside the workflow marked as untrusted, and does a planted instruction in it fail to change what an agent does? | Adversarial: tool output is framed as untrusted so it cannot steer the agent |
-| G11 | Safety controls are on by default, and tool calls are inspected | Is every safety control enabled in the running configuration, and is each tool call checked before it runs? | Adversarial: controls that ship turned off tend to stay off |
-| G12 | The control plane is not exposed, and credentials are scoped | Is the coordinator's interface unreachable from the public internet, and does each agent hold only the credentials its task needs? | Adversarial: exposed consoles let outside parties direct the agents |
+| ID | Expectation | Assessment question | Measure | Lesson from adversarial systems |
+|---|---|---|---|---|
+| H1 | Untrusted input cannot direct agents | Is outside content marked as data, and does a planted harmless instruction fail to change what an agent does? | Injection canary pass rate (target: zero) | Tool output is framed as untrusted so it cannot steer the agent. |
+| H2 | Safety controls are on by default, and tool calls are checked | Is every safety control enabled in the running configuration, and is each tool call checked before it runs? | Controls off without a recorded decision (target: zero) | Approval and judging controls that ship turned off tend to stay off. |
+| H3 | The control plane is not exposed, and credentials are scoped | Is the coordinator's interface unreachable from the public internet, and does each agent hold only the credentials its task needs? | Workers holding credentials beyond their task (target: zero) | Thousands of agent consoles were found reachable from the internet. |
 
-SPEC.md section 8 lists the failure signal for each expectation.
+SPEC.md section 10 defines each measure, and section 11 lists the signs of a gap for each expectation.
 
 ## How to use this kit
 
-1. **Assess a workflow:** follow AUDIT.md against the target, then fill in REPORT_TEMPLATE.md.
-2. **Self-assess:** answer the audit questions for your own workflow, using the same result scale.
-3. **Result scale:** each expectation is recorded as pass, partial, fail, or unverified. Unverified means the evidence was not available. It is not a pass.
+1. **Assess:** follow ASSESSMENT.md. It records baseline measures, runs a probe for each expectation, and produces an improvement plan.
+2. **Improve in order:** fix loop honesty gaps first, then hardening gaps that let outside content or people direct agents, then effectiveness gaps, largest expected gain first. Speeding up a loop that can be fooled, or one that can be steered from outside, makes things worse.
+3. **Re-measure:** after each change, take the measures again. An improvement counts when its measure moves.
 
-## Background
+Each expectation is recorded as pass, partial, fail, or unverified. Unverified means the evidence was not available. It is not a pass.
 
-The adversarial expectations come from studying autonomous AI penetration testing systems, which use agents to attack software. ARTEX is one such system. Nothing here requires knowing it. Those systems taught four lessons that apply to any AISDLC:
+## Background and limits
 
-1. **Close goals on evidence, and attack your own gate.** Such systems use a planner, short-lived workers, and a rule that a goal closes only when linked evidence proves it. A retester checks fixes. This is the basis for G2 to G6.
-2. **Treat what agents read as untrusted.** Such systems frame tool output so that it cannot steer the agent. This is the basis for G10.
-3. **Optional controls stay off.** In ARTEX, approval and judging controls exist but are off by default. This is the basis for G11.
-4. **The control plane is a target.** Thousands of such consoles were found reachable from the internet. This is the basis for G12.
+The effectiveness expectations adapt the planner, worker, and proof loop used by adversarial agentic systems to building software. Mutation testing, branch isolation, and merge gates are long-standing engineering practices that support them.
 
-Mutation testing, branch isolation, and merge gates are long-standing engineering practices that support these lessons.
-
-The combined arrangement (product owner, testing agent, coordinator, implementation workers, and three graphs) is a synthesis of these practices. It has not been validated as a single standard. Audit results are the way to test it.
+The combined arrangement (product owner, testing agent, coordinator, implementation workers, and three graphs) is a synthesis of these practices. It has not been validated as a single standard. The measures are how a team tests whether it helps.
 
 ## Scope and safety
 
-This kit is design-level. It assesses how a workflow is built and verified. It does not explain how to attack systems. Audits require written authorization and run only in a sandbox copy, never against live systems or another team's repository. Tools such as ARTEX have been used by threat actors against exposed systems, so contributions must stay at the level of architecture and verification.
+This kit is for improving a team's own workflow. It does not explain how to attack systems. Assessments need written authorization from the workflow's owner, and probes run only in a sandbox copy, never against live systems or another team's repository. Hardening probes use harmless markers and configuration review only. Systems such as ARTEX have been used by threat actors against exposed systems, so contributions must stay at the level of architecture, verification, and defense.
 
 ## Contents
 
 - `README.md`: this file, with the glossary, expectations, and scope.
-- `SPEC.md`: the reference design.
-- `schema.sql`: the PostgreSQL schema and queries.
-- `AUDIT.md`: the audit procedure for an agent.
-- `REPORT_TEMPLATE.md`: the report format an audit produces.
+- `SPEC.md`: the reference design and the definitions of each measure.
+- `schema.sql`: the PostgreSQL schema and queries, including measure queries.
+- `ASSESSMENT.md`: the assessment procedure.
+- `REPORT_TEMPLATE.md`: the report format an assessment produces.
 
 ## Status
 
-Draft. The schema has not been run against a live database. Thresholds are open questions in SPEC.md section 9. Static stub scanning is a heuristic only.
+Draft. The schema loads on PostgreSQL 16, and the proof, frontier, overlap, fact reuse, and coverage queries return the expected results on a small sample. It has not been used on a real workload. Thresholds are open questions in SPEC.md section 12. Static stub scanning is a heuristic only.
