@@ -194,3 +194,88 @@ LANGUAGE sql STABLE AS $$
       AND s.dst IN (SELECT proven_job_ids(required_checks))), 0), 2)
   FROM budgets b WHERE b.run_id = run;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Context: brief, index, and retrieval (SPEC.md section 5, E11 and H3)
+-- ---------------------------------------------------------------------------
+
+-- Every retrieval by a worker, one row per item returned or refused.
+CREATE TABLE retrievals (
+  id            UUID PRIMARY KEY,
+  intent_id     UUID NOT NULL REFERENCES nodes(id),
+  node_id       UUID REFERENCES nodes(id),   -- the item returned, or the item refused
+  query         TEXT,                        -- the request, for audit
+  refused       BOOLEAN NOT NULL DEFAULT false,
+  retrieved_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Retrieval scope: the items an intent may read. Items anchored to the intent's own
+-- anchors, or to the anchors of intents spawned for jobs its job requires.
+-- Superseded items are excluded. Every read is checked against this set.
+CREATE FUNCTION retrieval_scope(intent UUID) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  WITH my_jobs AS (
+    SELECT dst FROM edges WHERE kind = 'spawns' AND src = intent),
+  required_jobs AS (
+    SELECT dst FROM edges WHERE kind = 'requires' AND src IN (SELECT dst FROM my_jobs)),
+  scope_anchors AS (
+    SELECT asset_ref FROM anchors WHERE node_id = intent
+    UNION
+    SELECT a.asset_ref FROM anchors a
+    JOIN edges s ON s.src = a.node_id AND s.kind = 'spawns'
+    WHERE s.dst IN (SELECT dst FROM required_jobs))
+  SELECT DISTINCT n.id
+  FROM nodes n JOIN anchors a ON a.node_id = n.id
+  WHERE n.kind IN ('fact', 'finding', 'hint', 'digest')
+    AND n.status <> 'superseded'
+    AND a.asset_ref IN (SELECT asset_ref FROM scope_anchors);
+$$;
+
+-- Brief and index for an intent. 'pushed' items go into the brief in full:
+-- constraints on the intent or its job, hints, and must-know facts.
+-- 'indexed' items appear as titles only, for the worker to retrieve if needed.
+-- Example call: SELECT * FROM brief_index('<intent uuid>');
+CREATE FUNCTION brief_index(intent UUID)
+RETURNS TABLE (id UUID, kind TEXT, title TEXT, delivery TEXT)
+LANGUAGE sql STABLE AS $$
+  SELECT n.id, n.kind, n.title, 'pushed'
+  FROM edges c JOIN nodes n ON n.id = c.src
+  WHERE c.kind = 'constrains' AND n.status <> 'superseded'
+    AND (c.dst = intent OR c.dst IN (SELECT dst FROM edges WHERE kind = 'spawns' AND src = intent))
+  UNION
+  SELECT n.id, n.kind, n.title,
+         CASE WHEN n.kind = 'hint' OR n.payload->>'must_know' = 'true' THEN 'pushed' ELSE 'indexed' END
+  FROM nodes n
+  WHERE n.id IN (SELECT retrieval_scope(intent));
+$$;
+
+-- Measure: retrieved-and-used share (SPEC.md section 11, E11).
+CREATE VIEW retrieval_use_rate AS
+SELECT count(*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM edges u
+         WHERE u.kind = 'uses' AND u.src = r.intent_id AND u.dst = r.node_id))::numeric
+       / NULLIF(count(*), 0) AS rate
+FROM retrievals r
+WHERE NOT r.refused AND r.node_id IS NOT NULL;
+
+-- Measure: retrieval misses (SPEC.md section 11, E11).
+-- Indexed facts an intent did not retrieve, on an anchor where that intent then
+-- recorded a finding.
+CREATE FUNCTION retrieval_misses() RETURNS TABLE (intent_id UUID, fact_id UUID)
+LANGUAGE sql STABLE AS $$
+  SELECT i.id, f.id
+  FROM nodes i
+  CROSS JOIN LATERAL retrieval_scope(i.id) AS sc(node_id)
+  JOIN nodes f ON f.id = sc.node_id AND f.kind = 'fact'
+  WHERE i.kind = 'intent'
+    AND coalesce(f.payload->>'must_know', 'false') <> 'true'
+    AND NOT EXISTS (
+      SELECT 1 FROM retrievals r
+      WHERE r.intent_id = i.id AND r.node_id = f.id AND NOT r.refused)
+    AND EXISTS (
+      SELECT 1 FROM edges y
+      JOIN nodes fd ON fd.id = y.dst AND fd.kind = 'finding'
+      JOIN anchors fa ON fa.node_id = fd.id
+      JOIN anchors ff ON ff.node_id = f.id AND ff.asset_ref = fa.asset_ref
+      WHERE y.kind = 'yields' AND y.src = i.id);
+$$;

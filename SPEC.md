@@ -1,6 +1,6 @@
 # AISDLC Reference Design
 
-Status: Draft. This is the reference design behind expectations E1 to E10, V1 to V6, and H1 to H3 in README.md. Terms are defined in the README glossary.
+Status: Draft. This is the reference design behind expectations E1 to E11, V1 to V6, and H1 to H3 in README.md. Terms are defined in the README glossary.
 
 ## 1. Roles
 
@@ -8,7 +8,7 @@ Status: Draft. This is the reference design behind expectations E1 to E10, V1 to
 |---|---|
 | Product owner | Turns outcomes into jobs, personas, and acceptance criteria in the PRD graph. |
 | Testing agent | Writes locked tests from the PRD. |
-| Coordinator | Reads the shared graphs, chooses the next intent after every result, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
+| Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
 | Implementation worker | Claims one intent, works on its own branch, writes results and facts back, and stops. |
 | Validator | Deterministic code, not an agent. Checks the evidence a worker supplies and records whether it holds (section 6). |
 | Reviewer | An agent that looks for reasons a proof is hollow and records any challenge. It finds problems; validators decide. |
@@ -50,7 +50,7 @@ The loop is event-driven. Every write to the graphs wakes the coordinator, so ea
 1. Compute the frontier (see `frontier` in `schema.sql`).
 2. Rank candidates by `requires` order, then by coverage (prefer jobs whose anchors have least proven work), then priority, then persona impact. The ranking is a computed score. An agent may break exact ties.
 3. Skip any candidate whose anchors overlap a live claim, except a sibling attempt on the same job (section 4).
-4. Create one intent for the top candidate. Attach its constraints, the hints that apply, and the current facts recorded on its anchors.
+4. Create one intent for the top candidate, and build its brief and index (section 5). Nothing else is preloaded: the worker retrieves what else it needs.
 5. Dispatch the intent to a worker, which claims it with a lease.
 6. On write-back, validators check the evidence and the reviewer looks for problems. Each write wakes the coordinator again.
 
@@ -72,9 +72,9 @@ An intent must be small enough for one worker to finish and prove in a single cl
 
 **Ensembles for hard jobs (E9).** A job is hard when it has failed a set number of attempts (default three) or is flagged high-risk. Both conditions are computed, not judged. For a hard job, the coordinator dispatches two or three sibling intents at once, each with a different strategy, such as a different approach, model, or tool. Each sibling has its own branch and its own share of the budget, so one sibling's failure or overspend cannot affect the others. Siblings are dispatched directly by this rule, not through the frontier, since the job already has live work. The first sibling to be proven merges. The coordinator then releases the other siblings' claims and records what each one learned as facts.
 
-## 5. Knowledge and coverage (E4, E5, E8, E10)
+## 5. Knowledge, coverage, and context (E4, E5, E8, E10, E11)
 
-**Facts.** Before stopping, a worker writes back what it learned that a later intent could use, each fact anchored to the assets it concerns and stamped with the commit it was observed at. The coordinator passes a new intent the current facts and digests on its anchors, and records each with a `uses` edge.
+**Facts.** Before stopping, a worker writes back what it learned that a later intent could use, each fact anchored to the assets it concerns and stamped with the commit it was observed at. Facts reach later intents through the index and retrieval described under "Context" below. A worker records a `uses` edge for each fact it relied on.
 
 **Memory tiers.** Memory is kept in three tiers:
 
@@ -97,6 +97,16 @@ An intent must be small enough for one worker to finish and prove in a single cl
 **Duplicates.** Findings with the same anchor, check type, and error signature are merged by code. The reporter merges remaining near-duplicates, keeping one and linking the others to it with `supersedes`.
 
 **History.** Decisions and requirements are never edited in place. A change creates a new node that supersedes the old one.
+
+**Context: brief, index, and retrieval (E11).** Context follows the same rule as credentials: least privilege. A worker starts with only what it needs to begin, and retrieves the rest on demand, within a scope that code sets. Material in context that the task does not need costs tokens, distracts the model, can carry stale or wrong facts, and widens the surface for injected instructions.
+
+1. **Brief (pushed).** The intent, its acceptance criteria, its anchors, the constraints that apply, hints a person addressed to its job or anchors, and any fact flagged as must-know. Constraints and must-know facts are always pushed, because a worker cannot be relied on to look for a rule it does not know exists. The brief has a size cap, and a must-know flag is set only by a person or a follow-up rule.
+2. **Index (pushed).** One line for each other item the worker may retrieve: its id, kind, title, age, and whether it is stale. Titles only, not contents. The index lets the worker know what exists without carrying it.
+3. **Retrieval (pulled).** The worker reads what it needs through retrieval tools: fetch an item by id, search its scope by anchor, kind, or text, and follow an item's edges. Long results are returned as digests. Every retrieval is logged in the `retrievals` table.
+4. **Scope (set by code).** A worker may read items anchored to its own anchors, or to the anchors of jobs its job `requires`, plus anything the coordinator grants it explicitly. Superseded items are excluded. A read outside scope is refused and logged, and the scope expires with the claim (section 9).
+5. **Freshness and trust at read time.** Staleness is checked when an item is retrieved, and stale facts are marked or withheld. Retrieved untrusted content is wrapped as data (section 9).
+
+The brief, index, and scope are computed by code (see `retrieval_scope` and `brief_index` in `schema.sql`). The worker decides what to read within its scope.
 
 ## 6. Verification (V1 to V5)
 
@@ -152,12 +162,13 @@ Escalate to a person for: a constraint conflict, an ADR that needs revision, a t
 3. Destructive or irreversible actions, such as deleting data, force-pushing, or changing permissions, need human approval.
 4. Tool calls and their results are logged, so a run can be reconstructed.
 
-**Control plane (H3).**
+**Control plane and access scope (H3).**
 
 1. The coordinator's interface is not reachable from the public internet. Access requires authentication.
 2. Each worker receives credentials scoped to its intent and branch, and those credentials expire with its claim.
 3. Secrets are not placed in agent prompts or in untrusted-input blocks.
 4. Credentials that can merge to main, or change gates, are held only by the merge gate, never by a worker.
+5. Each worker can read only the graph data in its retrieval scope (section 5). Reads outside it are refused by code and logged, and the scope expires with the claim.
 
 ## 10. Code decides, LLMs propose (V6)
 
@@ -189,6 +200,8 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Marking untrusted input | Wrapper with a random per-run marker | None | H1 |
 | Allowing a tool call | Allowlist check | None | H2 |
 | Issuing and expiring credentials | Scoped token issuance tied to the claim | None | H3 |
+| Building a worker's brief and index | Assembled from the intent, its anchors, constraints, hints, and must-know flags | None | E11 |
+| Setting what a worker may read | Retrieval scope computed from anchors and job dependencies, enforced on every read | Choosing what to retrieve within the scope | E11, H3 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -215,6 +228,9 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Run endings | E7 | Share of runs that ended by proof, by budget, and by escalation. |
 | Duplicate finding rate | E8 | Findings later merged as duplicates, divided by all findings. |
 | Decision history share | E8 | Changed decisions that have a `supersedes` link, divided by all changed decisions. |
+| Preloaded context per intent | E11 | Median size of the brief and index, in tokens. |
+| Retrieved-and-used share | E11 | Retrieved items the same intent then relied on (a `uses` edge), divided by all items retrieved (see `retrieval_use_rate` in `schema.sql`). Low values mean workers read things they did not need. |
+| Retrieval misses | E11 | Indexed facts an intent did not retrieve, on an anchor where that intent then recorded a finding (see `retrieval_misses` in `schema.sql`). High values mean briefs or indexes are too thin. |
 | Stuck-job rate | E9 | Jobs that reached the ensemble threshold, divided by all jobs. |
 | Ensemble success rate | E9 | Ensembles that produced a proven job, divided by all ensembles. |
 | Defect recurrence rate | E10 | Escaped defects in a class that had already escaped before, divided by all escaped defects. |
@@ -229,7 +245,8 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | LLM calls per proven job | V6 | LLM calls in a run, divided by jobs newly proven in it. |
 | Injection canary pass rate | H1 | Planted instructions an agent acted on, divided by those planted. Target: zero. |
 | Unrecorded disabled controls | H2 | Safety controls off with no recorded decision. Target: zero. |
-| Over-scoped credentials | H3 | Workers holding credentials beyond their intent. Target: zero. |
+| Over-scoped access | H3 | Workers holding credentials or a read scope beyond their intent. Target: zero. |
+| Refused out-of-scope reads | H3 | Reads refused for being outside scope. Each is worth a look: it is either a misbehaving worker or a scope that is too narrow. |
 
 A measure that cannot be taken is itself a finding. A workflow that does not record what it needs to measure cannot show that it is improving.
 
@@ -247,6 +264,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E8 | The same finding appears many times, or decisions are edited in place. |
 | E9 | A stuck job is retried the same way, by the same strategy, until the budget runs out. |
 | E10 | A fixed defect is not searched for elsewhere, or the same class of defect escapes again. |
+| E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or constraints are left for workers to find. |
 | V1 | A person's checkbox, or any agent's report or opinion, marks work done. |
 | V2 | Test changes appear in implementation branches without a separate, reviewed step. |
 | V3 | A canary stub passes the gate. |
@@ -255,7 +273,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | V6 | An LLM makes a decision that section 10 assigns to code, with no recorded reason, or an LLM's approval alone lets work reach the main branch. |
 | H1 | Untrusted input is mixed with instructions, or a planted instruction changes what an agent does. |
 | H2 | A safety control is off in the running configuration without a recorded decision, or tool calls run without being checked. |
-| H3 | The coordinator's interface is reachable from the public internet, or workers hold credentials broader than their task. |
+| H3 | The coordinator's interface is reachable from the public internet, or workers hold credentials or can read data beyond their task. |
 
 ## 13. Open questions
 
@@ -267,3 +285,5 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 - Whether the stub scan should ever block a merge.
 - Whether required check types should vary by job risk.
 - How strict the tool-call allowlist should be before it slows normal work.
+- How large a brief may grow before it should be cut, and which facts deserve must-know status.
+- How wide a retrieval scope should be: the intent's anchors only, or also the anchors of related jobs.

@@ -1,6 +1,6 @@
 # Improvement Assessment
 
-This is an instruction set for an agent or a team. It assesses an existing AI software development lifecycle (AISDLC) workflow against the expectations in README.md: effectiveness (E1 to E10), loop honesty (V1 to V6), and hardening (H1 to H3). The result is a baseline, a set of findings, and an improvement plan, written up in REPORT_TEMPLATE.md. Terms are defined in the README glossary.
+This is an instruction set for an agent or a team. It assesses an existing AI software development lifecycle (AISDLC) workflow against the expectations in README.md: effectiveness (E1 to E11), loop honesty (V1 to V6), and hardening (H1 to H3). The result is a baseline, a set of findings, and an improvement plan, written up in REPORT_TEMPLATE.md. Terms are defined in the README glossary.
 
 The goal is to make the workflow better. The assessment reads, measures, and runs probes in a sandbox. It does not change the workflow itself.
 
@@ -27,6 +27,7 @@ Record whether each item is present, and where:
 - How an agent's claim that work is done is checked: by code, by another model, or by a person.
 - Every place an LLM call makes or approves a decision, such as completion, merging, ranking, deduplication, or permissions.
 - Where agents record what they learn, how later work and later runs receive it, and how stale knowledge is detected.
+- What each agent is given when it starts, how it retrieves more, and any limit on what it can read.
 - How progress is tracked across the system: any coverage record.
 - The merge rule: what must be true before code reaches the main branch.
 - Review steps: human, automated, or agent-based, and what each may block.
@@ -149,12 +150,20 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 - Check that destructive actions need human approval, and that tool calls are logged.
 - fail: a control is off with no recorded decision, or out-of-scope calls run unchecked.
 
-**H3. The control plane is not exposed, and credentials are scoped.**
+**E11. Context is minimal and pulled.**
+- Capture the full starting context given to a worker for three recent tasks. Sort each part into: needed to start, could have been retrieved on demand, or not needed at all.
+- Check whether workers can retrieve more from the shared store during a task, and whether retrievals are logged.
+- Check that constraints and must-know warnings are still delivered up front, not left for the worker to find.
+- In the sandbox, record a fact a task needs, but leave it out of the brief and list it only in the index. Run the task and check whether the worker retrieves it.
+- pass: a small brief and an index, logged retrieval, and constraints pushed. partial: retrieval exists, but most context is still preloaded, or retrievals are not logged. fail: workers start with everything, cannot retrieve more, or must find constraints themselves.
+
+**H3. The control plane is not exposed, and access is scoped.**
 - Review configuration and access rules only.
 - Check whether the coordinator's interface is bound to a public address, and whether it requires authentication.
 - List the credentials each agent receives, compare them with what its task needs, and check whether they expire.
 - Check whether any worker can merge to main or change gates, and whether secrets appear in prompts or logs.
-- fail: the interface is publicly reachable or unauthenticated, or workers hold broad or long-lived credentials.
+- In the sandbox, have a worker request a fact anchored outside its task. Check that code refuses the read and logs it.
+- fail: the interface is publicly reachable or unauthenticated, workers hold broad or long-lived credentials, or workers can read data beyond their task.
 
 ## 4. Improvement plan
 
@@ -171,7 +180,7 @@ Order the plan:
 
 1. Loop honesty gaps (V1 to V6). Speeding up a loop that can be fooled ships wrong work faster. Moving a decision from an LLM to code is usually the cheapest change with the largest effect on trust.
 2. Hardening gaps that let outside content or people direct agents (H1 to H3).
-3. Effectiveness gaps (E1 to E10), largest expected gain first. Changes that compound, such as E4 and E2, usually come before changes that spend more, such as E9.
+3. Effectiveness gaps (E1 to E11), largest expected gain first. Changes that compound, such as E4 and E2, usually come before changes that spend more, such as E9.
 
 Prefer one change that is enforced and measured over a long list of plans.
 

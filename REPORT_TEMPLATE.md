@@ -45,6 +45,9 @@ Top three improvements:
 | Ensemble success rate | E9 | | Higher | |
 | Defect recurrence rate | E10 | | Lower | |
 | Variants found per escaped defect | E10 | | Track | |
+| Preloaded context per intent | E11 | | Lower | |
+| Retrieved-and-used share | E11 | | Higher | |
+| Retrieval misses | E11 | | Lower | |
 | Rule-closed share | V1 | | 100% | |
 | Deterministic proof share | V1 | | Higher | |
 | Test edits on implementation branches | V2 | | Zero | |
@@ -55,7 +58,8 @@ Top three improvements:
 | LLM calls per proven job | V6 | | Lower | |
 | Injection canary pass rate | H1 | | Zero | |
 | Unrecorded disabled controls | H2 | | Zero | |
-| Over-scoped credentials | H3 | | Zero | |
+| Over-scoped access | H3 | | Zero | |
+| Refused out-of-scope reads | H3 | | Review each | |
 
 Write "not measurable" and the reason where a measure could not be taken.
 
@@ -71,6 +75,7 @@ Write "not measurable" and the reason where a measure could not be taken.
 | How claims of done are checked | yes / no | | |
 | LLM calls that make or approve decisions | yes / no | | |
 | Shared store for what agents learn, across runs, with staleness checks | yes / no | | |
+| Starting context, retrieval tools, and read limits | yes / no | | |
 | Coverage record | yes / no | | |
 | Merge rule | yes / no | | |
 | Review steps | yes / no | | |
@@ -96,6 +101,7 @@ Write "not measurable" and the reason where a measure could not be taken.
 | E8 | Output is clean and traceable | | | |
 | E9 | Hard jobs get diverse attempts | | | |
 | E10 | Escaped defects seed variant searches | | | |
+| E11 | Context is minimal and pulled | | | Index probe result |
 | V1 | Completion decided by code over evidence | | | |
 | V2 | Tests locked against the implementation | | | |
 | V3 | Proof resists stubs | | | Canary log in section 6 |
@@ -104,7 +110,7 @@ Write "not measurable" and the reason where a measure could not be taken.
 | V6 | Code decides, LLMs propose | | | Decision map in section 5 |
 | H1 | Untrusted input cannot direct agents | | | Injection log in section 8 |
 | H2 | Controls on by default, tool calls checked | | | Control list in section 9 |
-| H3 | Control plane not exposed, credentials scoped | | | |
+| H3 | Control plane not exposed, access scoped | | | Out-of-scope read probe result |
 
 ## 4. Improvement plan
 

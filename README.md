@@ -30,14 +30,14 @@ AI systems that find and prove weaknesses in software work against targets that 
 
 > **They break a goal into provable pieces, adapt to every result, build on what they have learned, refuse to call anything done without proof, and check that proof with code rather than with a model's opinion.**
 
-Those are exactly the habits an AISDLC needs. This kit turns them into **19 expectations**, each with a question to ask, a measure to track, and a procedure for finding out where your workflow stands.
+Those are exactly the habits an AISDLC needs. This kit turns them into **20 expectations**, each with a question to ask, a measure to track, and a procedure for finding out where your workflow stands.
 
 <table>
 <tr>
 <td width="33%" valign="top">
 <h3>⚡ Effectiveness</h3>
-<b>E1 – E10</b>
-<p>How the workflow makes progress: provable goals, adaptive planning, compounding knowledge, parallel work, and diverse attempts on hard problems.</p>
+<b>E1 – E11</b>
+<p>How the workflow makes progress: provable goals, adaptive planning, compounding knowledge, lean context, parallel work, and diverse attempts on hard problems.</p>
 </td>
 <td width="33%" valign="top">
 <h3>⚖️ Loop honesty</h3>
@@ -59,7 +59,7 @@ Those are exactly the habits an AISDLC needs. This kit turns them into **19 expe
 
 ## How the loop works
 
-The reference design in `SPEC.md` is a loop: outcomes become provable jobs, a coordinator dispatches small units of work, and nothing counts as done until code has checked the evidence.
+The reference design in `SPEC.md` is a loop: outcomes become provable jobs, a coordinator dispatches small units of work with a lean brief, workers pull what else they need from shared memory, and nothing counts as done until code has checked the evidence.
 
 ```mermaid
 flowchart TB
@@ -73,8 +73,8 @@ flowchart TB
     PRD --> TA[Testing agent<br/>writes locked tests]
     TA --> V
     RV[Reviewer<br/>looks for flaws] --> P
-    W -.-> F[(Facts)]
-    F -. reused .-> C
+    W -. writes .-> F[(Facts)]
+    F -. retrieved on demand .-> W
     P -. not yet .-> C
 
     classDef code fill:#dafbe1,stroke:#1a7f37,color:#0f2e17,stroke-width:1.5px
@@ -110,9 +110,10 @@ LLMs are probabilistic: the same input can produce different answers, and a wron
 <li><b>Done:</b> the proof query and validators, never an agent's report</li>
 <li><b>Gates:</b> merging, blocking test edits, retesting after a fix</li>
 <li><b>Scheduling:</b> frontier, ranking, overlap, leases, budgets, stop conditions</li>
+<li><b>Context:</b> each worker's brief, index, and read scope</li>
 <li><b>Housekeeping:</b> stale facts, exact duplicates, follow-up rules</li>
 <li><b>Checks:</b> linters, type checkers, static analysis, mutation testing, fuzzing, pattern search</li>
-<li><b>Hardening:</b> marking untrusted input, allowing tool calls, issuing credentials</li>
+<li><b>Hardening:</b> marking untrusted input, allowing tool calls, issuing credentials, enforcing read scope</li>
 <li><b>Measurement:</b> every measure in this kit</li>
 </ul>
 </td>
@@ -121,6 +122,7 @@ LLMs are probabilistic: the same input can produce different answers, and a wron
 <li>Breaking outcomes into jobs</li>
 <li>Writing code and tests</li>
 <li>Choosing strategies for hard problems</li>
+<li>Choosing what to retrieve, within its scope</li>
 <li>Finding flaws in a proof</li>
 <li>Writing patterns for code to search with</li>
 <li>Summarizing facts and explaining results</li>
@@ -158,6 +160,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E8** | **Clean, traceable output** | Are duplicates merged, and decisions superseded rather than overwritten? | Duplicate rate · decision history share |
 | **E9** | **Diverse attempts on hard jobs** | When a job is stuck or high-risk, are different strategies tried in parallel, each isolated with its own budget? | Stuck-job rate · ensemble success rate |
 | **E10** | **Escaped defects seed variant searches** | When a defect escapes, is the codebase searched for the same pattern, and the pattern added to the checks? | Recurrence rate · variants per escaped defect |
+| **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 
 ### ⚖️ Loop honesty
 
@@ -180,7 +183,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 |:--|:--|:--|:--|
 | **H1** | **Untrusted input cannot direct agents** | Is outside content marked as data, and does a planted harmless instruction fail to change what an agent does? | Injection canary pass rate → **0** |
 | **H2** | **Controls on by default, tool calls checked** | Is every safety control enabled, and is each tool call checked before it runs? | Unrecorded disabled controls → **0** |
-| **H3** | **Control plane protected** | Is the coordinator unreachable from the internet, and does each agent hold only the credentials its task needs? | Over-scoped credentials → **0** |
+| **H3** | **Control plane protected, access scoped** | Is the coordinator unreachable from the internet, and can each agent use only the credentials, and read only the data, its task needs? | Over-scoped access → **0** |
 
 <br>
 
@@ -196,6 +199,8 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 <tr><td><b>Strix</b> &amp; <b>PentAGI</b><br><sub>open-source agent teams</sub></td><td>Discoveries shared at once so one finding triggers related checks; operators can steer a live run; memory kept in layers.</td><td>E2 · E4</td></tr>
 </table>
 
+E11 is not taken from any one system. It applies the least-privilege rule behind H3 to context: just as a worker holds only the credentials its task needs, it carries only the context its task needs, and pulls the rest.
+
 <sub>Nothing in this kit requires knowing any of these systems.</sub>
 
 <br>
@@ -206,7 +211,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 
 ```mermaid
 flowchart LR
-    A[Inventory] --> B[Baseline<br/>measures] --> C[Probe all<br/>19 expectations] --> D[Improvement<br/>plan] --> E[Change one<br/>thing] --> F[Re-measure]
+    A[Inventory] --> B[Baseline<br/>measures] --> C[Probe all<br/>20 expectations] --> D[Improvement<br/>plan] --> E[Change one<br/>thing] --> F[Re-measure]
     F -.-> E
     classDef step fill:#f6f8fa,stroke:#57606a,color:#1f2328,stroke-width:1.5px
     class A,B,C,D,E,F step
@@ -292,6 +297,10 @@ machines-that-learn/
 - **Coverage map:** the record, built from anchors, of which parts of the system have proven work and which do not.
 - **Ensemble:** two or more sibling intents on the same hard job, each using a different strategy.
 - **Follow-up rule:** code that creates a new intent when a matching fact or finding is recorded.
+- **Brief:** the small starting context a worker receives: its intent, acceptance criteria, anchors, constraints, hints, and must-know facts.
+- **Index:** a list of titles of everything else a worker may retrieve, without the contents.
+- **Retrieval scope:** the set of graph items a worker is allowed to read, computed by code from its anchors and its job's dependencies.
+- **Least context:** giving an agent only the context its task needs, and letting it pull the rest on demand. The context counterpart of least privilege.
 
 </details>
 
