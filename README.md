@@ -47,6 +47,8 @@ This repository is design-level. It describes how agents should be coordinated a
 
 - `SPEC.md`: the full specification for the graphs, coordinator, branch isolation, and verification gates.
 - `schema.sql`: a Postgres schema for nodes, edges, anchors, claims, evidence, and budgets, plus the frontier and dispatch queries.
+- `AUDIT.md`: a runnable instruction set for an agent that audits an existing AI software factory against the nine expectations, with authorization and sandbox rules.
+- `REPORT_TEMPLATE.md`: the report format an audit produces, including the canary and mutation logs.
 
 ## Status
 
