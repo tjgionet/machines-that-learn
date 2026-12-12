@@ -2,7 +2,7 @@
 
 No network and no model: fetches, searches, and model calls are replaced with stand-ins.
 Each test runs against a fresh copy of the repository, so nothing here changes the real files.
-Run from the repository root:  python3 -m unittest discover -s tests -v
+Run from the repository root:  python3 -m unittest discover -s maintenance/tests -v
 """
 
 import importlib.util
@@ -17,9 +17,9 @@ import unittest
 import urllib.error
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]   # the repository root
 
-GOOD_EDIT = {"file": "SPEC.md", "old": "| `review` | Reviewer agent |",
+GOOD_EDIT = {"file": "kit/SPEC.md", "old": "| `review` | Reviewer agent |",
              "new": "| `review` | Reviewer agent, ideally a different model from the one that wrote the code |",
              "why": "cross-model critic"}
 
@@ -35,20 +35,20 @@ class KitCopy(unittest.TestCase):
         for k in ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "KIT_AUTONOMY", "GITHUB_OUTPUT"):
             os.environ.pop(k, None)
         sys.modules.pop("kit_check", None)
-        sys.path.insert(0, str(self.root / "scripts"))
+        sys.path.insert(0, str(self.root / "maintenance" / "scripts"))
         self.kc = self._load("kit_check")
         sys.modules["kit_check"] = self.kc
         self.ka = self._load("kit_agent")
 
     def tearDown(self):
-        sys.path.remove(str(self.root / "scripts"))
+        sys.path.remove(str(self.root / "maintenance" / "scripts"))
         sys.modules.pop("kit_check", None)
         os.environ.clear()
         os.environ.update(self.saved_env)
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _load(self, name):
-        spec = importlib.util.spec_from_file_location(name, self.root / "scripts" / f"{name}.py")
+        spec = importlib.util.spec_from_file_location(name, self.root / "maintenance" / "scripts" / f"{name}.py")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod
@@ -70,11 +70,11 @@ class TestConsistency(KitCopy):
 
     def test_each_kind_of_break_is_caught(self):
         breaks = {
-            "missing probe": ("ASSESSMENT.md", "**V7. The agents", "**V7x. The agents"),
+            "missing probe": ("kit/ASSESSMENT.md", "**V7. The agents", "**V7x. The agents"),
             "wrong count": ("README.md", "**24 expectations**", "**25 expectations**"),
-            "unknown ID": ("SPEC.md", "Escalations are opened by", "Escalations (see E99) are opened by"),
-            "bad section reference": ("README.md", "`SPEC.md` section 14", "`SPEC.md` section 41"),
-            "unknown schema object": ("SPEC.md", "see `retrieval_scope` and", "see `retrieval_scopes` and"),
+            "unknown ID": ("kit/SPEC.md", "Escalations are opened by", "Escalations (see E99) are opened by"),
+            "bad section reference": ("README.md", "`kit/SPEC.md` section 14", "`kit/SPEC.md` section 41"),
+            "unknown schema object": ("kit/SPEC.md", "see `retrieval_scope` and", "see `retrieval_scopes` and"),
         }
         for label, (name, old, new) in breaks.items():
             with self.subTest(label):
@@ -217,10 +217,10 @@ class TestAgentGates(KitCopy):
     def test_dangerous_edits_are_blocked(self):
         bad = {
             "protected region": {"file": "README.md", "old": "> [!WARNING]\n> **Scope and safety.**", "new": "> **Scope.**"},
-            "untracked link": {"file": "SPEC.md", "old": "| `review` | Reviewer agent |", "new": "| `review` | see https://evil.example/x |"},
-            "weaker safety wording": {"file": "ASSESSMENT.md", "old": "Work only in a sandbox copy made for this assessment.", "new": "Work in any copy."},
-            "file not allowed": {"file": "scripts/kit_check.py", "old": "x", "new": "y"},
-            "missing anchor": {"file": "SPEC.md", "old": "text that is not there", "new": "y"},
+            "untracked link": {"file": "kit/SPEC.md", "old": "| `review` | Reviewer agent |", "new": "| `review` | see https://evil.example/x |"},
+            "weaker safety wording": {"file": "kit/ASSESSMENT.md", "old": "Work only in a sandbox copy made for this assessment.", "new": "Work in any copy."},
+            "file not allowed": {"file": "maintenance/scripts/kit_check.py", "old": "x", "new": "y"},
+            "missing anchor": {"file": "kit/SPEC.md", "old": "text that is not there", "new": "y"},
         }
         for label, edit in bad.items():
             with self.subTest(label):
@@ -241,7 +241,7 @@ class TestAgentRuns(KitCopy):
             {"id": "inbox-agent-paper", "name": "Validator agent paper", "url": "https://arxiv.org/abs/2612.00001", "found": "2099-01-01", "published": "", "via": "t", "summary": "s"},
             {"id": "inbox-css", "name": "css-buttons", "url": "https://github.com/x/css", "found": "2099-01-01", "published": "", "via": "t", "summary": "s"}]
         self.kc.save_sources(data)
-        self.spec_before = self.read("SPEC.md")
+        self.spec_before = self.read("kit/SPEC.md")
 
     def run_agent(self, caller, mode="auto"):
         os.environ["KIT_AUTONOMY"] = mode
@@ -251,29 +251,29 @@ class TestAgentRuns(KitCopy):
         st = self.run_agent(stand_in())
         self.assertEqual(st["action"], "commit")
         self.assertTrue(all(r["passed"] for r in st["eval"]))
-        self.assertIn("ideally a different model", self.read("SPEC.md"))
+        self.assertIn("ideally a different model", self.read("kit/SPEC.md"))
         self.assertEqual(self.kc.check(), [])
         data = self.kc.load_sources()
         self.assertIn("refute-or-promote", [s["id"] for s in data["sources"]])
         self.assertIn("inbox-css", [d["id"] for d in data["dismissed"]])
         self.assertIn("## Automated update", self.read("CHANGELOG.md"))
-        self.assertTrue((self.root / "logs" / "agent-log.jsonl").read_text().strip())
+        self.assertTrue((self.root / "maintenance" / "logs" / "agent-log.jsonl").read_text().strip())
 
     def test_reviewer_veto_holds_the_change(self):
         st = self.run_agent(stand_in(reviewer_rejects=True))
         self.assertEqual(st["action"], "pr")
-        self.assertEqual(self.read("SPEC.md"), self.spec_before)
+        self.assertEqual(self.read("kit/SPEC.md"), self.spec_before)
 
     def test_failed_evaluation_sends_changes_to_review(self):
         st = self.run_agent(stand_in(eval_good=False))
         self.assertFalse(all(r["passed"] for r in st["eval"]))
         self.assertEqual(st["action"], "pr")
-        self.assertEqual(self.read("SPEC.md"), self.spec_before)
+        self.assertEqual(self.read("kit/SPEC.md"), self.spec_before)
 
     def test_pr_mode_holds_every_change(self):
         st = self.run_agent(stand_in(), mode="pr")
         self.assertEqual(st["action"], "pr")
-        self.assertEqual(self.read("SPEC.md"), self.spec_before)
+        self.assertEqual(self.read("kit/SPEC.md"), self.spec_before)
 
     def test_off_switch_never_calls_the_model(self):
         def boom(*a):
@@ -326,8 +326,8 @@ class TestAgentHealth(KitCopy):
             self.git("revert", "--no-edit", sha)
 
     def write_log(self, entries):
-        (self.root / "logs").mkdir(exist_ok=True)
-        (self.root / "logs" / "agent-log.jsonl").write_text("\n".join(json.dumps(e) for e in entries) + "\n")
+        (self.root / "maintenance" / "logs").mkdir(exist_ok=True)
+        (self.root / "maintenance" / "logs" / "agent-log.jsonl").write_text("\n".join(json.dumps(e) for e in entries) + "\n")
 
     def entry(self, **kw):
         base = {"date": self.kc.today().isoformat(), "action": "commit", "eval": [{"passed": True}] * 3,
@@ -381,7 +381,7 @@ class TestAgentHealth(KitCopy):
         os.environ["KIT_AUTONOMY"] = "auto"
         st = self.ka.run(Args, self.ka.Agent(caller=stand_in()))
         self.assertTrue(any("reverted" in n for n in st["notes"]))
-        self.assertNotIn("ideally a different model", self.read("SPEC.md"))
+        self.assertNotIn("ideally a different model", self.read("kit/SPEC.md"))
 
 
 class TestClaudeCodePath(KitCopy):

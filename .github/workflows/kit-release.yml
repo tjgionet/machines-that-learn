@@ -1,0 +1,41 @@
+# Publishes the kit alone, without the maintenance machinery, when a version tag is pushed.
+name: Kit release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write           # create the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: The kit must be consistent before it is released
+        run: python3 maintenance/scripts/kit_check.py check
+
+      - name: Package the kit
+        run: |
+          name="aisdlc-kit-${GITHUB_REF_NAME}"
+          mkdir -p "dist/$name"
+          cp -r README.md LICENSE CHANGELOG.md assets kit "dist/$name/"
+          (cd dist && zip -qr "$name.zip" "$name")
+          echo "ZIP=dist/$name.zip" >> "$GITHUB_ENV"
+
+      - name: Release notes from the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="## $version," 'index($0, v) == 1 {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          printf '\n\nThis release contains the kit only. The maintenance machinery and review agent stay in the repository under `maintenance/`.\n' >> notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "AISDLC kit $GITHUB_REF_NAME" --notes-file notes.md

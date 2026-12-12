@@ -20,9 +20,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Consistency check
-        run: python3 scripts/kit_check.py check
+        run: python3 maintenance/scripts/kit_check.py check
       - name: Offline tests for the maintenance tools and the review agent
-        run: python3 -m unittest discover -s tests -v
+        run: python3 -m unittest discover -s maintenance/tests -v
 
   schema:
     runs-on: ubuntu-latest
@@ -46,4 +46,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the schema and run the tests
-        run: psql -v ON_ERROR_STOP=1 -f tests/schema_tests.sql
+        run: psql -v ON_ERROR_STOP=1 -f kit/tests/schema_tests.sql

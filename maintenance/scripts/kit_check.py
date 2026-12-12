@@ -3,27 +3,27 @@
 
 Code decides what can be computed: whether the kit is internally consistent,
 which sources are due for review, and which watched pages have changed.
-Judging what a change means is left to the maintainer (see MAINTAINING.md).
+Judging what a change means is left to the maintainer (see maintenance/README.md).
 
 Usage:
-  python3 scripts/kit_check.py check              Consistency checks. Exit code 1 on any problem.
-  python3 scripts/kit_check.py due                Sources due for review, and candidates waiting.
-  python3 scripts/kit_check.py links [--record]   Fetch watched pages and compare with stored hashes.
-  python3 scripts/kit_check.py reviewed ID [--note TEXT] [--date YYYY-MM-DD]
+  python3 maintenance/scripts/kit_check.py check              Consistency checks. Exit code 1 on any problem.
+  python3 maintenance/scripts/kit_check.py due                Sources due for review, and candidates waiting.
+  python3 maintenance/scripts/kit_check.py links [--record]   Fetch watched pages and compare with stored hashes.
+  python3 maintenance/scripts/kit_check.py reviewed ID [--note TEXT] [--date YYYY-MM-DD]
                                                   Record that a source was reviewed.
-  python3 scripts/kit_check.py add-candidate --id ID --name NAME --url URL --why TEXT
+  python3 maintenance/scripts/kit_check.py add-candidate --id ID --name NAME --url URL --why TEXT
                                                   Add a candidate source.
-  python3 scripts/kit_check.py promote ID --shaped E4,V7
+  python3 maintenance/scripts/kit_check.py promote ID --shaped E4,V7
                                                   Move a reviewed candidate into the sources.
-  python3 scripts/kit_check.py discover [--record]  Search arXiv and GitHub for new work; new items go to the inbox.
-  python3 scripts/kit_check.py accept INBOX_ID --id ID --why TEXT
+  python3 maintenance/scripts/kit_check.py discover [--record]  Search arXiv and GitHub for new work; new items go to the inbox.
+  python3 maintenance/scripts/kit_check.py accept INBOX_ID --id ID --why TEXT
                                                   Move an inbox item into the candidates.
-  python3 scripts/kit_check.py dismiss ID --reason TEXT
+  python3 maintenance/scripts/kit_check.py dismiss ID --reason TEXT
                                                   Drop an inbox item or candidate, and never suggest it again.
-  python3 scripts/kit_check.py agent-health [--days 56]
+  python3 maintenance/scripts/kit_check.py agent-health [--days 56]
                                                   How the review agent has been doing: runs, evaluation, edits
                                                   applied and held, gate blocks, cost, and reverted changes.
-  python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
+  python3 maintenance/scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
                                                   Write a Markdown maintenance report from the JSON outputs
                                                   of check, links, and due. Used by the scheduled workflow.
 Add --json to check, due, links, or discover for machine-readable output.
@@ -46,10 +46,13 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DOCS = ["README.md", "SPEC.md", "ASSESSMENT.md", "REPORT_TEMPLATE.md", "MAINTAINING.md",
-        "QUICK_ASSESSMENT.md", "MEASURING.md", "examples/example-report.md"]
-SOURCES = ROOT / "sources.json"
+ROOT = Path(__file__).resolve().parent.parent.parent   # the repository root
+KIT = "kit"
+MAINT = "maintenance"
+DOCS = ["README.md", "kit/SPEC.md", "kit/ASSESSMENT.md", "kit/REPORT_TEMPLATE.md", "maintenance/README.md",
+        "kit/QUICK_ASSESSMENT.md", "kit/MEASURING.md", "kit/examples/example-report.md"]
+SCHEMA = "kit/schema.sql"
+SOURCES = ROOT / "maintenance" / "sources.json"
 ID_RE = re.compile(r"\b(WO|E|V|H)(\d+)\b")
 
 
@@ -98,14 +101,14 @@ def check():
     def problem(where, what):
         problems.append({"where": where, "problem": what})
 
-    missing = [d for d in DOCS + ["schema.sql"] if not (ROOT / d).exists()]
+    missing = [d for d in DOCS + [SCHEMA] if not (ROOT / d).exists()]
     for d in missing:
         problem(d, "file is missing")
     if missing:
         return problems
 
     readme, spec, assessment, report = (read(n) for n in DOCS[:4])
-    schema = read("schema.sql")
+    schema = read(SCHEMA)
     evh, wo = expectation_ids(readme)
 
     # 1. Each ID is defined once in the README.
@@ -137,11 +140,11 @@ def check():
         if not re.search(rf"^\| {i} \|", report, re.M):
             problem("REPORT_TEMPLATE.md", f"{i} has no outcomes row")
         if f"'{i}'" not in schema:
-            problem("schema.sql", f"{i} is not computed by workflow_outcomes")
+            problem(SCHEMA, f"{i} is not computed by workflow_outcomes")
 
     # 4. No document mentions an ID that the README does not define.
     known = evh_set | wo_set
-    for name in DOCS + ["schema.sql"]:
+    for name in DOCS + [SCHEMA]:
         text = read(name)
         for fam, num in set(ID_RE.findall(text)):
             ident = f"{fam}{num}"
@@ -164,10 +167,10 @@ def check():
 
     # 6. Section references into SPEC.md resolve.
     spec_sections = set(re.findall(r"^## (\d+)\. ", spec, re.M))
-    for name in DOCS + ["schema.sql"]:
+    for name in DOCS + [SCHEMA]:
         text = read(name)
-        refs = re.findall(r"`?SPEC\.md`? sections? (\d+)", text)
-        if name == "SPEC.md":
+        refs = re.findall(r"`?(?:kit/)?SPEC\.md`? sections? (\d+)", text)
+        if name == "kit/SPEC.md":
             refs += re.findall(r"\bsection (\d+)\b", text)
         for n in sorted(set(refs), key=int):
             if n not in spec_sections:
@@ -175,8 +178,9 @@ def check():
 
     # 7. Files named in backticks exist.
     for name in DOCS:
+        here = (ROOT / name).parent
         for ref in set(re.findall(r"`([\w./-]+\.(?:md|sql|json|py))`", read(name))):
-            if not (ROOT / ref).exists():
+            if not ((here / ref).exists() or (ROOT / ref).exists()):
                 problem(name, f"refers to {ref}, which does not exist")
 
     # 8. Schema objects named in the docs exist.
@@ -184,7 +188,7 @@ def check():
     for name in DOCS:
         text = read(name)
         named = set(re.findall(r"the `(\w+)` table", text))
-        for group in re.findall(r"((?:`\w+`(?:,\s*|,?\s+and\s+))*`\w+`) in `schema\.sql`", text):
+        for group in re.findall(r"((?:`\w+`(?:,\s*|,?\s+and\s+))*`\w+`) in `(?:kit/)?schema\.sql`", text):
             named |= set(re.findall(r"`(\w+)`", group))
         for obj in sorted(named):
             if obj not in defined:
@@ -301,7 +305,7 @@ def fetch(url, timeout=20, limit=5_000_000):
     return status, text, is_text
 
 
-SNAPSHOTS = ROOT / "snapshots"
+SNAPSHOTS = ROOT / "maintenance" / "snapshots"
 SNAPSHOT_LIMIT = 300_000      # characters kept per page
 DIFF_LINES = 40               # diff lines shown per page in the report
 FAILING_AFTER = 3             # consecutive failed fetches before a page is flagged for replacement
@@ -554,7 +558,7 @@ def promote(sid, shaped):
 # agent health
 # ---------------------------------------------------------------------------
 
-AGENT_LOG = ROOT / "logs" / "agent-log.jsonl"
+AGENT_LOG = ROOT / "maintenance" / "logs" / "agent-log.jsonl"
 AUTOMATED_PREFIX = "Automated maintenance:"
 REVERT_LIMIT = 0.2          # above this share of reverted automated commits, the agent drops to pull requests
 REVERT_MIN_COMMITS = 3      # ... once it has at least this many automated commits in the window
@@ -661,7 +665,7 @@ def report(check_path, links_path, due_path, discover_path=None, health_path=Non
     baseline = bool(lnk) and not changed and any(r.get("state") == "new" for r in lnk)
 
     lines = [f"# Kit maintenance report, {today().isoformat()}", "",
-             "Generated by `scripts/kit_check.py report`. Follow MAINTAINING.md for each item.", ""]
+             "Generated by `maintenance/scripts/kit_check.py report`. Follow maintenance/README.md for each item.", ""]
 
     lines += ["## Consistency check", ""]
     lines += [f"- [ ] {p['where']}: {p['problem']}" for p in chk.get("problems", [])] or ["Passed."]
@@ -721,7 +725,7 @@ def report(check_path, links_path, due_path, discover_path=None, health_path=Non
 
     if failing:
         lines += [f"## Pages failing {FAILING_AFTER} or more runs in a row", ""]
-        lines += [f"- [ ] **{r['id']}**: {r['url']} ({r['failures']} runs). Replace it in `sources.json`." for r in failing]
+        lines += [f"- [ ] **{r['id']}**: {r['url']} ({r['failures']} runs). Replace it in `maintenance/sources.json`." for r in failing]
         lines += [""]
     other = [r for r in unreachable if r not in failing]
     if other:

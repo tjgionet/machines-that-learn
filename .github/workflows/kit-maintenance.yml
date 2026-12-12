@@ -1,6 +1,6 @@
 # Weekly maintenance for this kit, run on GitHub's machines: no server needed.
 # It checks the kit, fetches watched source pages, records their hashes, and keeps one
-# maintenance issue up to date with what needs a person's attention (see MAINTAINING.md).
+# maintenance issue up to date with what needs a person's attention (see maintenance/README.md).
 name: Kit maintenance
 
 on:
@@ -22,7 +22,7 @@ jobs:
   maintain:
     runs-on: ubuntu-latest
     env:
-      # The review agent runs when one of these secrets is set; the subscription token wins. See MAINTAINING.md.
+      # The review agent runs when one of these secrets is set; the subscription token wins. See maintenance/README.md.
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       KIT_AUTONOMY: ${{ vars.KIT_AUTONOMY || 'auto' }}
@@ -46,18 +46,18 @@ jobs:
           python-version: "3.12"
 
       - name: Consistency check
-        run: python3 scripts/kit_check.py check --json > check.json || true
+        run: python3 maintenance/scripts/kit_check.py check --json > check.json || true
 
       - name: Fetch watched pages and record hashes
-        run: python3 scripts/kit_check.py links --record --json > links.json
+        run: python3 maintenance/scripts/kit_check.py links --record --json > links.json
 
       - name: Search for new work
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/kit_check.py discover --record --json > discover.json
+        run: python3 maintenance/scripts/kit_check.py discover --record --json > discover.json
 
       - name: Sources due and candidates waiting
-        run: python3 scripts/kit_check.py due --json > due.json
+        run: python3 maintenance/scripts/kit_check.py due --json > due.json
 
       - name: Install Claude Code for the subscription path
         if: env.CLAUDE_CODE_OAUTH_TOKEN != ''
@@ -67,25 +67,25 @@ jobs:
       - name: Review agent
         id: agent
         continue-on-error: true   # a failed agent run never stops the commit or the maintenance issue
-        run: python3 scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
+        run: python3 maintenance/scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
 
       - name: Refresh after the agent
         run: |
-          python3 scripts/kit_check.py check --json > check.json || true
-          python3 scripts/kit_check.py due --json > due.json
+          python3 maintenance/scripts/kit_check.py check --json > check.json || true
+          python3 maintenance/scripts/kit_check.py due --json > due.json
 
       - name: Review agent health
-        run: python3 scripts/kit_check.py agent-health --json > health.json
+        run: python3 maintenance/scripts/kit_check.py agent-health --json > health.json
 
       - name: Write report
         id: report
-        run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --health health.json --out report.md
+        run: python3 maintenance/scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --health health.json --out report.md
 
       - name: Commit recorded pages, discoveries, and agent changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sources.json snapshots logs CHANGELOG.md README.md SPEC.md ASSESSMENT.md REPORT_TEMPLATE.md
+          git add -A maintenance kit README.md CHANGELOG.md
           if ! git diff --cached --quiet; then
             if [ "${{ steps.agent.outputs.agent_action }}" = "commit" ] || [ "${{ steps.agent.outputs.agent_action }}" = "pr" ]; then
               msg="Automated maintenance: recorded pages, discoveries, and reviewed changes ($(date -u +%F))"
@@ -103,9 +103,9 @@ jobs:
         run: |
           branch="kit-agent/$(date -u +%Y%m%d-%H%M)"
           git checkout -b "$branch"
-          python3 scripts/kit_agent.py apply-held --status agent-status.json
+          python3 maintenance/scripts/kit_agent.py apply-held --status agent-status.json
           gh label create kit-agent --color 0e8a16 --description "Changes proposed by the review agent" 2>/dev/null || true
-          git add README.md SPEC.md ASSESSMENT.md REPORT_TEMPLATE.md
+          git add README.md kit
           if ! git diff --cached --quiet; then
             git commit -m "Review agent: changes held for a person to review ($(date -u +%F))"
             git push -u origin "$branch"
@@ -134,4 +134,4 @@ jobs:
           fi
 
       - name: Fail the run if the kit is inconsistent
-        run: python3 scripts/kit_check.py check
+        run: python3 maintenance/scripts/kit_check.py check

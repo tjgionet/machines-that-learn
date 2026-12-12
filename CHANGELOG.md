@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0, 2026-12-12
+
+The kit and the machinery that maintains it are now separate parts of the repository.
+
+**Changed**
+
+- **`kit/`** holds everything a team uses: the quick and full assessments, the measurement guide, the report template, the reference design, the schema and its tests, and the worked example. The top-level README stays the kit's front page.
+- **`maintenance/`** holds the machinery: the procedure (formerly MAINTAINING.md, now `maintenance/README.md`), the sources registry, page snapshots, the agent log, both scripts, and their tests. Nothing in it is needed to use the kit.
+- The consistency check resolves file references relative to the document that makes them, and every path in the scripts, tests, workflows, and documents was updated. All checks and all 28 offline tests pass, and the schema tests pass from their new location.
+
+**Added**
+
+- A Kit release workflow: pushing a version tag publishes a release containing only the README, license, changelog, banner images, and `kit/`, so teams can adopt the kit without the maintenance machinery or the review agent. The release runs the consistency check first and takes its notes from this changelog.
+
 ## 0.7.0, 2026-12-12
 
 The kit now measures its own maintainer with its own outcomes.

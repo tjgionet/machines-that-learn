@@ -19,9 +19,9 @@ Modes, set with the KIT_AUTONOMY repository variable:
   off   The agent does nothing.
 
 Usage:
-  python3 scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
-  python3 scripts/kit_agent.py eval
-  python3 scripts/kit_agent.py apply-held --status agent-status.json
+  python3 maintenance/scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
+  python3 maintenance/scripts/kit_agent.py eval
+  python3 maintenance/scripts/kit_agent.py apply-held --status agent-status.json
       Apply held changes that passed the deterministic gates, for a pull request a person reviews.
 Model access, whichever is set (the first wins):
   CLAUDE_CODE_OAUTH_TOKEN  Runs each call through Claude Code in print mode on your Claude subscription,
@@ -45,8 +45,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent.parent   # the repository root
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit_check as kc  # noqa: E402
 
 API_URL = "https://api.anthropic.com/v1/messages"
@@ -55,7 +55,8 @@ REVIEWER = os.environ.get("KIT_REVIEWER_MODEL") or "claude-opus-5-5"
 MAX_CALLS = int(os.environ.get("KIT_MAX_CALLS") or 24)
 MAX_TRIAGE, MAX_REVIEWS = 8, 4
 
-EDITABLE = {"README.md", "SPEC.md", "ASSESSMENT.md", "REPORT_TEMPLATE.md"}
+EDITABLE = {"README.md", "kit/SPEC.md", "kit/ASSESSMENT.md", "kit/REPORT_TEMPLATE.md",
+            "kit/QUICK_ASSESSMENT.md", "kit/MEASURING.md"}
 MAX_EDIT_CHARS = 4000
 MAX_EDITS_PER_REVIEW = 6
 # Wording that keeps the kit safe. An edit may never reduce how often these appear in a file.
@@ -64,9 +65,9 @@ SAFETY_TERMS = ["sandbox", "authoriz", "permission", "do not scan", "harmless", 
 # Regions no automated edit may touch.
 PROTECTED = {
     "README.md": ["> [!WARNING]\n> **Scope and safety.**"],
-    "ASSESSMENT.md": ["## 0. Authorization and scope"],
+    "kit/ASSESSMENT.md": ["## 0. Authorization and scope"],
 }
-LOG = ROOT / "logs" / "agent-log.jsonl"
+LOG = ROOT / "maintenance" / "logs" / "agent-log.jsonl"
 
 AGENDA = """You maintain an open kit that helps software teams assess and improve their AI software
 development lifecycle (AISDLC) by learning from how successful agentic systems work, especially
@@ -202,12 +203,12 @@ Decide one action:
 - "keep": (candidates only) not enough information yet.
 
 Edits replace text that appears exactly once in a file. Allowed files: {sorted(EDITABLE)}.
-A new expectation must appear everywhere the kit check requires (README tables, SPEC sections 11 and 12,
-an ASSESSMENT probe, a REPORT_TEMPLATE results row), so prefer sharpening. Keep edits small and specific,
+A new expectation must appear everywhere the kit check requires (README tables, kit/SPEC.md sections 11 and 12,
+a kit/ASSESSMENT.md probe, a kit/REPORT_TEMPLATE.md results row), so prefer sharpening. Keep edits small and specific,
 in the kit's plain style. Cite nothing that is not in the source text.
 
 Reply as: {{"action": "...", "shaped": ["E4"], "lessons": "one or two sentences", "note": "review note",
-"edits": [{{"file": "SPEC.md", "old": "exact existing text", "new": "replacement", "why": "..."}}]}}"""
+"edits": [{{"file": "kit/SPEC.md", "old": "exact existing text", "new": "replacement", "why": "..."}}]}}"""
         return self.ask(PROPOSER, AGENDA, prompt, 6000)
 
     def challenge(self, source_text, diff_text):
@@ -301,7 +302,7 @@ def write_with_check(texts):
 # ---------------------------------------------------------------------------
 
 def run_eval(agent):
-    cases = json.loads((ROOT / "tests" / "agent_eval.json").read_text(encoding="utf-8"))["cases"]
+    cases = json.loads((ROOT / "maintenance" / "tests" / "agent_eval.json").read_text(encoding="utf-8"))["cases"]
     results = []
     for case in cases:
         try:
@@ -473,7 +474,7 @@ def run(args, agent=None):
 def add_changelog(changes, today):
     path = ROOT / "CHANGELOG.md"
     text = path.read_text(encoding="utf-8")
-    block = f"## Automated update, {today}\n\nMade by the review agent (`scripts/kit_agent.py`), after every gate passed.\n\n" + \
+    block = f"## Automated update, {today}\n\nMade by the review agent (`maintenance/scripts/kit_agent.py`), after every gate passed.\n\n" + \
             "\n".join(f"- {c}" for c in changes) + "\n\n"
     path.write_text(text.replace("# Changelog\n\n", "# Changelog\n\n" + block, 1), encoding="utf-8")
 

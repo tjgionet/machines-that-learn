@@ -66,7 +66,7 @@ Those are exactly the habits an AISDLC needs. This kit turns them into **7 workf
 
 ## How the loop works
 
-The reference design in `SPEC.md` is a loop: outcomes become provable jobs, a coordinator dispatches small units of work with a lean brief, workers pull what else they need from shared memory, and nothing counts as done until code has checked the evidence.
+The reference design in `kit/SPEC.md` is a loop: outcomes become provable jobs, a coordinator dispatches small units of work with a lean brief, workers pull what else they need from shared memory, and nothing counts as done until code has checked the evidence.
 
 ```mermaid
 flowchart TB
@@ -140,7 +140,7 @@ LLMs are probabilistic: the same input can produce different answers, and a wron
 </tr>
 </table>
 
-**Four rules** (in full in `SPEC.md` section 10):
+**Four rules** (in full in `kit/SPEC.md` section 10):
 
 1. If the right answer can be computed from data the workflow already has, **compute it**. Do not ask an LLM.
 2. LLM output that feeds a decision is **checked by code** before it takes effect.
@@ -153,7 +153,7 @@ Expectation **V6** assesses this split.
 
 ## What a good agentic workflow delivers
 
-Seven workflow outcomes describe what the whole workflow delivers. They move only after the expectations behind them improve, so every assessment takes them first and starts the improvement plan from the weakest one. `SPEC.md` section 14 defines each, and `workflow_outcomes` in `schema.sql` computes them.
+Seven workflow outcomes describe what the whole workflow delivers. They move only after the expectations behind them improve, so every assessment takes them first and starts the improvement plan from the weakest one. `kit/SPEC.md` section 14 defines each, and `workflow_outcomes` in `kit/schema.sql` computes them.
 
 | | Outcome | Measure | Moved mostly by |
 |:--|:--|:--|:--|
@@ -169,7 +169,7 @@ Seven workflow outcomes describe what the whole workflow delivers. They move onl
 
 ## The expectations
 
-Each expectation comes with a question to ask of your workflow and a measure to track. `SPEC.md` section 11 defines every measure, and section 12 lists the signs of a gap.
+Each expectation comes with a question to ask of your workflow and a measure to track. `kit/SPEC.md` section 11 defines every measure, and section 12 lists the signs of a gap.
 
 ### ⚡ Effectiveness
 
@@ -200,7 +200,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **V3** | **Proof resists stubs** | Does a deliberately hollow implementation fail the gate? | Stub canary pass rate → **0** |
 | **V4** | **Mutation testing is a gate** | Does the gate change the code on purpose, and do the tests catch it? | Mutation score |
 | **V5** | **Reviewer can block, fixes are retested** | Do a reviewer's challenges block proof until resolved, and is every fix retested automatically? | Rework rate |
-| **V6** | **Code decides, LLMs propose** | Are the decisions in `SPEC.md` section 10 made by code, with exceptions recorded? | Code-decided share · LLM calls per proven job |
+| **V6** | **Code decides, LLMs propose** | Are the decisions in `kit/SPEC.md` section 10 made by code, with exceptions recorded? | Code-decided share · LLM calls per proven job |
 | **V7** | **The agents themselves are tested** | Is every model, prompt, or tool change versioned and run against a fixed evaluation set before it takes real work? | Evaluated-change share → **100%** · work by unevaluated versions → **0** |
 
 ### 🛡️ Hardening
@@ -244,7 +244,7 @@ E13 draws on the systems above too: when validators confirm results first, peopl
 
 ## Assess your workflow
 
-**Start with `QUICK_ASSESSMENT.md`:** ten questions, about an hour, that show where a workflow can be fooled or steered and where to begin. Then `ASSESSMENT.md` walks an agent or a team through a full assessment, `MEASURING.md` shows how to take each measure from git, CI, an issue tracker, and agent logs, and `REPORT_TEMPLATE.md` is the format for the result. `examples/example-report.md` is a finished report for a fictional workflow, to show what good findings and a good plan look like.
+**Start with `kit/QUICK_ASSESSMENT.md`:** ten questions, about an hour, that show where a workflow can be fooled or steered and where to begin. Then `kit/ASSESSMENT.md` walks an agent or a team through a full assessment, `kit/MEASURING.md` shows how to take each measure from git, CI, an issue tracker, and agent logs, and `kit/REPORT_TEMPLATE.md` is the format for the result. `kit/examples/example-report.md` is a finished report for a fictional workflow, to show what good findings and a good plan look like.
 
 ```mermaid
 flowchart LR
@@ -274,17 +274,17 @@ Each expectation is recorded as **pass**, **partial**, **fail**, or **unverified
 
 Agentic systems change monthly, so the kit has a maintenance loop of its own, built on the same rule as everything else: code tracks what is due and what changed, and people or agents judge what it means.
 
-- **`sources.json`** lists every system studied, the pages to watch, when each was last reviewed, and which expectations it shaped. It also holds candidate sources waiting for review, and the channels where new ones tend to appear.
-- **`scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that changed and shows what changed, searches arXiv and GitHub for new work, and records reviews, candidates, and dismissals.
-- **`MAINTAINING.md`** is the procedure, for a person or an agent: review what is due, find new sources, turn a lesson into an expectation, and release.
-- **`scripts/kit_agent.py`**, an autonomous review agent that runs on a Claude subscription token or an API key, triages discoveries, reviews sources, and updates the kit on its own. Code gates every edit, a second model tries to reject it, and the agent must pass its own evaluation set each run. The kit's expectations apply to its own maintainer, and a weekly health report scores it on the kit's own outcomes. If people revert too many of its changes, it switches itself to pull requests.
+- **`maintenance/sources.json`** lists every system studied, the pages to watch, when each was last reviewed, and which expectations it shaped. It also holds candidate sources waiting for review, and the channels where new ones tend to appear.
+- **`maintenance/scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that changed and shows what changed, searches arXiv and GitHub for new work, and records reviews, candidates, and dismissals.
+- **`maintenance/README.md`** is the procedure, for a person or an agent: review what is due, find new sources, turn a lesson into an expectation, and release.
+- **`maintenance/scripts/kit_agent.py`**, an autonomous review agent that runs on a Claude subscription token or an API key, triages discoveries, reviews sources, and updates the kit on its own. Code gates every edit, a second model tries to reject it, and the agent must pass its own evaluation set each run. The kit's expectations apply to its own maintainer, and a weekly health report scores it on the kit's own outcomes. If people revert too many of its changes, it switches itself to pull requests.
 - **A scheduled GitHub Actions workflow** runs the checks and the agent every Monday on GitHub's machines, with no server to run. It records page hashes and keeps one maintenance issue listing what needs attention, closing it when nothing does. Start it by hand from the Actions tab at any time.
 - **`CHANGELOG.md`** records what changed in each version.
 
 ```bash
-python3 scripts/kit_check.py check     # is the kit consistent?
-python3 scripts/kit_check.py due       # which sources need review?
-python3 scripts/kit_check.py links     # have watched pages changed? (needs network)
+python3 maintenance/scripts/kit_check.py check     # is the kit consistent?
+python3 maintenance/scripts/kit_check.py due       # which sources need review?
+python3 maintenance/scripts/kit_check.py links     # have watched pages changed? (needs network)
 ```
 
 <br>
@@ -293,40 +293,49 @@ python3 scripts/kit_check.py links     # have watched pages changed? (needs netw
 
 ```
 machines-that-learn/
-├── README.md            you are here
-├── SPEC.md              reference design, code-vs-LLM decision table, measure definitions
-├── schema.sql           PostgreSQL schema, proof and scheduling functions, measure queries
-├── QUICK_ASSESSMENT.md  ten questions, about an hour, to see where to start
-├── ASSESSMENT.md        step-by-step assessment procedure
-├── MEASURING.md         how to take each measure from git, CI, trackers, and agent logs
-├── REPORT_TEMPLATE.md   the report an assessment produces
-├── examples/
-│   └── example-report.md     a finished report for a fictional workflow
-├── MAINTAINING.md       how to update the kit from its sources and find new ones
-├── sources.json         registry of sources, watched pages, reviews, candidates, and discovery
-├── snapshots/           text of each watched page, so changes can be shown as diffs
-├── CHANGELOG.md         what changed in each version
-├── scripts/
-│   ├── kit_check.py     consistency checks, source tracking, discovery, and maintenance reports
-│   └── kit_agent.py     autonomous review agent, gated by code and an adversarial reviewer
-├── tests/
-│   ├── schema_tests.sql      known-answer tests for every schema query
-│   ├── test_kit_tools.py     offline tests for the maintenance tools and the review agent
-│   └── agent_eval.json       evaluation set the review agent must pass each run
-├── logs/                trace of every review agent run
-├── .github/workflows/
-│   ├── kit-ci.yml            consistency check and schema tests on every push
-│   └── kit-maintenance.yml   weekly maintenance run on GitHub Actions
-├── LICENSE              MIT
-└── assets/              banner images
+├── README.md                 you are here: the kit's front page
+├── LICENSE                   MIT
+├── CHANGELOG.md              what changed in each version
+├── assets/                   banner images
+│
+├── kit/                      THE KIT: everything a team needs to assess and improve an AISDLC
+│   ├── QUICK_ASSESSMENT.md   ten questions, about an hour, to see where to start
+│   ├── ASSESSMENT.md         step-by-step assessment procedure
+│   ├── MEASURING.md          how to take each measure from git, CI, trackers, and agent logs
+│   ├── REPORT_TEMPLATE.md    the report an assessment produces
+│   ├── SPEC.md               reference design, code-vs-LLM decision table, measure definitions
+│   ├── schema.sql            PostgreSQL schema, proof and scheduling functions, measure queries
+│   ├── examples/
+│   │   └── example-report.md a finished report for a fictional workflow
+│   └── tests/
+│       └── schema_tests.sql  known-answer tests for every schema query
+│
+├── maintenance/              HOW THE KIT KEEPS ITSELF CURRENT: not needed to use the kit
+│   ├── README.md             the maintenance procedure and the review agent's safeguards
+│   ├── sources.json          sources, watched pages, reviews, candidates, and discovery settings
+│   ├── snapshots/            text of each watched page, so changes show as diffs
+│   ├── logs/                 trace of every review agent run
+│   ├── scripts/
+│   │   ├── kit_check.py      consistency checks, source tracking, discovery, reports, agent health
+│   │   └── kit_agent.py      autonomous review agent, gated by code and an adversarial reviewer
+│   └── tests/
+│       ├── test_kit_tools.py offline tests for the maintenance tools and the review agent
+│       └── agent_eval.json   evaluation set the review agent must pass each run
+│
+└── .github/workflows/
+    ├── kit-ci.yml            consistency check, offline tests, and schema tests on every push
+    ├── kit-maintenance.yml   weekly maintenance run and review agent
+    └── kit-release.yml       publishes the kit alone as a release when a version is tagged
 ```
+
+The repository has two parts. **`kit/` is the kit**: the documents and schema a team uses. **`maintenance/` is the machinery** that keeps the kit current, including an autonomous review agent; you do not need it to use the kit. To take the kit alone, download the latest release, which contains only the README, license, changelog, and `kit/`.
 
 | If you are… | Start with |
 |:--|:--|
-| a **team lead** setting improvement targets | `QUICK_ASSESSMENT.md`, then [the expectations](#the-expectations) and `ASSESSMENT.md` |
-| an **agent** asked to assess a workflow | `ASSESSMENT.md`, filling in `REPORT_TEMPLATE.md` |
-| a **builder** of AISDLC tooling | `SPEC.md` and `schema.sql` |
-| a **maintainer** keeping the kit current | `MAINTAINING.md` and `scripts/kit_check.py` |
+| a **team lead** setting improvement targets | `kit/QUICK_ASSESSMENT.md`, then [the expectations](#the-expectations) and `kit/ASSESSMENT.md` |
+| an **agent** asked to assess a workflow | `kit/ASSESSMENT.md`, filling in `kit/REPORT_TEMPLATE.md` |
+| a **builder** of AISDLC tooling | `kit/SPEC.md` and `kit/schema.sql` |
+| a **maintainer** keeping the kit current | `maintenance/README.md` and `maintenance/scripts/kit_check.py` |
 
 <br>
 
@@ -403,7 +412,7 @@ machines-that-learn/
 <br>
 
 - **Test:** a check written from the PRD before implementation. Tests are locked against the implementation.
-- **Check type:** the kind of check that produced a result, such as unit, integration, reproduction, mutation, static analysis, or review. `SPEC.md` section 6 lists them all.
+- **Check type:** the kind of check that produced a result, such as unit, integration, reproduction, mutation, static analysis, or review. `kit/SPEC.md` section 6 lists them all.
 - **Evidence:** a recorded result of running a test for one check type.
 - **Proof:** the state in which, for every required check type, the latest evidence passes and no challenge is open.
 - **Human-verified:** a job whose acceptance criteria no code can check, proven by a person's recorded result.
@@ -434,7 +443,7 @@ machines-that-learn/
 ## Status
 
 > [!NOTE]
-> **Draft.** On every push, CI loads the schema into PostgreSQL 16 and checks each query against known answers, and the kit is checked for consistency. It has not yet been used on a real workload. Thresholds are open questions in `SPEC.md` section 13, and static stub scanning is a heuristic only. The combined design is a synthesis of the practices above, applied to building software. It has not been validated as a single standard, and the measures are how a team finds out whether it helps.
+> **Draft.** On every push, CI loads the schema into PostgreSQL 16 and checks each query against known answers, and the kit is checked for consistency. It has not yet been used on a real workload. Thresholds are open questions in `kit/SPEC.md` section 13, and static stub scanning is a heuristic only. The combined design is a synthesis of the practices above, applied to building software. It has not been validated as a single standard, and the measures are how a team finds out whether it helps.
 
 <div align="center">
 <br>

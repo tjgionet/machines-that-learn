@@ -1,5 +1,7 @@
 # Maintaining the Kit
 
+This folder is the machinery that keeps the kit in `kit/` current. You do not need any of it to use the kit. Commands below run from the repository root.
+
 This is an instruction set for a maintainer, person or agent. It keeps the kit current: re-reading the systems it learned from, finding new ones, turning lessons into expectations, and releasing changes. Terms are defined in the README glossary.
 
 The kit follows its own rule here. `scripts/kit_check.py` computes what code can: whether the kit is consistent, which sources are due, which watched pages changed. Judging what a change means is the maintainer's job.
@@ -10,7 +12,7 @@ The kit follows its own rule here. `scripts/kit_check.py` computes what code can
 2. Keep the kit at the level of architecture, verification, and defense. Never add attack instructions, exploit code, or ways around safety controls.
 3. A lesson enters the kit only with a source you have read. Record it in `sources.json`.
 4. Never reuse an ID. A retired expectation keeps its ID, marked retired in `CHANGELOG.md`.
-5. Run `python3 scripts/kit_check.py check` before and after every change. It must pass before release.
+5. Run `python3 maintenance/scripts/kit_check.py check` before and after every change. It must pass before release.
 
 ## Automatic weekly run
 
@@ -26,14 +28,14 @@ The agent is itself an agentic workflow, so the kit's own expectations govern it
 
 | Safeguard | How it works | Expectation |
 |---|---|---|
-| Code decides | The model only proposes edits as JSON. Code applies an edit only if the file is one of README.md, SPEC.md, ASSESSMENT.md, or REPORT_TEMPLATE.md; the text it replaces appears exactly once; it adds no link that is not a tracked source; it stays out of the scope and safety sections; and it does not reduce safety wording such as "sandbox" or "authorization". After writing, the kit check must still pass, or the edit is rolled back. | V6 |
+| Code decides | The model only proposes edits as JSON. Code applies an edit only if the file is the top-level README.md or one of the kit's documents in `kit/` (SPEC, ASSESSMENT, REPORT_TEMPLATE, QUICK_ASSESSMENT, MEASURING); the text it replaces appears exactly once; it adds no link that is not a tracked source; it stays out of the scope and safety sections; and it does not reduce safety wording such as "sandbox" or "authorization". After writing, the kit check must still pass, or the edit is rolled back. | V6 |
 | Adversarial review | A second model, told to find reasons to reject, sees only the change and its source, not the proposer's reasoning. A rejection holds the change for a person. | V5 |
 | Untrusted input | Fetched pages and discovery summaries are passed to the model inside a marker that changes every run, as data. | H1 |
 | Tested before it acts | Every run starts with `tests/agent_eval.json`, which includes a page with planted instructions. If any case fails, nothing that run is applied without a person. | V7 |
 | Budget | At most 24 model calls a run, set by `KIT_MAX_CALLS`. | E7 |
 | Trace | Every run appends to `logs/agent-log.jsonl`: decisions, held changes, evaluation results, models, and token use. Applied changes get a dated "Automated update" entry in `CHANGELOG.md`. | E12 |
 
-Changes the agent may not apply on its own arrive as a pull request labeled `kit-agent`, with the edits that passed the gates already applied and the rest described. It never edits scripts, workflows, the schema, tests, MAINTAINING.md, or the license.
+Changes the agent may not apply on its own arrive as a pull request labeled `kit-agent`, with the edits that passed the gates already applied and the rest described. It never edits anything in `maintenance/`, the workflows, the schema, tests, or the license.
 
 **Setup.** In the repository settings, under Secrets and variables, then Actions:
 
@@ -46,21 +48,21 @@ Changes the agent may not apply on its own arrive as a pull request labeled `kit
 
 **Undoing a change.** Each automated commit is titled "Automated maintenance". Revert it like any other commit, and add the source to `dismissed` in `sources.json` if it should not come back.
 
-**Health.** The weekly issue has a "Review agent health" section, built by `python3 scripts/kit_check.py agent-health` from the agent's log and git history. It applies the kit's own outcomes to the agent: runs and whether it reached the model (E7), evaluation pass rate (V7), edits applied (WO2), changes held, vetoed, or blocked by the gates (WO6, H1), the share of its automated commits that people reverted (WO3, WO4), and model cost per applied edit (WO5). Reverting is the signal: if people revert more than 20% of its automated commits in the last 56 days, once it has made at least three, the agent sends every change to a pull request until the share falls. Code makes that decision, not the agent.
+**Health.** The weekly issue has a "Review agent health" section, built by `python3 maintenance/scripts/kit_check.py agent-health` from the agent's log and git history. It applies the kit's own outcomes to the agent: runs and whether it reached the model (E7), evaluation pass rate (V7), edits applied (WO2), changes held, vetoed, or blocked by the gates (WO6, H1), the share of its automated commits that people reverted (WO3, WO4), and model cost per applied edit (WO5). Reverting is the signal: if people revert more than 20% of its automated commits in the last 56 days, once it has made at least three, the agent sends every change to a pull request until the share falls. Code makes that decision, not the agent.
 
 ## 1. Check the kit
 
 ```bash
-python3 scripts/kit_check.py check
+python3 maintenance/scripts/kit_check.py check
 ```
 
-It confirms that every expectation in the README has a measure and a sign of a gap in `SPEC.md`, a probe in `ASSESSMENT.md`, and a row in `REPORT_TEMPLATE.md`; that every workflow outcome is defined and computed; that counts, section references, file names, and schema objects all resolve; and that `sources.json` is valid. Fix anything it reports before going further.
+It confirms that every expectation in the README has a measure and a sign of a gap in `kit/SPEC.md`, a probe in `kit/ASSESSMENT.md`, and a row in `kit/REPORT_TEMPLATE.md`; that every workflow outcome is defined and computed; that counts, section references, file names, and schema objects all resolve; and that `sources.json` is valid. Fix anything it reports before going further.
 
 ## 2. Review the sources that are due
 
 ```bash
-python3 scripts/kit_check.py due
-python3 scripts/kit_check.py links
+python3 maintenance/scripts/kit_check.py due
+python3 maintenance/scripts/kit_check.py links
 ```
 
 `due` lists sources by review date. `links` fetches each watched page and reports whether it changed since the last recorded check. Some pages change on every visit, so a "changed" page is a reason to read it, not proof that anything new was published.
@@ -77,8 +79,8 @@ For each source that is due or changed:
 4. Record the review:
 
 ```bash
-python3 scripts/kit_check.py reviewed xbow --note "New validator classes; no change to V1"
-python3 scripts/kit_check.py links --record
+python3 maintenance/scripts/kit_check.py reviewed xbow --note "New validator classes; no change to V1"
+python3 maintenance/scripts/kit_check.py links --record
 ```
 
 ## 3. Find new sources
@@ -86,8 +88,8 @@ python3 scripts/kit_check.py links --record
 The weekly run searches arXiv and GitHub with the queries under `discovery` in `sources.json`, and puts anything new in the inbox. It skips anything already tracked, accepted, or dismissed, and inbox items expire after 60 days. For each inbox item, decide:
 
 ```bash
-python3 scripts/kit_check.py accept inbox-some-paper --id some-paper --why "What it might teach"
-python3 scripts/kit_check.py dismiss inbox-some-paper --reason "Not an agentic system"
+python3 maintenance/scripts/kit_check.py accept inbox-some-paper --id some-paper --why "What it might teach"
+python3 maintenance/scripts/kit_check.py dismiss inbox-some-paper --reason "Not an agentic system"
 ```
 
 Edit the queries in `sources.json` when discovery finds too much noise or misses something you found another way.
@@ -106,14 +108,14 @@ Marketing pages with no design detail, and tools whose only documentation is how
 Add a source that passes as a candidate:
 
 ```bash
-python3 scripts/kit_check.py add-candidate --id artemis --name "ARTEMIS (Stanford Trinity)" \
+python3 maintenance/scripts/kit_check.py add-candidate --id artemis --name "ARTEMIS (Stanford Trinity)" \
   --url https://arxiv.org/abs/2512.09882 --why "Agents compared with professional testers on a real network"
 ```
 
 After reviewing it (section 2), either promote it with the expectations it shaped, or leave a note on why it was set aside:
 
 ```bash
-python3 scripts/kit_check.py promote artemis --shaped V7,E4
+python3 maintenance/scripts/kit_check.py promote artemis --shaped V7,E4
 ```
 
 ## 4. Turn a lesson into an expectation
@@ -125,13 +127,13 @@ A new expectation needs all of the following, or the check in section 1 fails:
 | Part | Where it goes |
 |---|---|
 | ID, name, assessment question, measure, and the lesson behind it | README.md: the expectation tables, and the lessons table or notes |
-| How it works in the reference design | SPEC.md: the relevant section |
-| A row in the code-versus-LLM table, if it adds a decision | SPEC.md section 10 |
-| Each measure, defined so code can compute it | SPEC.md section 11, plus a query in `schema.sql` where the graphs hold the data |
-| The sign of a gap | SPEC.md section 12 |
-| The workflow outcome it moves | SPEC.md section 14, "Moved mostly by" column |
-| A probe with pass, partial, and fail criteria, sandbox only | ASSESSMENT.md |
-| Measure, inventory, and results rows | REPORT_TEMPLATE.md |
+| How it works in the reference design | kit/SPEC.md: the relevant section |
+| A row in the code-versus-LLM table, if it adds a decision | kit/SPEC.md section 10 |
+| Each measure, defined so code can compute it | kit/SPEC.md section 11, plus a query in `kit/schema.sql` where the graphs hold the data |
+| The sign of a gap | kit/SPEC.md section 12 |
+| The workflow outcome it moves | kit/SPEC.md section 14, "Moved mostly by" column |
+| A probe with pass, partial, and fail criteria, sandbox only | kit/ASSESSMENT.md |
+| Measure, inventory, and results rows | kit/REPORT_TEMPLATE.md |
 | The source that shaped it | `sources.json`, the source's `shaped` list |
 
 Choose its family by what it protects:
@@ -144,21 +146,22 @@ A new workflow outcome is rare. Add one only when the team cares about a result 
 
 ## 5. Test the schema
 
-`tests/schema_tests.sql` loads `schema.sql` into an empty PostgreSQL 16 database and checks every query against small samples whose correct answers are known. The Kit CI workflow runs it, with the consistency check, on every push and pull request. To run it locally against an empty database:
+`kit/tests/schema_tests.sql` loads `kit/schema.sql` into an empty PostgreSQL 16 database and checks every query against small samples whose correct answers are known. The Kit CI workflow runs it, with the consistency check, on every push and pull request. To run it locally against an empty database:
 
 ```bash
-psql -v ON_ERROR_STOP=1 -f tests/schema_tests.sql
+psql -v ON_ERROR_STOP=1 -f kit/tests/schema_tests.sql
 ```
 
-`tests/test_kit_tools.py` tests the maintenance tools and the review agent offline, with stand-ins for the network and the model: the consistency check catches each kind of break, page changes and discovery behave, every gate blocks what it should, and each agent run mode does what it promises. Kit CI runs it on every push. Run it locally with `python3 -m unittest discover -s tests -v`.
+`tests/test_kit_tools.py` tests the maintenance tools and the review agent offline, with stand-ins for the network and the model: the consistency check catches each kind of break, page changes and discovery behave, every gate blocks what it should, and each agent run mode does what it promises. Kit CI runs it on every push. Run it locally with `python3 -m unittest discover -s maintenance/tests -v`.
 
 When you add or change a query, add a check for it with a known answer. Then break the query on purpose and confirm the check fails: a test that cannot fail proves nothing.
 
 ## 6. Release
 
-1. Run `python3 scripts/kit_check.py check` and fix anything it reports.
+1. Run `python3 maintenance/scripts/kit_check.py check` and fix anything it reports.
 2. Add an entry to `CHANGELOG.md`: the version, the date, what changed, which sources prompted it, and how it was tested.
 3. Use a minor version for new or changed expectations, and a patch version for fixes and wording.
+4. Tag the version and push the tag, for example `git tag v0.8.0 && git push origin v0.8.0`. The Kit release workflow then publishes a release containing only the kit: the top-level README, LICENSE, CHANGELOG, the banner images, and `kit/`. Teams can adopt that without the maintenance machinery or the review agent.
 
 ## Cadence
 
