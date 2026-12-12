@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2, 2026-12-11
+
+**Fixed**
+
+- A model call that hung could crash the agent step and skip the commit and maintenance issue. Calls now time out after five minutes and are handled as errors.
+- If every evaluation call fails, for example with an invalid token, the agent stops after three calls and logs why, instead of trying every task.
+- The agent and Claude Code install steps can no longer stop the weekly run; the mechanical steps always finish.
+
 ## 0.5.1, 2026-12-11
 
 **Added**

@@ -59,10 +59,12 @@ jobs:
 
       - name: Install Claude Code for the subscription path
         if: env.CLAUDE_CODE_OAUTH_TOKEN != ''
+        continue-on-error: true   # the mechanical steps never depend on the agent
         run: npm install -g @anthropic-ai/claude-code
 
       - name: Review agent
         id: agent
+        continue-on-error: true   # a failed agent run never stops the commit or the maintenance issue
         run: python3 scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
 
       - name: Refresh after the agent

@@ -90,6 +90,10 @@ class Budget(Exception):
     pass
 
 
+class StopRun(Exception):
+    pass
+
+
 def backend():
     if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return "claude-code"
@@ -116,11 +120,17 @@ class Agent:
         cmd = [exe, "-p", "--output-format", "json", "--model", model, "--system-prompt", system,
                "--tools", "", "--disallowedTools", "*", "--strict-mcp-config", "--max-turns", "1",
                "--no-session-persistence"]
-        with tempfile.TemporaryDirectory() as empty:
-            proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=empty, env=env, timeout=600)
+        try:
+            with tempfile.TemporaryDirectory() as empty:
+                proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=empty, env=env, timeout=300)
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            raise ValueError(f"claude did not finish: {exc}") from exc
         if proc.returncode != 0:
             raise ValueError(f"claude exited with {proc.returncode}: {(proc.stderr or proc.stdout)[:300]}")
-        out = json.loads(proc.stdout)
+        try:
+            out = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"claude returned something other than JSON: {proc.stdout[:200]}") from exc
         if out.get("is_error"):
             raise ValueError(f"claude reported an error: {str(out.get('result'))[:300]}")
         usage = out.get("usage", {})
@@ -355,6 +365,10 @@ def run(args, agent=None):
 
     try:
         status["eval"] = run_eval(agent)
+        if status["eval"] and all(r["detail"].startswith("error:") for r in status["eval"]):
+            status["notes"].append("The model could not be reached: every evaluation call failed "
+                                   f"({status['eval'][0]['detail'][:200]}). Check the secret. The agent stopped.")
+            raise StopRun()
         if not all(r["passed"] for r in status["eval"]):
             status["notes"].append("The agent failed its evaluation set, so every change this run goes to a pull request (V7).")
             mode = "pr"
@@ -436,6 +450,8 @@ def run(args, agent=None):
                 status["changes"].append(f"Reviewed {entry['id']} ({action})")
     except Budget as exc:
         status["notes"].append(f"Stopped early: {exc}.")
+    except StopRun:
+        pass
     except (urllib.error.URLError, ValueError, KeyError) as exc:
         status["notes"].append(f"Stopped on an error: {exc}")
 
