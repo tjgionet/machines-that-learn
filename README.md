@@ -32,7 +32,7 @@ AI systems that find and prove weaknesses in software work against targets that 
 
 > **They break a goal into provable pieces, adapt to every result, build on what they have learned, refuse to call anything done without proof, and check that proof with code rather than with a model's opinion.**
 
-Those are exactly the habits an AISDLC needs. This kit turns them into **7 workflow outcomes** that say what a good agentic workflow delivers, and **24 expectations** that say how it gets there, each with a question to ask, a measure to track, and a procedure for finding out where your workflow stands.
+Those are exactly the habits an AISDLC needs. This kit turns them into **7 workflow outcomes** that say what a good agentic workflow delivers, and **25 expectations** that say how it gets there, each with a question to ask, a measure to track, and a procedure for finding out where your workflow stands.
 
 <table>
 <tr>
@@ -43,8 +43,8 @@ Those are exactly the habits an AISDLC needs. This kit turns them into **7 workf
 </td>
 <td width="25%" valign="top">
 <h3>⚡ Effectiveness</h3>
-<b>E1 – E13</b>
-<p>How it makes progress: provable goals, adaptive planning, compounding knowledge, lean context, parallel work, traceable runs, and focused human attention.</p>
+<b>E1 – E14</b>
+<p>How it makes progress: provable goals, adaptive planning, compounding knowledge, lean context, parallel work, traceable runs, focused human attention, and enterprise requirements on every job.</p>
 </td>
 <td width="25%" valign="top">
 <h3>⚖️ Loop honesty</h3>
@@ -159,11 +159,11 @@ Seven workflow outcomes describe what the whole workflow delivers. They move onl
 |:--|:--|:--|:--|
 | **WO1** | **Fast delivery** | Median lead time from a job's creation to its proof | E2 · E3 · E5 · E6 · E9 · E11 |
 | **WO2** | **Sustained throughput** | Jobs proven per week | E3 · E6 · E7 · E9 |
-| **WO3** | **Changes that hold** | Escaped defects per 100 proven jobs · rework rate | V1–V5 · E10 |
+| **WO3** | **Changes that hold** | Escaped defects per 100 proven jobs · rework rate | V1–V5 · E10 · E14 |
 | **WO4** | **Claims that can be trusted** | Share of agents' "done" reports that proof confirmed | V1 · V2 · V3 · V6 · V7 |
 | **WO5** | **Affordable results** | Cost per proven job | E7 · E11 · V6 |
 | **WO6** | **Human time well spent** | Human minutes per proven job | E13 · V6 |
-| **WO7** | **No harm done** | Safety incidents caused by agents → **0** | H1–H4 |
+| **WO7** | **No harm done** | Safety incidents caused by agents → **0** | H1–H4 · E14 |
 
 <br>
 
@@ -188,6 +188,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 | **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
 | **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per proven job |
+| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, with their own tests, so no job is proven without them? | Unattached requirements → **0** · enforced-requirement share · active waivers |
 
 ### ⚖️ Loop honesty
 
@@ -230,11 +231,12 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 <tr><td><b>Strix</b> &amp; <b>PentAGI</b><br><sub>open-source agent teams</sub></td><td>Discoveries shared at once so one finding triggers related checks; operators can steer a live run; memory kept in layers.</td><td>E2 · E4</td></tr>
 </table>
 
-Three expectations come from engineering practice, sharpened by the adversarial view:
+Four expectations come from engineering practice, sharpened by the adversarial view:
 
 - **E11** applies the least-privilege rule behind H3 to context: a worker carries only the context its task needs, and pulls the rest.
 - **V7** treats the agents as code. TermiBench and ARTEMIS score agents on fixed, realistic tasks, and a factory's own agents deserve the same before a change goes live.
 - **H4** comes from how attackers exploit agents: models sometimes invent package names, and attackers register those names so the next agent installs their code.
+- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are enforced by code on every job rather than remembered by each team.
 
 E13 draws on the systems above too: when validators confirm results first, people only see what needs their judgment.
 
@@ -244,11 +246,11 @@ E13 draws on the systems above too: when validators confirm results first, peopl
 
 ## Assess your workflow
 
-**Start with `kit/QUICK_ASSESSMENT.md`:** ten questions, about an hour, that show where a workflow can be fooled or steered and where to begin. Then `kit/ASSESSMENT.md` walks an agent or a team through a full assessment, `kit/MEASURING.md` shows how to take each measure from git, CI, an issue tracker, and agent logs, and `kit/REPORT_TEMPLATE.md` is the format for the result. `kit/examples/example-report.md` is a finished report for a fictional workflow, to show what good findings and a good plan look like.
+**Start with `kit/QUICK_ASSESSMENT.md`:** eleven questions, about an hour, that show where a workflow can be fooled or steered and where to begin. Then `kit/ASSESSMENT.md` walks an agent or a team through a full assessment, `kit/MEASURING.md` shows how to take each measure from git, CI, an issue tracker, and agent logs, and `kit/REPORT_TEMPLATE.md` is the format for the result. `kit/examples/example-report.md` is a finished report for a fictional workflow, to show what good findings and a good plan look like.
 
 ```mermaid
 flowchart LR
-    A[Inventory] --> B[Baseline outcomes<br/>and measures] --> C[Probe all<br/>24 expectations] --> D[Improvement<br/>plan] --> E[Change one<br/>thing] --> F[Re-measure]
+    A[Inventory] --> B[Baseline outcomes<br/>and measures] --> C[Probe all<br/>25 expectations] --> D[Improvement<br/>plan] --> E[Change one<br/>thing] --> F[Re-measure]
     F -.-> E
     classDef step fill:#f6f8fa,stroke:#57606a,color:#1f2328,stroke-width:1.5px
     class A,B,C,D,E,F step
@@ -299,7 +301,7 @@ machines-that-learn/
 ├── assets/                   banner images
 │
 ├── kit/                      THE KIT: everything a team needs to assess and improve an AISDLC
-│   ├── QUICK_ASSESSMENT.md   ten questions, about an hour, to see where to start
+│   ├── QUICK_ASSESSMENT.md   eleven questions, about an hour, to see where to start
 │   ├── ASSESSMENT.md         step-by-step assessment procedure
 │   ├── MEASURING.md          how to take each measure from git, CI, trackers, and agent logs
 │   ├── REPORT_TEMPLATE.md    the report an assessment produces
@@ -373,6 +375,9 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record) and the constraints they impose.
 - **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
+- **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner, scope, and tests.
+- **Enterprise graph:** the stored set of enterprise requirements, linked to the jobs that inherit them and the tests that enforce them.
+- **Waiver:** a recorded, time-limited exception to an enterprise requirement for one job, approved by the requirement's owner.
 
 </details>
 

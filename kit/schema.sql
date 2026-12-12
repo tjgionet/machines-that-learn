@@ -3,7 +3,7 @@
 
 CREATE TABLE nodes (
   id          UUID PRIMARY KEY,
-  graph       TEXT NOT NULL CHECK (graph IN ('prd', 'adr', 'exploration')),
+  graph       TEXT NOT NULL CHECK (graph IN ('prd', 'adr', 'exploration', 'enterprise')),
   kind        TEXT NOT NULL,
   status      TEXT NOT NULL DEFAULT 'open'
                 CHECK (status IN ('open', 'proven', 'failed', 'superseded')),
@@ -16,6 +16,7 @@ CREATE TABLE nodes (
   CHECK (
     (graph = 'prd' AND kind IN ('persona', 'job', 'outcome')) OR
     (graph = 'adr' AND kind IN ('decision', 'constraint')) OR
+    (graph = 'enterprise' AND kind = 'requirement') OR
     (graph = 'exploration' AND kind IN ('intent', 'fact', 'finding', 'hint', 'test', 'digest'))
   )
 );
@@ -27,7 +28,7 @@ CREATE TABLE edges (
   kind        TEXT NOT NULL CHECK (kind IN (
                 'spawns', 'proves', 'requires', 'constrains',
                 'challenges', 'supersedes', 'derived_from', 'yields', 'uses',
-                'triggers', 'variant_of')),
+                'triggers', 'variant_of', 'inherits', 'enforces')),
   created_by  TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -80,6 +81,18 @@ CREATE TABLE evidence (
 );
 CREATE INDEX evidence_latest ON evidence (test_node, check_type, run_at DESC);
 
+-- Enterprise requirement waivers (SPEC.md section 6, E14). One job, one requirement, approved by the
+-- requirement's owner, with an expiry. An expired waiver no longer counts, so the job is unproven again.
+CREATE TABLE requirement_waivers (
+  id              UUID PRIMARY KEY,
+  job_id          UUID NOT NULL REFERENCES nodes(id),
+  requirement_id  UUID NOT NULL REFERENCES nodes(id),
+  approved_by     TEXT NOT NULL,             -- the requirement's owner
+  reason          TEXT NOT NULL,
+  expires_at      TIMESTAMPTZ NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Per-run budgets.
 CREATE TABLE budgets (
   run_id        UUID PRIMARY KEY,
@@ -118,8 +131,61 @@ LANGUAGE sql STABLE AS $$
         OR EXISTS (
           SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
           WHERE p.kind = 'proves' AND p.dst = j.id
-            AND l.check_type = rq.check_type AND NOT l.passed));
+            AND l.check_type = rq.check_type AND NOT l.passed))
+    -- Every inherited enterprise requirement (E14), unless waived, has a passing enforcing test and no failing one.
+    AND NOT EXISTS (
+      SELECT 1 FROM edges h JOIN nodes r ON r.id = h.dst
+      WHERE h.kind = 'inherits' AND h.src = j.id AND r.status <> 'superseded'
+        AND NOT EXISTS (
+          SELECT 1 FROM requirement_waivers w
+          WHERE w.job_id = j.id AND w.requirement_id = r.id AND w.expires_at > now())
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM edges p
+            JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = r.id
+            JOIN latest_test_check l ON l.test_node = p.src
+            WHERE p.kind = 'proves' AND p.dst = j.id AND l.passed)
+          OR EXISTS (
+            SELECT 1 FROM edges p
+            JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = r.id
+            JOIN latest_test_check l ON l.test_node = p.src
+            WHERE p.kind = 'proves' AND p.dst = j.id AND NOT l.passed)));
 $$;
+
+-- Enterprise requirements in scope for a job but not yet attached (E14). Code attaches each pair returned
+-- with an `inherits` edge; the count is a measure whose target is zero.
+-- A requirement's scope is payload->>'applies_to': 'all', or an asset prefix matched against the anchors
+-- of the job and of the intents spawned for it.
+CREATE FUNCTION unattached_requirements()
+RETURNS TABLE (job_id UUID, requirement_id UUID)
+LANGUAGE sql STABLE AS $$
+  SELECT j.id, r.id
+  FROM nodes j CROSS JOIN nodes r
+  WHERE j.graph = 'prd' AND j.kind = 'job'
+    AND r.graph = 'enterprise' AND r.kind = 'requirement' AND r.status <> 'superseded'
+    AND (r.payload->>'applies_to' = 'all'
+         OR EXISTS (
+           SELECT 1 FROM anchors a
+           WHERE (a.node_id = j.id
+                  OR a.node_id IN (SELECT src FROM edges WHERE kind = 'spawns' AND dst = j.id))
+             AND a.asset_ref LIKE (r.payload->>'applies_to') || '%'))
+    AND NOT EXISTS (
+      SELECT 1 FROM edges h WHERE h.kind = 'inherits' AND h.src = j.id AND h.dst = r.id);
+$$;
+
+-- Enforced-requirement share and active waivers (E14).
+CREATE VIEW requirement_coverage AS
+SELECT
+  (SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
+   WHERE h.kind = 'inherits' AND r.status <> 'superseded') AS inherited,
+  (SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
+   WHERE h.kind = 'inherits' AND r.status <> 'superseded'
+     AND EXISTS (
+       SELECT 1 FROM edges p JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = h.dst
+       WHERE p.kind = 'proves' AND p.dst = h.src))::numeric
+  / NULLIF((SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
+            WHERE h.kind = 'inherits' AND r.status <> 'superseded'), 0) AS enforced_share,
+  (SELECT count(*) FROM requirement_waivers WHERE expires_at > now()) AS active_waivers;
 
 -- Frontier (SPEC.md section 3): jobs not yet proven that have no live claim on any intent spawned for them.
 -- Example call: SELECT * FROM frontier('{integration,mutation,review}');

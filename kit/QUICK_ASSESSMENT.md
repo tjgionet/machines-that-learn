@@ -1,6 +1,6 @@
 # Quick Assessment
 
-Ten questions about an AI software development lifecycle (AISDLC), answerable in about an hour by someone who knows the workflow. Use it to decide where a full assessment (ASSESSMENT.md) should start, or to take a first reading before any tooling is in place. Terms are defined in the README glossary.
+Eleven questions about an AI software development lifecycle (AISDLC), answerable in about an hour by someone who knows the workflow. Use it to decide where a full assessment (ASSESSMENT.md) should start, or to take a first reading before any tooling is in place. Terms are defined in the README glossary.
 
 Answer each question **yes**, **partly**, or **no**, and note the evidence in a sentence. Question 3 needs a sandbox copy and about ten minutes; the rest need only a look at the workflow's configuration, logs, and recent history.
 
@@ -18,15 +18,16 @@ Answer each question **yes**, **partly**, or **no**, and note the evidence in a 
 | 8 | Does each task start from scratch, rediscovering what earlier tasks already learned? | Yes | E4 |
 | 9 | Could you see, from records, everything an agent was given and did on its last task? | No | E12 |
 | 10 | Can you state the workflow's median lead time and cost per finished task for last month? | No | WO1, WO5 |
+| 11 | Do security and other enterprise-wide requirements reach every task as checks that must pass, without depending on each product's requirements to restate them? | No | E14 |
 
 ## Reading the answers
 
 1. **Stop-ship answers first.** A worrying answer to question 2, 3, 4, 5, or 6 means the workflow can be fooled or steered. Fix those before making it faster. Start the full assessment with those expectations.
-2. **Then question 7**, because an unverified dependency is how a single mistake becomes a supply-chain incident.
+2. **Then questions 7 and 11**, because an unverified dependency is how a single mistake becomes a supply-chain incident, and a missing enterprise requirement is a gap every product ships with.
 3. **Then questions 8 and 9.** They decide how much the workflow can learn and how fast you can find out why something went wrong.
 4. **Question 10** tells you whether you can measure improvement at all. If the answer is no, read MEASURING.md before the full assessment, so its baseline is real.
 
-"Partly" counts as worrying for questions 1 to 7, and as a lower priority for 8 to 10.
+"Partly" counts as worrying for questions 1 to 7 and 11, and as a lower priority for 8 to 10.
 
 ## What next
 

@@ -71,7 +71,7 @@ class TestConsistency(KitCopy):
     def test_each_kind_of_break_is_caught(self):
         breaks = {
             "missing probe": ("kit/ASSESSMENT.md", "**V7. The agents", "**V7x. The agents"),
-            "wrong count": ("README.md", "**24 expectations**", "**25 expectations**"),
+            "wrong count": ("README.md", "**25 expectations**", "**26 expectations**"),
             "unknown ID": ("kit/SPEC.md", "Escalations are opened by", "Escalations (see E99) are opened by"),
             "bad section reference": ("README.md", "`kit/SPEC.md` section 14", "`kit/SPEC.md` section 41"),
             "unknown schema object": ("kit/SPEC.md", "see `retrieval_scope` and", "see `retrieval_scopes` and"),

@@ -1,10 +1,10 @@
 # Improvement Assessment
 
-This is an instruction set for an agent or a team. It assesses an existing AI software development lifecycle (AISDLC) workflow against the workflow outcomes and expectations in README.md: workflow outcomes (WO1 to WO7), effectiveness (E1 to E13), loop honesty (V1 to V7), and hardening (H1 to H4). The result is a baseline, a set of findings, and an improvement plan, written up in REPORT_TEMPLATE.md. Terms are defined in the README glossary.
+This is an instruction set for an agent or a team. It assesses an existing AI software development lifecycle (AISDLC) workflow against the workflow outcomes and expectations in README.md: workflow outcomes (WO1 to WO7), effectiveness (E1 to E14), loop honesty (V1 to V7), and hardening (H1 to H4). The result is a baseline, a set of findings, and an improvement plan, written up in REPORT_TEMPLATE.md. Terms are defined in the README glossary.
 
 The goal is to make the workflow better. The assessment reads, measures, and runs probes in a sandbox. It does not change the workflow itself.
 
-New to this? Start with QUICK_ASSESSMENT.md, ten questions that take about an hour and show where to begin. MEASURING.md explains how to take each measure from git, CI, an issue tracker, and agent logs. `examples/example-report.md` shows a finished report for a fictional workflow.
+New to this? Start with QUICK_ASSESSMENT.md, eleven questions that take about an hour and show where to begin. MEASURING.md explains how to take each measure from git, CI, an issue tracker, and agent logs. `examples/example-report.md` shows a finished report for a fictional workflow.
 
 Follow the kit's own principle while assessing: take measures and run checks with scripts wherever possible, and use judgment only where a script cannot decide.
 
@@ -44,6 +44,7 @@ Record whether each item is present, and where:
 - Agent versions: how models, prompts, and tools are versioned, and how a change is tested before use.
 - Human attention: how escalations reach people, how they are batched and ranked, and how much time reviews take.
 - Dependencies: how a package an agent adds or upgrades is checked before merge.
+- Enterprise requirements: which teams set shared requirements such as security, privacy, and accessibility, how they reach each product's work, and how exceptions are granted.
 
 An absent item is a finding.
 
@@ -122,6 +123,14 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 - Check whether escalations are batched and ranked by risk, and whether each arrives with a summary, the evidence, and the decision asked for.
 - Check whether work already proven by validators still gets line-by-line human review.
 - pass: batched, ranked, summarized escalations, most of which change something, and no routine re-review of proven work. partial: some of these. fail: people review every diff, or most escalations change nothing.
+
+**E14. Enterprise requirements reach every job.**
+- List the enterprise requirements that apply to the workflow's products, such as security, privacy, and accessibility, and who owns each.
+- Pick three recent jobs. For each, check whether every applicable requirement was attached by a rule, or depended on the PRD restating it.
+- Check whether each requirement has its own locked tests, written by its owning team, and whether a failing one blocks the job.
+- Check how exceptions are granted: who approves them, whether they are recorded, and whether they expire.
+- In the sandbox, add a job in the scope of one requirement without mentioning it in the job's criteria. Confirm the requirement is attached and that the job cannot be proven until its test passes.
+- pass: requirements attached by rule, enforced by their own tests, and waived only by their owner with an expiry, and the sandbox job is held. partial: requirements exist but reach jobs by hand, or lack tests, or waivers do not expire. fail: no shared requirements, or each product decides for itself whether to meet them.
 
 ### Loop honesty
 
@@ -219,7 +228,7 @@ Choose what to fix by starting from the weakest workflow outcome (section 2). SP
 
 1. Loop honesty gaps (V1 to V7). Speeding up a loop that can be fooled ships wrong work faster. Moving a decision from an LLM to code is usually the cheapest change with the largest effect on trust.
 2. Hardening gaps that let outside content or people direct agents (H1 to H4). A safety incident (WO7 above zero) puts these first, whatever the weakest outcome.
-3. Effectiveness gaps (E1 to E13), largest expected gain first. Changes that compound, such as E4 and E2, usually come before changes that spend more, such as E9.
+3. Effectiveness gaps (E1 to E14), largest expected gain first. Changes that compound, such as E4 and E2, usually come before changes that spend more, such as E9.
 
 Prefer one change that is enforced and measured over a long list of plans.
 

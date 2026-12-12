@@ -49,6 +49,7 @@ If the workflow has no equivalent for a term, the measures that depend on it are
 | Preloaded context (E11) | Agent logs | Median size of the first prompt or starting context, in tokens |
 | Trace completeness (E12) | Agent logs or telemetry | Share of tasks whose record includes the starting context, every tool call with its input and output, and the model version |
 | Escalation precision (E13) | Review history | Share of agent review requests where the reviewer changed something |
+| Unattached requirements, enforced-requirement share (E14) | Security and policy test suites, issue tracker, exception records | Sample twenty jobs: count applicable enterprise requirements with no linked test, and requirements that reached the job only because someone copied them into its ticket |
 | Rule-closed share (V1) | Issue tracker and CI | Share of closed issues whose closing pull request passed every required check |
 | Test edits on implementation branches (V2) | Git | Agent pull requests that change test, fixture, or CI files alongside code |
 | Stub canary pass rate (V3) | Sandbox runs | Canaries from ASSESSMENT.md that passed the gate |

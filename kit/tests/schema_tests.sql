@@ -277,4 +277,80 @@ SELECT pg_temp.expect('proof: once every proving test passes, the job is proven'
   EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
 ROLLBACK;
 
+-- ---------------------------------------------------------------------------
+-- Scenario 6: enterprise requirements (E14): attachment, enforcement, waivers
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title, payload) VALUES
+ ('00000000-0000-0000-0000-000000000001','prd','job','Take payment','{}'),
+ ('00000000-0000-0000-0000-000000000002','prd','job','Show receipt','{}'),
+ ('00000000-0000-0000-0000-000000000021','exploration','intent','build payment','{}'),
+ ('00000000-0000-0000-0000-000000000022','exploration','intent','build receipt','{}'),
+ ('00000000-0000-0000-0000-000000000051','enterprise','requirement','No secrets in logs','{"applies_to":"all"}'),
+ ('00000000-0000-0000-0000-000000000052','enterprise','requirement','Card data encrypted at rest','{"applies_to":"svc/pay"}'),
+ ('00000000-0000-0000-0000-000000000011','exploration','test','payment works','{}'),
+ ('00000000-0000-0000-0000-000000000012','exploration','test','receipt works','{}'),
+ ('00000000-0000-0000-0000-000000000013','exploration','test','payment logs clean','{}'),
+ ('00000000-0000-0000-0000-000000000014','exploration','test','receipt logs clean','{}');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves');
+INSERT INTO anchors VALUES
+ ('00000000-0000-0000-0000-000000000021','svc/pay/api'),
+ ('00000000-0000-0000-0000-000000000022','svc/ui/receipt');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true);
+
+SELECT pg_temp.expect('requirements: scope rule finds every job and requirement pair to attach',
+  (SELECT count(*) FROM unattached_requirements()) = 3
+  AND EXISTS (SELECT 1 FROM unattached_requirements()
+              WHERE job_id = '00000000-0000-0000-0000-000000000001'
+                AND requirement_id = '00000000-0000-0000-0000-000000000052')
+  AND NOT EXISTS (SELECT 1 FROM unattached_requirements()
+              WHERE job_id = '00000000-0000-0000-0000-000000000002'
+                AND requirement_id = '00000000-0000-0000-0000-000000000052'));
+INSERT INTO edges(id, src, dst, kind)
+  SELECT gen_random_uuid(), job_id, requirement_id, 'inherits' FROM unattached_requirements();
+SELECT pg_temp.expect('requirements: once attached, nothing is left unattached',
+  NOT EXISTS (SELECT 1 FROM unattached_requirements()));
+SELECT pg_temp.expect('requirements: product tests alone do not prove a job with inherited requirements',
+  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000051','enforces'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000051','enforces');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','integration',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','integration',true);
+SELECT pg_temp.expect('requirements: a job is proven once every inherited requirement has a passing enforcing test',
+  (SELECT array_agg(id) FROM proven_job_ids('{integration}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000000002'::uuid]);
+SELECT pg_temp.expect('requirements: two of three inherited requirements have an enforcing test',
+  (SELECT round(enforced_share, 2) FROM requirement_coverage) = 0.67);
+
+INSERT INTO requirement_waivers(id, job_id, requirement_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052',
+  'secops','vault migration pending', now() - interval '1 day');
+SELECT pg_temp.expect('requirements: an expired waiver does not count',
+  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id)
+              WHERE id = '00000000-0000-0000-0000-000000000001'));
+INSERT INTO requirement_waivers(id, job_id, requirement_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052',
+  'secops','vault migration pending', now() + interval '30 days');
+SELECT pg_temp.expect('requirements: an active waiver from the owner lets the job be proven',
+  (SELECT count(*) FROM proven_job_ids('{integration}')) = 2
+  AND (SELECT active_waivers FROM requirement_coverage) = 1);
+
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','integration',false, now() + interval '1 minute');
+SELECT pg_temp.expect('requirements: a failing enforcing test unproves the job',
+  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id)
+              WHERE id = '00000000-0000-0000-0000-000000000002'));
+ROLLBACK;
+
 \echo 'All schema tests passed.'

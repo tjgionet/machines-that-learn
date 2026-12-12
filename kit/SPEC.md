@@ -1,6 +1,6 @@
 # AISDLC Reference Design
 
-Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 and expectations E1 to E13, V1 to V7, and H1 to H4 in README.md. Terms are defined in the README glossary.
+Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 and expectations E1 to E14, V1 to V7, and H1 to H4 in README.md. Terms are defined in the README glossary.
 
 ## 1. Roles
 
@@ -8,6 +8,7 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 |---|---|
 | Product owner | Turns outcomes into jobs, personas, and acceptance criteria in the PRD graph. |
 | Testing agent | Writes locked tests from the PRD. |
+| Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements, their scope, and the locked tests that enforce them, and they approve waivers (section 6, E14). |
 | Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
 | Implementation worker | Claims one intent, works on its own branch, writes results and facts back, and stops. |
 | Validator | Deterministic code, not an agent. Checks the evidence a worker supplies and records whether it holds (section 6). |
@@ -23,6 +24,7 @@ Graphs and their kinds:
 
 - **PRD graph:** persona, job, outcome.
 - **ADR graph:** decision, constraint.
+- **Enterprise graph:** requirement. Requirements every applicable product must meet, set by enterprise teams rather than by a product's PRD (E14).
 - **Exploration graph:** intent, fact, finding, hint, test, digest. A digest is a summary of many facts, used to keep worker context small.
 
 Every node records the run that created it (`run_id`), so reuse across runs can be measured (E4).
@@ -40,6 +42,8 @@ Edges are stored as src to dst:
 - `uses`: intent to a fact or hint it was given and relied on (E4).
 - `triggers`: fact or finding to an intent it caused to be created (E2).
 - `variant_of`: intent to the escaped-defect finding whose variants it searches for (E10).
+- `inherits`: job to an enterprise requirement that applies to it (E14). Attached by code, never by the product owner.
+- `enforces`: test to the enterprise requirement it checks (E14).
 
 Anchors link intents, facts, and findings to the assets they touch. They drive the coverage map (E5) and the overlap check (E6).
 
@@ -119,6 +123,17 @@ Verification answers two separate questions, and each has one owner:
 - **Is what was claimed actually true? (precision, V1).** Validators answer this, and their answer can be trusted only if the checks are well written: a check asserts the effect the job is meant to have, such as stored data or a returned value, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page.
 - **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads each job's criteria against its outcome and personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves.
 
+**Enterprise requirements (E14).** A product's PRD is not the only source of requirements. Security, privacy, accessibility, and other enterprise teams set requirements that every applicable product must meet, and a job is not done until those are proven too.
+
+1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job or every job touching a given service. It is written once, not restated in each PRD.
+2. Code attaches each requirement to every job in its scope with an `inherits` edge (see `unattached_requirements` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
+3. The owning team writes the tests that enforce each requirement. They are locked like product tests and linked with `enforces`.
+4. The proof query includes them (section 7): an inherited requirement with no passing enforcing test keeps the job unproven.
+5. An exception is a waiver for one job and one requirement, approved by the requirement's owner, with a reason and an expiry date (the `requirement_waivers` table). When a waiver expires, the job is unproven again until the requirement passes or the waiver is renewed.
+6. A changed requirement is a new version that supersedes the old one. Code attaches it to every job in scope, so the change reaches products already shipped.
+
+Common enterprise requirements cover security, privacy and data handling, accessibility, observability and audit trails, reliability and recovery, software supply chain, compliance evidence, and performance and cost budgets.
+
 **Deterministic validation (V1).** A worker's claim that something works is not evidence. The worker supplies evidence that code can check: a test run, a build result, a reproduction script and its exit code, or a tool's output. A validator checks it and records the result. An agent's opinion that work is correct is never recorded as passing evidence.
 
 **Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Jobs with such criteria are marked human-verified. A person records the result as evidence of check type `human`, and reports list human-verified jobs separately from jobs proven by code.
@@ -157,7 +172,7 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, and no challenge on the job is open. The product is complete when every required job is proven.
+A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, no challenge on the job is open, and every enterprise requirement it inherits, unless waived, has at least one enforcing test whose latest run passes and none whose latest run fails. The product is complete when every required job is proven.
 
 Proof is a query (see `proven_job_ids` in `schema.sql`). The `status` field on a job is a cache of that query and must never override it.
 
@@ -248,6 +263,8 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
 | Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
 | Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
+| Attaching enterprise requirements to jobs | Scope rule over each requirement's scope and the job's anchors (`unattached_requirements`) | None | E14 |
+| Waiving an enterprise requirement | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -284,6 +301,9 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Trace completeness | E12 | Finished intents whose trace has a recorded brief, every tool call with input and output hashes, and the agent version, divided by all finished intents. |
 | Escalation precision | E13 | Escalations where the person changed the outcome, divided by all escalations. Low values mean triggers are too broad. |
 | Human minutes per proven job | E13 | Minutes people spent on escalations and reviews, divided by jobs newly proven. Also workflow outcome WO6. |
+| Unattached requirements | E14 | Job and enterprise requirement pairs in scope with no `inherits` edge (see `unattached_requirements` in `schema.sql`). Target: zero. |
+| Enforced-requirement share | E14 | Inherited requirements with at least one enforcing test, divided by all inherited requirements (see `requirement_coverage` in `schema.sql`). Target: 100%. |
+| Active waivers | E14 | Waivers not yet expired, each with its owner and expiry. Track the count and the oldest. |
 | Rule-closed share | V1 | Jobs marked done by the proof query, divided by all jobs marked done. |
 | Deterministic proof share | V1 | Proven jobs whose required checks are all produced by code, divided by all proven jobs. The rest are human-verified. |
 | Test edits on implementation branches | V2 | Changes to test paths that merged from implementation branches. Target: zero. |
@@ -319,6 +339,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or constraints are left for workers to find. |
 | E12 | A person cannot tell, or repeat, what an agent saw and did, or traces are reconstructed from the agent's own account. |
 | E13 | People review every diff, escalations arrive one at a time with no summary, or most escalations change nothing. |
+| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no tests of their own; a product team can drop one; or waivers have no owner or expiry. |
 | V1 | A person's checkbox, or any agent's report or opinion, marks work done. |
 | V2 | Test changes appear in implementation branches without a separate, reviewed step. |
 | V3 | A canary stub passes the gate. |
@@ -346,6 +367,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 - How large each agent role's evaluation set should be, and how often it is refreshed from new work.
 - Which escalation risk score best predicts that a person will change the outcome.
 - What a good target is for each workflow outcome, which depends on the team and the product.
+- How enterprise requirements are best scoped: by the assets a job touches, by data classification, or by a risk tier set per product.
 
 ## 14. Workflow outcomes (WO1 to WO7)
 
@@ -355,10 +377,10 @@ Expectations describe how a workflow works. Workflow outcomes describe what it d
 |---|---|---|---|
 | WO1 | Fast delivery | Lead time: median time from a job's creation to its proof | E2, E3, E5, E6, E9, E11 |
 | WO2 | Sustained throughput | Jobs newly proven per week | E3, E6, E7, E9 |
-| WO3 | Changes that hold | Escaped defects per 100 proven jobs, and the rework rate | V1 to V5, E10 |
+| WO3 | Changes that hold | Escaped defects per 100 proven jobs, and the rework rate | V1 to V5, E10, E14 |
 | WO4 | Claims that can be trusted | Claim accuracy: worker reports of success that the proof query confirmed, divided by all reports of success | V1, V2, V3, V6, V7 |
 | WO5 | Affordable results | Cost per proven job, compared where possible with the cost of people doing the same work | E7, E11, V6 |
 | WO6 | Human time well spent | Human minutes per proven job, from escalations and reviews | E13, V6 |
-| WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4 |
+| WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4, E14 |
 
 `workflow_outcomes` in `schema.sql` computes WO1 to WO7 from the graphs for a given period. A job's proof time is taken as the time its latest passing evidence was recorded, which is when its current proof was completed.

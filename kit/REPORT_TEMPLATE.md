@@ -65,6 +65,9 @@ Top three improvements:
 | Trace completeness | E12 | | 100% | |
 | Escalation precision | E13 | | Higher | |
 | Human minutes per proven job | E13 | | Lower | |
+| Unattached requirements | E14 | | Zero | |
+| Enforced-requirement share | E14 | | 100% | |
+| Active waivers | E14 | | Track | |
 | Rule-closed share | V1 | | 100% | |
 | Deterministic proof share | V1 | | Higher | |
 | Test edits on implementation branches | V2 | | Zero | |
@@ -110,6 +113,7 @@ Write "not measurable" and the reason where a measure could not be taken.
 | Agent versioning and evaluation sets | yes / no | | |
 | Escalation routing and review time | yes / no | | |
 | Dependency checks | yes / no | | |
+| Enterprise requirements, their owners, and how they reach jobs | yes / no | | |
 
 ## 3. Results
 
@@ -128,6 +132,7 @@ Write "not measurable" and the reason where a measure could not be taken.
 | E11 | Context is minimal and pulled | | | Index probe result |
 | E12 | Every run observable and replayable | | | Replay probe result |
 | E13 | Human attention spent on judgment | | | |
+| E14 | Enterprise requirements reach every job | | | Sandbox job probe result |
 | V1 | Completion decided by code over evidence | | | |
 | V2 | Tests locked against the implementation | | | |
 | V3 | Proof resists stubs | | | Canary log in section 6 |

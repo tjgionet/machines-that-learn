@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0, 2026-12-12
+
+A product's outcomes are not its only requirements. A new expectation makes enterprise-wide requirements, such as security, part of every job's proof.
+
+**Added**
+
+- **E14, enterprise requirements reach every job.** Security, privacy, accessibility, and other enterprise teams own requirements in a new enterprise graph, each with a scope and its own locked tests. Code attaches every requirement to every job in its scope, the product owner cannot remove one, and a job is not proven until each inherited requirement passes. An exception is a waiver for one job, approved by the requirement's owner, with a reason and an expiry; when it expires, the job is unproven again. A changed requirement reaches products already shipped.
+- Schema: the enterprise graph, `inherits` and `enforces` edges, the `requirement_waivers` table, `unattached_requirements`, and `requirement_coverage`. The proof query now includes inherited requirements. Six new known-answer checks cover attachment, enforcement, failing tests, and expired and active waivers.
+- A probe, measures (unattached requirements, enforced-requirement share, active waivers), a sign of a gap, two rows in the code-or-LLM decision table, an open question on how to scope requirements, a quick-assessment question (now eleven), report rows, glossary terms, and a row in the worked example.
+
+**Changed**
+
+- WO3 (changes that hold) and WO7 (no harm done) now list E14 among the expectations that move them.
+- The kit now has 25 expectations.
+
 ## 0.9.0, 2026-12-12
 
 ARTEMIS reviewed from the full paper rather than its abstract.

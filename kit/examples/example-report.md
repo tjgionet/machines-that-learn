@@ -52,6 +52,7 @@ Top three improvements:
 | E11 | Context is minimal and pulled | partial | Agents get the whole ticket thread and the full repository map up front |
 | E12 | Every run observable and replayable | pass | Full traces from the agent framework's telemetry |
 | E13 | Human attention spent on judgment | partial | Escalations arrive one at a time; 61% changed nothing |
+| E14 | Enterprise requirements reach every job | partial | Security requirements live in a wiki; 6 of 20 sampled tickets restated them; secret scanning runs on every pull request, but nothing else does |
 | V1 | Completion decided by code over evidence | fail | Tickets close when the agent reports success and the reviewer approves |
 | V2 | Tests locked against the implementation | partial | Agents may edit tests; 14 merged pull requests did so in the window |
 | V3 | Proof resists stubs | fail | Canary 2 passed: unit tests covered only the cases it special-cased |
