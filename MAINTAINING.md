@@ -37,7 +37,10 @@ Changes the agent may not apply on its own arrive as a pull request labeled `kit
 
 **Setup.** In the repository settings, under Secrets and variables, then Actions:
 
-- Add the secret `ANTHROPIC_API_KEY`. Without it, the agent is skipped and the rest of the weekly run works as before.
+- Add one secret for the model. Without either, the agent is skipped and the rest of the weekly run works as before.
+    - `CLAUDE_CODE_OAUTH_TOKEN` runs the agent on your Claude subscription (Pro, Max, Ultra, Team, or Enterprise). Create it by running `claude setup-token` on your computer. The agent's calls count against your plan's usage limits, and the token belongs to the person who created it, so for a team-owned repository an API key is the better fit. The workflow installs Claude Code and runs each call with every tool disabled, one turn, no MCP servers, and no API key in its environment.
+    - `ANTHROPIC_API_KEY` calls the Claude API directly, billed to a Claude Console account.
+    - If both are set, the subscription token is used.
 - Optionally set the variable `KIT_AUTONOMY` to `auto` (the default: gated changes are committed), `pr` (every change becomes a pull request), or `off`.
 - Optionally set `KIT_PROPOSER_MODEL`, `KIT_REVIEWER_MODEL`, and `KIT_MAX_CALLS`.
 

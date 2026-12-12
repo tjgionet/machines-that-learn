@@ -23,7 +23,12 @@ Usage:
   python3 scripts/kit_agent.py eval
   python3 scripts/kit_agent.py apply-held --status agent-status.json
       Apply held changes that passed the deterministic gates, for a pull request a person reviews.
-Needs ANTHROPIC_API_KEY. Standard library only.
+Model access, whichever is set (the first wins):
+  CLAUDE_CODE_OAUTH_TOKEN  Runs each call through Claude Code in print mode on your Claude subscription,
+                           with every tool disabled, one turn, and no MCP servers. Create the token with
+                           `claude setup-token`. Usage counts against your plan's limits.
+  ANTHROPIC_API_KEY        Calls the Claude API directly, billed to your Console account.
+Standard library only.
 """
 
 import argparse
@@ -32,7 +37,10 @@ import json
 import os
 import re
 import secrets
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -82,12 +90,44 @@ class Budget(Exception):
     pass
 
 
+def backend():
+    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        return "claude-code"
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return "api"
+    return None
+
+
 class Agent:
     def __init__(self, caller=None):
         self.calls = 0
         self.marker = "untrusted-" + secrets.token_hex(6)
-        self.caller = caller or self._call_api
-        self.usage = {"input_tokens": 0, "output_tokens": 0}
+        self.backend = "stub" if caller else backend()
+        self.caller = caller or (self._call_claude_code if self.backend == "claude-code" else self._call_api)
+        self.usage = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
+
+    def _call_claude_code(self, model, system, prompt, max_tokens):
+        """One model call through Claude Code on the user's subscription. No tools, one turn, no MCP,
+        an empty working folder, and no API key in its environment, so usage comes from the subscription."""
+        exe = shutil.which("claude")
+        if not exe:
+            raise ValueError("the claude command is not installed")
+        env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+        cmd = [exe, "-p", "--output-format", "json", "--model", model, "--system-prompt", system,
+               "--tools", "", "--disallowedTools", "*", "--strict-mcp-config", "--max-turns", "1",
+               "--no-session-persistence"]
+        with tempfile.TemporaryDirectory() as empty:
+            proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=empty, env=env, timeout=600)
+        if proc.returncode != 0:
+            raise ValueError(f"claude exited with {proc.returncode}: {(proc.stderr or proc.stdout)[:300]}")
+        out = json.loads(proc.stdout)
+        if out.get("is_error"):
+            raise ValueError(f"claude reported an error: {str(out.get('result'))[:300]}")
+        usage = out.get("usage", {})
+        self.usage["input_tokens"] += usage.get("input_tokens", 0)
+        self.usage["output_tokens"] += usage.get("output_tokens", 0)
+        self.usage["cost_usd"] += out.get("total_cost_usd", 0) or 0
+        return out.get("result", "")
 
     # -- model access -------------------------------------------------------
     def _call_api(self, model, system, prompt, max_tokens):
@@ -403,6 +443,7 @@ def run(args, agent=None):
         add_changelog(status["changes"], today)
     status["action"] = "pr" if status["pr_items"] else ("commit" if status["changes"] else "none")
     status["calls"] = agent.calls
+    status["backend"] = agent.backend
     status["usage"] = agent.usage
     log(status)
     return status
@@ -421,7 +462,7 @@ def log(status):
     entry = {"date": kc.today().isoformat(), "mode": status["mode"], "action": status["action"],
              "changes": status["changes"], "held_for_review": [{"source": p["source"], "reason": p["reason"]} for p in status["pr_items"]],
              "eval": status["eval"], "calls": status.get("calls"), "usage": status.get("usage"),
-             "proposer": PROPOSER, "reviewer": REVIEWER, "notes": status["notes"]}
+             "proposer": PROPOSER, "reviewer": REVIEWER, "backend": status.get("backend"), "notes": status["notes"]}
     with LOG.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
@@ -476,8 +517,8 @@ def main():
         for s_ in skipped:
             print("  " + s_)
         return
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("ANTHROPIC_API_KEY is not set; the review agent is skipped.")
+    if not backend():
+        print("Neither CLAUDE_CODE_OAUTH_TOKEN nor ANTHROPIC_API_KEY is set; the review agent is skipped.")
         Path(getattr(args, "status", "agent-status.json")).write_text(json.dumps({"action": "none"}), encoding="utf-8")
         return
     if args.cmd == "eval":

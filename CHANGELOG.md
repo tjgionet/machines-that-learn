@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1, 2026-12-11
+
+**Added**
+
+- The review agent can run on a Claude subscription through `CLAUDE_CODE_OAUTH_TOKEN`, created with `claude setup-token`. Each call runs Claude Code in print mode with every tool disabled, one turn, no MCP servers, no saved session, an empty working folder, and no API key in its environment. `ANTHROPIC_API_KEY` still works; if both are set, the subscription token is used. Gates, adversarial review, and the evaluation set are unchanged.
+
 ## 0.5.0, 2026-12-11
 
 The kit now maintains itself: an autonomous review agent triages discoveries, reviews sources, and incorporates lessons, governed by the kit's own expectations.
