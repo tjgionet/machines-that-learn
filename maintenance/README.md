@@ -161,7 +161,7 @@ When you add or change a query, add a check for it with a known answer. Then bre
 1. Run `python3 maintenance/scripts/kit_check.py check` and fix anything it reports.
 2. Add an entry to `CHANGELOG.md`: the version, the date, what changed, which sources prompted it, and how it was tested.
 3. Use a minor version for new or changed expectations, and a patch version for fixes and wording.
-4. Tag the version and push the tag, for example `git tag v0.8.0 && git push origin v0.8.0`. The Kit release workflow then publishes a release containing only the kit: the top-level README, LICENSE, CHANGELOG, the banner images, and `kit/`. Teams can adopt that without the maintenance machinery or the review agent.
+4. Tag the version and push the tag, for example `git tag v0.8.0 && git push origin v0.8.0`, or open the Actions tab, choose **Kit release**, select **Run workflow**, and type the version (the workflow creates the tag itself). The Kit release workflow then publishes a release containing only the kit: the top-level README, LICENSE, CHANGELOG, the banner images, and `kit/`. Teams can adopt that without the maintenance machinery or the review agent.
 
 ## Cadence
 

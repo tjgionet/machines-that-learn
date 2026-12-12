@@ -1,16 +1,27 @@
-# Publishes the kit alone, without the maintenance machinery, when a version tag is pushed.
+# Publishes the kit alone, without the maintenance machinery.
+# Two ways to start it:
+#   - push a version tag (git tag v0.8.0 && git push origin v0.8.0), or
+#   - Actions tab > Kit release > Run workflow, and type the version (e.g. v0.8.0).
+#     The workflow then creates the tag on the latest commit of the chosen branch.
 name: Kit release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.8.0 (needs a matching CHANGELOG entry)"
+        required: true
 
 permissions:
-  contents: write           # create the release
+  contents: write           # create the tag and the release
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -18,12 +29,21 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: The version must be well formed and recorded in the changelog
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Version must look like v0.8.0, got: $TAG"; exit 1
+          fi
+          if ! grep -q "^## ${TAG#v}," CHANGELOG.md; then
+            echo "CHANGELOG.md has no entry for ${TAG#v}. Add one before releasing."; exit 1
+          fi
+
       - name: The kit must be consistent before it is released
         run: python3 maintenance/scripts/kit_check.py check
 
       - name: Package the kit
         run: |
-          name="aisdlc-kit-${GITHUB_REF_NAME}"
+          name="aisdlc-kit-${TAG}"
           mkdir -p "dist/$name"
           cp -r README.md LICENSE CHANGELOG.md assets kit "dist/$name/"
           (cd dist && zip -qr "$name.zip" "$name")
@@ -31,11 +51,12 @@ jobs:
 
       - name: Release notes from the changelog
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           awk -v v="## $version," 'index($0, v) == 1 {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
           printf '\n\nThis release contains the kit only. The maintenance machinery and review agent stay in the repository under `maintenance/`.\n' >> notes.md
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "AISDLC kit $GITHUB_REF_NAME" --notes-file notes.md
+        # --target creates the tag on this commit when it does not exist yet (manual runs).
+        run: gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "AISDLC kit $TAG" --notes-file notes.md
