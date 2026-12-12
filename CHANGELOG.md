@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1, 2026-12-12
+
+**Added**
+
+- Discovery now also searches Hacker News for stories above a minimum score, and reads news feeds, keeping items that mention a keyword. The first feed is Tom's Hardware's LLM coverage. Both are treated as leads: an item is accepted only once it points to a primary source, and the review agent is told the same.
+
 ## 0.10.0, 2026-12-12
 
 A product's outcomes are not its only requirements. A new expectation makes enterprise-wide requirements, such as security, part of every job's proof.

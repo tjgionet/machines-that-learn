@@ -134,21 +134,54 @@ class TestDiscovery(KitCopy):
         {"html_url": "https://github.com/usestrix/strix", "full_name": "usestrix/strix", "description": "", "stargazers_count": 1, "created_at": "2099-01-01"},
         {"html_url": "https://github.com/acme/new-harness", "full_name": "acme/new-harness", "description": "d", "stargazers_count": 900, "created_at": "2099-01-01"}]}).encode()
 
+    HN = json.dumps({"hits": [
+        {"objectID": "1", "title": "An agent that proves its patches", "url": "https://example.org/proof-agent", "created_at": "2099-01-01T00:00:00Z", "points": 120, "num_comments": 40},
+        {"objectID": "2", "title": "Ask HN: agent memory?", "url": None, "created_at": "2099-01-01T00:00:00Z", "points": 60, "num_comments": 9}]}).encode()
+    RSS = b'''<rss version="2.0"><channel>
+<item><title>New coding agent finds bugs</title><link>https://news.example/agent</link><pubDate>Fri, 01 Jan 2099 10:00:00 +0000</pubDate><description>An &lt;b&gt;agentic&lt;/b&gt; tool</description></item>
+<item><title>Fastest GPU ever</title><link>https://news.example/gpu</link><pubDate>Fri, 01 Jan 2099 10:00:00 +0000</pubDate><description>Benchmarks</description></item>
+</channel></rss>'''
+
     def setUp(self):
         super().setUp()
-        self.kc.http_get = lambda url, *a, **k: (200, self.ATOM if "arxiv" in url else self.GH, "")
+        def fake(url, *a, **k):
+            if "arxiv" in url:
+                return 200, self.ATOM, ""
+            if "algolia" in url:
+                return 200, self.HN, ""
+            if "github" in url:
+                return 200, self.GH, ""
+            return 200, self.RSS, ""
+        self.kc.http_get = fake
+        data = self.kc.load_sources()
+        data["discovery"]["hn_queries"] = ["coding agents"]
+        data["discovery"]["feeds"] = [{"name": "Test feed", "url": "https://news.example/feed", "keywords": ["agent", "agentic"]}]
+        self.kc.save_sources(data)
 
     def test_only_new_recent_unknown_items_are_found(self):
         names = sorted(i["name"] for i in self.kc.discover(record=False)["new"])
-        self.assertEqual(names, ["Agents That Prove Their Work", "acme/new-harness"])
+        self.assertEqual(names, ["Agents That Prove Their Work", "An agent that proves its patches",
+                                 "Ask HN: agent memory?", "New coding agent finds bugs", "acme/new-harness"])
+
+    def test_feeds_keep_only_items_that_match_a_keyword(self):
+        items = self.kc.parse_feed(self.RSS, ["agent"])
+        self.assertEqual([i["name"] for i in items], ["New coding agent finds bugs"])
+        self.assertEqual(items[0]["date"], "2099-01-01")
+        self.assertEqual(len(self.kc.parse_feed(self.RSS)), 2)
+
+    def test_hacker_news_text_posts_link_to_the_discussion(self):
+        items = {i["name"]: i for i in self.kc.parse_hn(self.HN)}
+        self.assertEqual(items["Ask HN: agent memory?"]["url"], "https://news.ycombinator.com/item?id=2")
+        self.assertIn("news.ycombinator.com/item?id=1", items["An agent that proves its patches"]["summary"])
 
     def test_inbox_accept_and_dismiss(self):
         self.kc.discover(record=True)
         inbox = self.kc.load_sources()["inbox"]
-        self.assertEqual(len(inbox), 2)
+        self.assertEqual(len(inbox), 5)
         self.assertEqual(self.kc.discover(record=True)["new"], [])
         self.kc.accept(inbox[0]["id"], "proves-work", "may sharpen V1")
-        self.kc.dismiss(inbox[1]["id"], "not agentic")
+        for item in inbox[1:]:
+            self.kc.dismiss(item["id"], "not agentic")
         data = self.kc.load_sources()
         self.assertIn("proves-work", [c["id"] for c in data["candidates"]])
         self.assertEqual(data["inbox"], [])

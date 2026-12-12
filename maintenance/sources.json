@@ -329,7 +329,7 @@
     }
   ],
   "discovery": {
-    "about": "Searched on every maintenance run. New results go to the inbox for a person, or a reviewing agent, to accept or dismiss.",
+    "about": "Searched on every maintenance run. New results go to the inbox for a person, or a reviewing agent, to accept or dismiss. News sites and Hacker News are leads, not sources: a lead is accepted only once it points to a primary source, such as a paper, a repository, or the builders' own write-up.",
     "lookback_days": 21,
     "github_created_within_days": 180,
     "max_per_query": 10,
@@ -344,6 +344,32 @@
       "autonomous pentest agent in:name,description stars:>300",
       "multi-agent vulnerability discovery in:name,description stars:>100",
       "agentic software engineering harness in:name,description stars:>300"
+    ],
+    "hn_min_points": 50,
+    "hn_queries": [
+      "AI agent security",
+      "autonomous pentest",
+      "agentic coding",
+      "coding agents",
+      "prompt injection agent"
+    ],
+    "feeds": [
+      {
+        "name": "Tom's Hardware: LLMs",
+        "url": "https://www.tomshardware.com/feeds/tag/llm",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "autonomous",
+          "coding",
+          "vulnerability",
+          "exploit",
+          "penetration",
+          "security",
+          "injection"
+        ]
+      }
     ]
   },
   "inbox": [],
@@ -355,6 +381,8 @@
     "New papers in arXiv cs.CR (security) and cs.SE (software engineering) on agents",
     "Threat intelligence reports on misuse of agent tools, which reveal both designs and failure modes",
     "Engineering blogs of teams that publish their agent architectures",
-    "Trending open-source repositories in agentic security and agentic software engineering"
+    "Trending open-source repositories in agentic security and agentic software engineering",
+    "Hacker News discussions of new agent systems and incidents, searched by keyword with a minimum score",
+    "Technology news, such as Tom's Hardware's AI and LLM coverage, for announcements that point to a primary source"
   ]
 }

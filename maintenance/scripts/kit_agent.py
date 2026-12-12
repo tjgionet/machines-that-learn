@@ -175,6 +175,8 @@ class Agent:
 
 Decide for each discovered item whether it is worth reviewing as a candidate source.
 Accept only items that plausibly pass all four tests. Dismiss everything else, with a short reason.
+Items found on Hacker News or in a news feed are leads, not sources. Accept one only if it links to a
+primary source, such as a paper, a repository, or the builders' own write-up, and say which in the reason.
 {listing}
 
 Reply as: {{"decisions": [{{"id": "...", "action": "accept" | "dismiss", "candidate_id": "short-kebab-id", "reason": "..."}}]}}"""

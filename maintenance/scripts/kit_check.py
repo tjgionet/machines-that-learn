@@ -33,6 +33,7 @@ Standard library only. Python 3.9 or later.
 
 import argparse
 import difflib
+import email.utils
 import datetime as dt
 import hashlib
 import html.parser
@@ -417,6 +418,57 @@ def parse_github(json_bytes):
     return items
 
 
+def parse_hn(json_bytes):
+    """Hacker News stories from the Algolia search API. Discussion links point to the story's own page."""
+    items = []
+    for h in json.loads(json_bytes).get("hits", []):
+        discussion = f"https://news.ycombinator.com/item?id={h.get('objectID')}"
+        items.append({
+            "url": h.get("url") or discussion,
+            "name": (h.get("title") or "").strip(),
+            "date": (h.get("created_at") or "")[:10],
+            "summary": f"{h.get('points', 0)} points, {h.get('num_comments', 0)} comments; discussion: {discussion}",
+        })
+    return items
+
+
+def _feed_date(text):
+    text = (text or "").strip()
+    if not text:
+        return ""
+    if re.match(r"\d{4}-\d{2}-\d{2}", text):
+        return text[:10]
+    try:
+        return email.utils.parsedate_to_datetime(text).date().isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+def parse_feed(xml_bytes, keywords=()):
+    """Items from an RSS 2.0 or Atom feed, kept only if the title or description mentions a keyword."""
+    root = ET.fromstring(xml_bytes)
+    items = []
+    for e in root.iter("item"):
+        items.append((e.findtext("title", ""), e.findtext("link", ""), e.findtext("pubDate", ""),
+                      e.findtext("description", "")))
+    for e in root.findall("a:entry", ATOM):
+        link = e.find("a:link", ATOM)
+        items.append((e.findtext("a:title", "", ATOM), link.get("href", "") if link is not None else "",
+                      e.findtext("a:updated", "", ATOM) or e.findtext("a:published", "", ATOM),
+                      e.findtext("a:summary", "", ATOM)))
+    words = [k.lower() for k in keywords]
+    out = []
+    for title, link, date, desc in items:
+        text = re.sub(r"<[^>]+>", " ", f"{title} {desc}")
+        text = re.sub(r"\s+", " ", text).strip()
+        if words and not any(re.search(rf"\b{re.escape(w)}\b", text.lower()) for w in words):
+            continue
+        if link.strip():
+            out.append({"url": link.strip(), "name": re.sub(r"\s+", " ", title).strip(),
+                        "date": _feed_date(date), "summary": re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", desc)).strip()[:300]})
+    return out
+
+
 def discover(record):
     """Search the configured feeds for new work. Code decides what is new; people decide what matters."""
     data = load_sources()
@@ -452,6 +504,28 @@ def discover(record):
                 found.append(item)
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             errors.append(f"GitHub query '{q}': {exc}")
+
+    since_ts = int(dt.datetime.combine(since, dt.time()).timestamp())
+    for q in cfg.get("hn_queries", []):
+        url = "https://hn.algolia.com/api/v1/search_by_date?" + urllib.parse.urlencode({
+            "query": q, "tags": "story", "hitsPerPage": per_query,
+            "numericFilters": f"created_at_i>{since_ts},points>={cfg.get('hn_min_points', 50)}"})
+        try:
+            _, body, _ = http_get(url, timeout=30)
+            for item in parse_hn(body):
+                item["via"] = f"Hacker News: {q}"
+                found.append(item)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            errors.append(f"Hacker News query '{q}': {exc}")
+
+    for feed in cfg.get("feeds", []):
+        try:
+            _, body, _ = http_get(feed["url"], timeout=30)
+            for item in parse_feed(body, feed.get("keywords", []))[:per_query]:
+                item["via"] = f"Feed: {feed['name']}"
+                found.append(item)
+        except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError) as exc:
+            errors.append(f"Feed '{feed['name']}': {exc}")
 
     new, seen = [], set()
     for item in found:
