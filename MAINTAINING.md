@@ -16,7 +16,7 @@ The kit follows its own rule here. `scripts/kit_check.py` computes what code can
 
 A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mechanical part of this procedure every Monday on GitHub's machines, so no server is needed. It runs the consistency check, fetches every watched page, commits the recorded hashes to `sources.json`, and keeps one open issue, labeled `kit-maintenance`, listing what needs attention: consistency problems, changed pages, sources due, and candidates waiting. When nothing needs attention, it closes the issue. To run it now, open the Actions tab, choose "Kit maintenance", and select "Run workflow".
 
-The issue is the starting point for sections 2 to 4 below. Its first run records a baseline, so changed pages appear from the second run on.
+The issue is the starting point for sections 2 to 4 below. Its first run records a baseline, so changed pages appear from the second run on. Each run also re-enables the workflow, which restarts GitHub's 60-day inactivity clock, so quiet weeks never switch the schedule off.
 
 ## 1. Check the kit
 
@@ -105,7 +105,13 @@ A new workflow outcome is rare. Add one only when the team cares about a result 
 
 ## 5. Test the schema
 
-When `schema.sql` changes, load it into an empty PostgreSQL database and run each new query against a small sample whose correct answer is known in advance. Record the result in the changelog entry.
+`tests/schema_tests.sql` loads `schema.sql` into an empty PostgreSQL 16 database and checks every query against small samples whose correct answers are known. The Kit CI workflow runs it, with the consistency check, on every push and pull request. To run it locally against an empty database:
+
+```bash
+psql -v ON_ERROR_STOP=1 -f tests/schema_tests.sql
+```
+
+When you add or change a query, add a check for it with a known answer. Then break the query on purpose and confirm the check fails: a test that cannot fail proves nothing.
 
 ## 6. Release
 

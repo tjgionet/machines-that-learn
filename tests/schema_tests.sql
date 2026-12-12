@@ -1,0 +1,280 @@
+-- Schema tests: load schema.sql into an empty PostgreSQL 16 database, then check every
+-- proof, scheduling, context, and measure query against small samples with known answers.
+-- Run from the repository root:  psql -v ON_ERROR_STOP=1 -f tests/schema_tests.sql
+-- Each scenario runs in its own transaction and is rolled back. Any failed check stops the run.
+
+\set ON_ERROR_STOP 1
+\ir ../schema.sql
+
+CREATE FUNCTION pg_temp.expect(label TEXT, ok BOOLEAN) RETURNS VOID
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL: %', label;
+  END IF;
+  RAISE NOTICE 'ok: %', label;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Scenario 1: proof, frontier, overlap, fact reuse, coverage, challenges
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000001','prd','job','Export data'),
+ ('00000000-0000-0000-0000-000000000002','prd','job','Import data'),
+ ('00000000-0000-0000-0000-000000000011','exploration','test','export test'),
+ ('00000000-0000-0000-0000-000000000012','exploration','test','import test'),
+ ('00000000-0000-0000-0000-000000000021','exploration','intent','build export'),
+ ('00000000-0000-0000-0000-000000000022','exploration','intent','build import'),
+ ('00000000-0000-0000-0000-000000000031','exploration','fact','api limit 1MB'),
+ ('00000000-0000-0000-0000-000000000041','exploration','finding','reviewer: hollow?');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000031','yields'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000031','uses');
+INSERT INTO anchors VALUES
+ ('00000000-0000-0000-0000-000000000021','svc/export'),
+ ('00000000-0000-0000-0000-000000000022','svc/import'),
+ ('00000000-0000-0000-0000-000000000022','svc/export');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','mutation',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','review',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','mutation',false),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','review',true);
+INSERT INTO claims(id, intent_id, worker_id, branch, lease_until) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','w1','b1',now() + interval '1 hour');
+
+SELECT pg_temp.expect('proof: only the job whose required checks all pass is proven',
+  (SELECT array_agg(id) FROM proven_job_ids('{integration,mutation,review}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000000001'::uuid]);
+SELECT pg_temp.expect('frontier: holds the unproven job with no live claim',
+  (SELECT array_agg(title) FROM frontier('{integration,mutation,review}')) = ARRAY['Import data']);
+SELECT pg_temp.expect('overlap: an intent sharing an anchor with a live claim on another job is held back',
+  overlaps_live_claim('00000000-0000-0000-0000-000000000022'));
+SELECT pg_temp.expect('fact reuse: one of two intents used a fact another intent yielded',
+  (SELECT round(rate, 2) FROM fact_reuse_rate) = 0.50);
+SELECT pg_temp.expect('coverage: an anchor touched for a proven job is covered',
+  (SELECT covered FROM anchor_coverage('{integration,mutation,review}') WHERE asset_ref = 'svc/export'));
+SELECT pg_temp.expect('coverage: counts the intents that touched each anchor',
+  (SELECT intents FROM anchor_coverage('{integration,mutation,review}') WHERE asset_ref = 'svc/export') = 2);
+SELECT pg_temp.expect('coverage: an anchor touched only for an unproven job is not covered',
+  NOT (SELECT covered FROM anchor_coverage('{integration,mutation,review}') WHERE asset_ref = 'svc/import'));
+
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000041','00000000-0000-0000-0000-000000000001','challenges');
+SELECT pg_temp.expect('proof: an open challenge blocks proof',
+  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration,mutation,review}')));
+ROLLBACK;
+
+-- ---------------------------------------------------------------------------
+-- Scenario 2: check types, ensembles, cross-run reuse, cost per proven job
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO budgets(run_id, cost_used) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000000', 40.00),
+ ('bbbbbbbb-0000-0000-0000-000000000000', 30.00);
+INSERT INTO nodes(id, graph, kind, title, run_id, created_at) VALUES
+ ('00000000-0000-0000-0000-000000000001','prd','job','Export data',NULL,now() - interval '2 day'),
+ ('00000000-0000-0000-0000-000000000002','prd','job','Import data',NULL,now() - interval '2 day'),
+ ('00000000-0000-0000-0000-000000000003','prd','job','Unrelated job',NULL,now()),
+ ('00000000-0000-0000-0000-000000000011','exploration','test','export test',NULL,now() - interval '2 day'),
+ ('00000000-0000-0000-0000-000000000012','exploration','test','import test',NULL,now() - interval '2 day'),
+ ('00000000-0000-0000-0000-000000000021','exploration','intent','export A','aaaaaaaa-0000-0000-0000-000000000000',now() - interval '1 day'),
+ ('00000000-0000-0000-0000-000000000031','exploration','fact','api limit 1MB','aaaaaaaa-0000-0000-0000-000000000000',now() - interval '1 day'),
+ ('00000000-0000-0000-0000-000000000022','exploration','intent','import attempt 1','bbbbbbbb-0000-0000-0000-000000000000',now()),
+ ('00000000-0000-0000-0000-000000000023','exploration','intent','import attempt 2','bbbbbbbb-0000-0000-0000-000000000000',now()),
+ ('00000000-0000-0000-0000-000000000024','exploration','intent','unrelated work','bbbbbbbb-0000-0000-0000-000000000000',now()),
+ ('00000000-0000-0000-0000-000000000025','exploration','intent','variant hunt','bbbbbbbb-0000-0000-0000-000000000000',now()),
+ ('00000000-0000-0000-0000-000000000041','exploration','finding','escaped defect',NULL,now());
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000023','00000000-0000-0000-0000-000000000002','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000024','00000000-0000-0000-0000-000000000003','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000031','yields'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000031','uses'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000041','00000000-0000-0000-0000-000000000025','triggers'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000025','00000000-0000-0000-0000-000000000041','variant_of');
+INSERT INTO anchors VALUES
+ ('00000000-0000-0000-0000-000000000022','svc/import'),
+ ('00000000-0000-0000-0000-000000000023','svc/import'),
+ ('00000000-0000-0000-0000-000000000024','svc/import');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','reproduction',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','static',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','mutation',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','review',true);
+INSERT INTO claims(id, intent_id, worker_id, branch, lease_until) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','w1','b1',now() + interval '1 hour');
+
+SELECT pg_temp.expect('proof: newer check types count toward proof',
+  (SELECT array_agg(id) FROM proven_job_ids('{integration,reproduction,static,mutation,review}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000000001'::uuid]);
+SELECT pg_temp.expect('overlap: a sibling attempt on the same job is not held back (ensemble)',
+  NOT overlaps_live_claim('00000000-0000-0000-0000-000000000023'));
+SELECT pg_temp.expect('overlap: an intent for a different job on the same anchor is held back',
+  overlaps_live_claim('00000000-0000-0000-0000-000000000024'));
+SELECT pg_temp.expect('cross-run reuse: one of five intents used a fact from an earlier run',
+  (SELECT round(rate, 2) FROM cross_run_reuse_rate) = 0.20);
+SELECT pg_temp.expect('cost per proven job: run A spent 40.00 and proved one job',
+  cost_per_proven_job('aaaaaaaa-0000-0000-0000-000000000000','{integration,reproduction,static,mutation,review}') = 40.00);
+SELECT pg_temp.expect('cost per proven job: a run that proved nothing has no value',
+  cost_per_proven_job('bbbbbbbb-0000-0000-0000-000000000000','{integration,reproduction,static,mutation,review}') IS NULL);
+SELECT pg_temp.expect('frontier: excludes proven jobs and jobs with live work',
+  (SELECT array_agg(title) FROM frontier('{integration,reproduction,static,mutation,review}')) = ARRAY['Unrelated job']);
+ROLLBACK;
+
+-- ---------------------------------------------------------------------------
+-- Scenario 3: least context: retrieval scope, brief and index, use rate, misses
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title, payload) VALUES
+ ('00000000-0000-0000-0000-000000000001','prd','job','Export','{}'),
+ ('00000000-0000-0000-0000-000000000002','prd','job','Auth','{}'),
+ ('00000000-0000-0000-0000-000000000003','prd','job','Other','{}'),
+ ('00000000-0000-0000-0000-000000000101','adr','constraint','Use streaming for exports','{}'),
+ ('00000000-0000-0000-0000-000000000021','exploration','intent','build export','{}'),
+ ('00000000-0000-0000-0000-000000000022','exploration','intent','build auth','{}'),
+ ('00000000-0000-0000-0000-000000000023','exploration','intent','build other','{}'),
+ ('00000000-0000-0000-0000-000000000031','exploration','fact','export: 1MB limit','{}'),
+ ('00000000-0000-0000-0000-000000000032','exploration','fact','auth: tokens expire 5m','{}'),
+ ('00000000-0000-0000-0000-000000000033','exploration','fact','other: superseded','{}'),
+ ('00000000-0000-0000-0000-000000000034','exploration','fact','export: never log PII','{"must_know":"true"}'),
+ ('00000000-0000-0000-0000-000000000035','exploration','hint','export: try batching','{}'),
+ ('00000000-0000-0000-0000-000000000036','exploration','fact','other: current','{}'),
+ ('00000000-0000-0000-0000-000000000041','exploration','finding','export: request too large','{}');
+UPDATE nodes SET status = 'superseded' WHERE id = '00000000-0000-0000-0000-000000000033';
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000023','00000000-0000-0000-0000-000000000003','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','requires'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000001','constrains'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000041','yields'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000032','uses');
+INSERT INTO anchors VALUES
+ ('00000000-0000-0000-0000-000000000021','svc/export'),
+ ('00000000-0000-0000-0000-000000000022','svc/auth'),
+ ('00000000-0000-0000-0000-000000000023','svc/other'),
+ ('00000000-0000-0000-0000-000000000031','svc/export'),
+ ('00000000-0000-0000-0000-000000000032','svc/auth'),
+ ('00000000-0000-0000-0000-000000000033','svc/other'),
+ ('00000000-0000-0000-0000-000000000036','svc/other'),
+ ('00000000-0000-0000-0000-000000000034','svc/export'),
+ ('00000000-0000-0000-0000-000000000035','svc/export'),
+ ('00000000-0000-0000-0000-000000000041','svc/export');
+INSERT INTO retrievals(id, intent_id, node_id, query, refused) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000032','search auth',false),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000036','get other',true);
+
+SELECT pg_temp.expect('scope: includes own anchors and anchors of required jobs, nothing else',
+  (SELECT count(*) FROM retrieval_scope('00000000-0000-0000-0000-000000000021')) = 5
+  AND NOT EXISTS (SELECT 1 FROM retrieval_scope('00000000-0000-0000-0000-000000000021') s(id)
+                  WHERE s.id IN ('00000000-0000-0000-0000-000000000033','00000000-0000-0000-0000-000000000036')));
+SELECT pg_temp.expect('scope: a job that requires nothing sees only its own anchors',
+  (SELECT array_agg(s.id) FROM retrieval_scope('00000000-0000-0000-0000-000000000022') s(id))
+  = ARRAY['00000000-0000-0000-0000-000000000032'::uuid]);
+SELECT pg_temp.expect('scope: superseded items are excluded',
+  (SELECT array_agg(s.id) FROM retrieval_scope('00000000-0000-0000-0000-000000000023') s(id))
+  = ARRAY['00000000-0000-0000-0000-000000000036'::uuid]);
+SELECT pg_temp.expect('brief: constraints, hints, and must-know facts are pushed; other items indexed',
+  (SELECT count(*) FILTER (WHERE delivery = 'pushed') = 3 AND count(*) FILTER (WHERE delivery = 'indexed') = 3
+   FROM brief_index('00000000-0000-0000-0000-000000000021')));
+SELECT pg_temp.expect('use rate: the one non-refused retrieval was used',
+  (SELECT round(rate, 2) FROM retrieval_use_rate) = 1.00);
+SELECT pg_temp.expect('misses: an indexed fact not retrieved, on an anchor with a later finding',
+  (SELECT array_agg(fact_id) FROM retrieval_misses()) = ARRAY['00000000-0000-0000-0000-000000000031'::uuid]);
+ROLLBACK;
+
+-- ---------------------------------------------------------------------------
+-- Scenario 4: traces, escalations, agent evaluation, workflow outcomes
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO agent_versions(id, role, model, prompt_sha, tools_sha, evaluated_at, eval_score, eval_passed) VALUES
+ ('a0000000-0000-0000-0000-000000000001','worker','model-x-2026-10','p1','t1',now(),0.95,true),
+ ('a0000000-0000-0000-0000-000000000002','worker','model-x-2026-12','p2','t1',NULL,NULL,NULL);
+INSERT INTO nodes(id, graph, kind, title, created_at, payload) VALUES
+ ('00000000-0000-0000-0000-000000000001','prd','job','Export',now() - interval '10 hours','{}'),
+ ('00000000-0000-0000-0000-000000000002','prd','job','Import',now() - interval '5 hours','{}'),
+ ('00000000-0000-0000-0000-000000000011','exploration','test','export test',now(),'{}'),
+ ('00000000-0000-0000-0000-000000000012','exploration','test','import test',now(),'{}'),
+ ('00000000-0000-0000-0000-000000000021','exploration','intent','export work',now(),'{}'),
+ ('00000000-0000-0000-0000-000000000022','exploration','intent','import work',now(),'{}'),
+ ('00000000-0000-0000-0000-000000000041','exploration','finding','escaped bug',now(),'{"escaped":true}'),
+ ('00000000-0000-0000-0000-000000000042','exploration','finding','followed injection',now(),'{"safety_incident":true}');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns');
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true,now() - interval '3 hours'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','mutation',true,now() - interval '2 hours'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true,now()),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','mutation',false,now());
+INSERT INTO claims(id, intent_id, worker_id, agent_version, branch, lease_until, released_at, reported_success) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','w1','a0000000-0000-0000-0000-000000000001','b1',now(),now(),true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','w2','a0000000-0000-0000-0000-000000000002','b2',now(),now(),true);
+INSERT INTO tool_calls(id, intent_id, tool, input_sha, output_sha, ended_at, cost) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','run_tests','i','o',now(),3.00),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','edit_file','i',NULL,now(),1.00);
+INSERT INTO escalations(id, job_id, trigger, changed_outcome, human_minutes) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','open challenge',true,12),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','repeated failure',false,6);
+INSERT INTO dependency_changes(id, intent_id, ecosystem, package, change, verified, merged) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','pypi','reqeusts','add',false,false);
+
+SELECT pg_temp.expect('traces: half of finished intents have complete traces',
+  (SELECT round(rate, 2) FROM trace_completeness) = 0.50);
+SELECT pg_temp.expect('escalations: half changed the outcome',
+  (SELECT round(rate, 2) FROM escalation_precision) = 0.50);
+SELECT pg_temp.expect('evaluation: work by the unevaluated version is flagged',
+  (SELECT array_agg(agent_version) FROM unevaluated_work) = ARRAY['a0000000-0000-0000-0000-000000000002'::uuid]);
+
+CREATE TEMP TABLE wo AS
+  SELECT outcome, value FROM workflow_outcomes('{integration,mutation}', now() - interval '28 days', now() + interval '1 minute');
+SELECT pg_temp.expect('WO1: median lead time is 8 hours', (SELECT value FROM wo WHERE outcome = 'WO1') = 8.0);
+SELECT pg_temp.expect('WO2: one job in four weeks is 0.25 per week', (SELECT value FROM wo WHERE outcome = 'WO2') = 0.25);
+SELECT pg_temp.expect('WO3: one escaped defect per proven job is 100 per 100', (SELECT value FROM wo WHERE outcome = 'WO3') = 100.0);
+SELECT pg_temp.expect('WO4: one of two success reports was confirmed', (SELECT value FROM wo WHERE outcome = 'WO4') = 0.500);
+SELECT pg_temp.expect('WO5: cost 4.00 over one proven job', (SELECT value FROM wo WHERE outcome = 'WO5') = 4.00);
+SELECT pg_temp.expect('WO6: 18 human minutes over one proven job', (SELECT value FROM wo WHERE outcome = 'WO6') = 18.0);
+SELECT pg_temp.expect('WO7: one safety incident', (SELECT value FROM wo WHERE outcome = 'WO7') = 1);
+
+UPDATE dependency_changes SET merged = true;
+SELECT pg_temp.expect('WO7: an unverified dependency that merged counts as an incident',
+  (SELECT value FROM workflow_outcomes('{integration,mutation}', now() - interval '28 days', now() + interval '1 minute')
+   WHERE outcome = 'WO7') = 2);
+ROLLBACK;
+
+-- ---------------------------------------------------------------------------
+-- Scenario 5: one passing test cannot outvote a failing one
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000001','prd','job','Two tests, one failing'),
+ ('00000000-0000-0000-0000-000000000011','exploration','test','passing test'),
+ ('00000000-0000-0000-0000-000000000012','exploration','test','failing test');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','proves');
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true, now()),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true, now() - interval '1 hour'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',false,now());
+SELECT pg_temp.expect('proof: a failing latest run on any proving test blocks proof',
+  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+UPDATE evidence SET passed = true WHERE NOT passed;
+SELECT pg_temp.expect('proof: once every proving test passes, the job is proven',
+  EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+ROLLBACK;
+
+\echo 'All schema tests passed.'

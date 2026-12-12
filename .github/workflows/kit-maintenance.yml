@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write           # commit recorded page hashes to sources.json
   issues: write             # open, update, or close the maintenance issue
+  actions: write            # re-enable this workflow, so GitHub's 60-day inactivity rule never switches it off
 
 concurrency:
   group: kit-maintenance
@@ -21,6 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Keep the weekly schedule enabled
+        # GitHub disables scheduled workflows after 60 days without repository activity.
+        # Enabling the workflow through the API restarts that clock, so each run renews it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/kit-maintenance.yml/enable"
 
       - uses: actions/setup-python@v5
         with:

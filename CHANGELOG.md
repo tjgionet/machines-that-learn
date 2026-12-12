@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.3, 2026-12-11
+
+**Added**
+
+- `tests/schema_tests.sql`: 34 known-answer checks across five scenarios covering proof, scheduling, ensembles, least context, traces, evaluation, and all seven workflow outcomes. Checked by breaking four different queries on purpose; each break was caught. Writing it also exposed two gaps the earlier ad-hoc tests missed, now covered: intent counts per anchor, and a passing test outvoting a failing one.
+- Kit CI workflow: the consistency check and the schema tests run on every push and pull request.
+- The weekly maintenance run now re-enables itself, so GitHub's 60-day inactivity rule cannot switch off the schedule.
+- MIT license, so other teams can adopt and adapt the kit.
+
 ## 0.3.2, 2026-12-11
 
 **Fixed**

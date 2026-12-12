@@ -302,8 +302,12 @@ machines-that-learn/
 ├── CHANGELOG.md         what changed in each version
 ├── scripts/
 │   └── kit_check.py     consistency checks, source tracking, and maintenance reports
+├── tests/
+│   └── schema_tests.sql      known-answer tests for every schema query
 ├── .github/workflows/
+│   ├── kit-ci.yml            consistency check and schema tests on every push
 │   └── kit-maintenance.yml   weekly maintenance run on GitHub Actions
+├── LICENSE              MIT
 └── assets/              banner images
 ```
 
@@ -420,7 +424,7 @@ machines-that-learn/
 ## Status
 
 > [!NOTE]
-> **Draft.** The schema loads on PostgreSQL 16, and its queries return the expected results on a small sample. It has not yet been used on a real workload. Thresholds are open questions in `SPEC.md` section 13, and static stub scanning is a heuristic only. The combined design is a synthesis of the practices above, applied to building software. It has not been validated as a single standard, and the measures are how a team finds out whether it helps.
+> **Draft.** On every push, CI loads the schema into PostgreSQL 16 and checks each query against known answers, and the kit is checked for consistency. It has not yet been used on a real workload. Thresholds are open questions in `SPEC.md` section 13, and static stub scanning is a heuristic only. The combined design is a synthesis of the practices above, applied to building software. It has not been validated as a single standard, and the measures are how a team finds out whether it helps.
 
 <div align="center">
 <br>
