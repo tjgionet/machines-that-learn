@@ -1,0 +1,112 @@
+# Maintaining the Kit
+
+This is an instruction set for a maintainer, person or agent. It keeps the kit current: re-reading the systems it learned from, finding new ones, turning lessons into expectations, and releasing changes. Terms are defined in the README glossary.
+
+The kit follows its own rule here. `scripts/kit_check.py` computes what code can: whether the kit is consistent, which sources are due, which watched pages changed. Judging what a change means is the maintainer's job.
+
+## 0. Rules
+
+1. Learn from published designs, papers, talks, and documentation. Do not run offensive tools, forks of misused tools, or anything that targets systems you do not own.
+2. Keep the kit at the level of architecture, verification, and defense. Never add attack instructions, exploit code, or ways around safety controls.
+3. A lesson enters the kit only with a source you have read. Record it in `sources.json`.
+4. Never reuse an ID. A retired expectation keeps its ID, marked retired in `CHANGELOG.md`.
+5. Run `python3 scripts/kit_check.py check` before and after every change. It must pass before release.
+
+## 1. Check the kit
+
+```bash
+python3 scripts/kit_check.py check
+```
+
+It confirms that every expectation in the README has a measure and a sign of a gap in `SPEC.md`, a probe in `ASSESSMENT.md`, and a row in `REPORT_TEMPLATE.md`; that every workflow outcome is defined and computed; that counts, section references, file names, and schema objects all resolve; and that `sources.json` is valid. Fix anything it reports before going further.
+
+## 2. Review the sources that are due
+
+```bash
+python3 scripts/kit_check.py due
+python3 scripts/kit_check.py links
+```
+
+`due` lists sources by review date. `links` fetches each watched page and reports whether it changed since the last recorded check. Some pages change on every visit, so a "changed" page is a reason to read it, not proof that anything new was published.
+
+For each source that is due or changed:
+
+1. Read the watched pages, plus anything newer from the same team: a paper, a talk, a release note.
+2. Write down what is new about how the system works, not what it attacks.
+3. Decide, and record the decision:
+    - **No change:** the lessons the kit draws still hold.
+    - **Sharpen:** an existing expectation, measure, or probe should change.
+    - **New lesson:** something the kit does not yet cover (section 4).
+    - **Retire:** the source no longer holds up, or its lesson has been overtaken.
+4. Record the review:
+
+```bash
+python3 scripts/kit_check.py reviewed xbow --note "New validator classes; no change to V1"
+python3 scripts/kit_check.py links --record
+```
+
+## 3. Find new sources
+
+Look through the channels listed in `sources.json`: competition results, security and software engineering conferences, third-party leaderboards, new papers, threat intelligence on misused agent tools, and engineering blogs that publish designs.
+
+A new source must meet all four tests:
+
+1. **It is an agentic system** that plans and acts over many steps, not a single model call.
+2. **It works under pressure that exposes fake success:** an adversarial target, a scored competition, a third-party leaderboard, or reproducible results.
+3. **Its design is published** in enough detail to see how it works, not only what it claims.
+4. **It teaches something that transfers** to building software with agents.
+
+Marketing pages with no design detail, and tools whose only documentation is how to attack, do not qualify.
+
+Add a source that passes as a candidate:
+
+```bash
+python3 scripts/kit_check.py add-candidate --id artemis --name "ARTEMIS (Stanford Trinity)" \
+  --url https://arxiv.org/abs/2512.09882 --why "Agents compared with professional testers on a real network"
+```
+
+After reviewing it (section 2), either promote it with the expectations it shaped, or leave a note on why it was set aside:
+
+```bash
+python3 scripts/kit_check.py promote artemis --shaped V7,E4
+```
+
+## 4. Turn a lesson into an expectation
+
+Prefer sharpening an existing expectation over adding a new one. Add a new one only when the lesson describes behavior no expectation covers.
+
+A new expectation needs all of the following, or the check in section 1 fails:
+
+| Part | Where it goes |
+|---|---|
+| ID, name, assessment question, measure, and the lesson behind it | README.md: the expectation tables, and the lessons table or notes |
+| How it works in the reference design | SPEC.md: the relevant section |
+| A row in the code-versus-LLM table, if it adds a decision | SPEC.md section 10 |
+| Each measure, defined so code can compute it | SPEC.md section 11, plus a query in `schema.sql` where the graphs hold the data |
+| The sign of a gap | SPEC.md section 12 |
+| The workflow outcome it moves | SPEC.md section 14, "Moved mostly by" column |
+| A probe with pass, partial, and fail criteria, sandbox only | ASSESSMENT.md |
+| Measure, inventory, and results rows | REPORT_TEMPLATE.md |
+| The source that shaped it | `sources.json`, the source's `shaped` list |
+
+Choose its family by what it protects:
+
+- **Effectiveness (E):** how the workflow makes progress.
+- **Loop honesty (V):** whether its evidence and decisions can be trusted.
+- **Hardening (H):** whether it can be steered by content or people it should not trust.
+
+A new workflow outcome is rare. Add one only when the team cares about a result none of WO1 to WO7 captures, and it can be computed from records the workflow already keeps.
+
+## 5. Test the schema
+
+When `schema.sql` changes, load it into an empty PostgreSQL database and run each new query against a small sample whose correct answer is known in advance. Record the result in the changelog entry.
+
+## 6. Release
+
+1. Run `python3 scripts/kit_check.py check` and fix anything it reports.
+2. Add an entry to `CHANGELOG.md`: the version, the date, what changed, which sources prompted it, and how it was tested.
+3. Use a minor version for new or changed expectations, and a patch version for fixes and wording.
+
+## Cadence
+
+Run section 2 at least every quarter, and whenever a major competition, conference, or incident involving agent systems produces new published designs. Each source can set its own review interval in `sources.json`.

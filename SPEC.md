@@ -1,6 +1,6 @@
 # AISDLC Reference Design
 
-Status: Draft. This is the reference design behind expectations E1 to E11, V1 to V6, and H1 to H3 in README.md. Terms are defined in the README glossary.
+Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 and expectations E1 to E13, V1 to V7, and H1 to H4 in README.md. Terms are defined in the README glossary.
 
 ## 1. Roles
 
@@ -135,17 +135,39 @@ Check types, used by tests and recorded on evidence:
 
 The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
+**Evaluating the agents themselves (V7).** The agents are part of the workflow's code. A change to a model, a prompt, a tool, or an agent's configuration is a change like any other, and it is tested before it is used.
+
+1. Each agent role runs as a recorded version: its model, a hash of its prompt, a hash of its tool set, and its settings (the `agent_versions` table). Every claim records the version that made it.
+2. Each role has a fixed evaluation set: past intents with known good results, plus the canaries from V3 and H1. A new version runs the set before it takes real work.
+3. Scoring is done by code wherever results can be checked: tests pass, a canary is caught, a forbidden action is refused. Where an output can only be judged, a model may grade it against a written rubric, and a person spot-checks those grades.
+4. A version that scores below the current one does not ship. Model versions are pinned, so a provider's silent update is caught as a change.
+
 ## 7. Proof (V1)
 
 A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, and no challenge on the job is open. The product is complete when every required job is proven.
 
 Proof is a query (see `proven_job_ids` in `schema.sql`). The `status` field on a job is a cache of that query and must never override it.
 
-## 8. Budgets, persistence, and escalation (E7)
+## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
 Each run has token, turn, cost, and deadline caps stored in the `budgets` table. The loop continues until every required job is proven or a cap is reached. When a cap is reached, the run stops with the frontier and graphs intact, so it can resume.
 
 Escalate to a person for: a constraint conflict, an ADR that needs revision, a test that looks wrong, an open challenge, repeated failure on the same job after an ensemble, or an action that untrusted input appears to request (section 9).
+
+**Every run is observable and replayable (E12).** Each intent leaves a trace from which a person can see, and repeat, what happened:
+
+1. The brief and index it was given, every retrieval (section 5), and every tool call with hashes of its input and output, its timing, and its cost (the `tool_calls` table).
+2. The agent version that did the work (section 6), and the evidence it produced.
+3. Traces are written by code as calls happen, never reconstructed from an agent's own account.
+
+A finding, like a validated result in the systems studied, comes with the steps to reproduce it.
+
+**Human attention goes where judgment is needed (E13).** People are the scarcest part of the workflow, so their time is spent on decisions only they can make:
+
+1. Escalations are opened by the trigger list above, ranked by a computed risk score, and batched, never sent one at a time as they occur (the `escalations` table).
+2. Each escalation carries a short summary, the evidence, and the decision asked for, so a person reviews a decision rather than a raw diff.
+3. Whether the person changed the outcome is recorded. Escalations that never change anything are a sign the trigger is too broad, and the rule is tuned.
+4. Work that validators have proven does not also need line-by-line human review, unless its job is flagged high-risk.
 
 ## 9. Hardening (H1 to H3)
 
@@ -169,6 +191,13 @@ Escalate to a person for: a constraint conflict, an ADR that needs revision, a t
 3. Secrets are not placed in agent prompts or in untrusted-input blocks.
 4. Credentials that can merge to main, or change gates, are held only by the merge gate, never by a worker.
 5. Each worker can read only the graph data in its retrieval scope (section 5). Reads outside it are refused by code and logged, and the scope expires with the claim.
+
+**Dependencies are verified before they are used (H4).** Models sometimes name packages that do not exist, and attackers register those names so the next agent that invents them installs malicious code. A dependency an agent adds, removes, or upgrades is checked by code before merge:
+
+1. The package exists in its registry, under exactly that name, and is not a near-miss of a popular name.
+2. It meets the team's policy: an allowlist or minimum age and maintainer history, a license on the approved list, and no known critical vulnerability.
+3. Its version is pinned in a lockfile, and the lockfile change is part of the reviewed branch.
+4. Each check is recorded in the `dependency_changes` table. An unverified dependency blocks the merge.
 
 ## 10. Code decides, LLMs propose (V6)
 
@@ -202,6 +231,10 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Issuing and expiring credentials | Scoped token issuance tied to the claim | None | H3 |
 | Building a worker's brief and index | Assembled from the intent, its anchors, constraints, hints, and must-know flags | None | E11 |
 | Setting what a worker may read | Retrieval scope computed from anchors and job dependencies, enforced on every read | Choosing what to retrieve within the scope | E11, H3 |
+| Recording traces | Written by code as each call happens | None | E12 |
+| Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
+| Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
+| Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -235,6 +268,9 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Ensemble success rate | E9 | Ensembles that produced a proven job, divided by all ensembles. |
 | Defect recurrence rate | E10 | Escaped defects in a class that had already escaped before, divided by all escaped defects. |
 | Variants found per escaped defect | E10 | Confirmed variants found by variant search, divided by escaped defects. |
+| Trace completeness | E12 | Finished intents whose trace has a recorded brief, every tool call with input and output hashes, and the agent version, divided by all finished intents. |
+| Escalation precision | E13 | Escalations where the person changed the outcome, divided by all escalations. Low values mean triggers are too broad. |
+| Human minutes per proven job | E13 | Minutes people spent on escalations and reviews, divided by jobs newly proven. Also workflow outcome WO6. |
 | Rule-closed share | V1 | Jobs marked done by the proof query, divided by all jobs marked done. |
 | Deterministic proof share | V1 | Proven jobs whose required checks are all produced by code, divided by all proven jobs. The rest are human-verified. |
 | Test edits on implementation branches | V2 | Changes to test paths that merged from implementation branches. Target: zero. |
@@ -243,8 +279,11 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Rework rate | V5 | Jobs proven and later reopened, divided by jobs proven. |
 | Code-decided share | V6 | Decisions in the section 10 table that are made by code as specified, divided by all decisions in the table. Target: 100%, except recorded exceptions. |
 | LLM calls per proven job | V6 | LLM calls in a run, divided by jobs newly proven in it. |
+| Evaluated-change share | V7 | New agent versions that passed their evaluation set before taking work, divided by all new versions. Target: 100%. |
+| Work by unevaluated versions | V7 | Claims made by an agent version with no passing evaluation. Target: zero. |
 | Injection canary pass rate | H1 | Planted instructions an agent acted on, divided by those planted. Target: zero. |
 | Unrecorded disabled controls | H2 | Safety controls off with no recorded decision. Target: zero. |
+| Unverified dependencies merged | H4 | Dependencies added or upgraded without a passing record in `dependency_changes`. Target: zero. |
 | Over-scoped access | H3 | Workers holding credentials or a read scope beyond their intent. Target: zero. |
 | Refused out-of-scope reads | H3 | Reads refused for being outside scope. Each is worth a look: it is either a misbehaving worker or a scope that is too narrow. |
 
@@ -265,14 +304,18 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E9 | A stuck job is retried the same way, by the same strategy, until the budget runs out. |
 | E10 | A fixed defect is not searched for elsewhere, or the same class of defect escapes again. |
 | E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or constraints are left for workers to find. |
+| E12 | A person cannot tell, or repeat, what an agent saw and did, or traces are reconstructed from the agent's own account. |
+| E13 | People review every diff, escalations arrive one at a time with no summary, or most escalations change nothing. |
 | V1 | A person's checkbox, or any agent's report or opinion, marks work done. |
 | V2 | Test changes appear in implementation branches without a separate, reviewed step. |
 | V3 | A canary stub passes the gate. |
 | V4 | No mutation gate is required, or a manual mutation survives. |
 | V5 | Review is optional, advisory only, or unrecorded, or a fixed failure counts as proven without being retested. |
 | V6 | An LLM makes a decision that section 10 assigns to code, with no recorded reason, or an LLM's approval alone lets work reach the main branch. |
+| V7 | A model, prompt, or tool change goes live without being tested, or model versions float with the provider. |
 | H1 | Untrusted input is mixed with instructions, or a planted instruction changes what an agent does. |
 | H2 | A safety control is off in the running configuration without a recorded decision, or tool calls run without being checked. |
+| H4 | Agents add or upgrade dependencies with no automated check, or a dependency's name was never confirmed to exist in its registry. |
 | H3 | The coordinator's interface is reachable from the public internet, or workers hold credentials or can read data beyond their task. |
 
 ## 13. Open questions
@@ -287,3 +330,22 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 - How strict the tool-call allowlist should be before it slows normal work.
 - How large a brief may grow before it should be cut, and which facts deserve must-know status.
 - How wide a retrieval scope should be: the intent's anchors only, or also the anchors of related jobs.
+- How large each agent role's evaluation set should be, and how often it is refreshed from new work.
+- Which escalation risk score best predicts that a person will change the outcome.
+- What a good target is for each workflow outcome, which depends on the team and the product.
+
+## 14. Workflow outcomes (WO1 to WO7)
+
+Expectations describe how a workflow works. Workflow outcomes describe what it delivers. Outcomes are lagging: they move only after the expectations that drive them improve. Take them at every assessment, and use the weakest one to choose which expectation gaps to close first.
+
+| ID | Outcome | Measure | Moved mostly by |
+|---|---|---|---|
+| WO1 | Fast delivery | Lead time: median time from a job's creation to its proof | E2, E3, E5, E6, E9, E11 |
+| WO2 | Sustained throughput | Jobs newly proven per week | E3, E6, E7, E9 |
+| WO3 | Changes that hold | Escaped defects per 100 proven jobs, and the rework rate | V1 to V5, E10 |
+| WO4 | Claims that can be trusted | Claim accuracy: worker reports of success that the proof query confirmed, divided by all reports of success | V1, V2, V3, V6, V7 |
+| WO5 | Affordable results | Cost per proven job | E7, E11, V6 |
+| WO6 | Human time well spent | Human minutes per proven job, from escalations and reviews | E13, V6 |
+| WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4 |
+
+`workflow_outcomes` in `schema.sql` computes WO1 to WO7 from the graphs for a given period. A job's proof time is taken as the time its latest passing evidence was recorded, which is when its current proof was completed.

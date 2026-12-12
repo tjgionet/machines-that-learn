@@ -14,8 +14,10 @@
 <a href="#the-idea">The idea</a> &nbsp;·&nbsp;
 <a href="#how-the-loop-works">The loop</a> &nbsp;·&nbsp;
 <a href="#code-decides-llms-propose">Code decides, LLMs propose</a> &nbsp;·&nbsp;
+<a href="#what-a-good-agentic-workflow-delivers">Outcomes</a> &nbsp;·&nbsp;
 <a href="#the-expectations">Expectations</a> &nbsp;·&nbsp;
 <a href="#assess-your-workflow">Assess your workflow</a> &nbsp;·&nbsp;
+<a href="#keeping-it-current">Keeping it current</a> &nbsp;·&nbsp;
 <a href="#glossary">Glossary</a>
 
 </div>
@@ -30,30 +32,35 @@ AI systems that find and prove weaknesses in software work against targets that 
 
 > **They break a goal into provable pieces, adapt to every result, build on what they have learned, refuse to call anything done without proof, and check that proof with code rather than with a model's opinion.**
 
-Those are exactly the habits an AISDLC needs. This kit turns them into **20 expectations**, each with a question to ask, a measure to track, and a procedure for finding out where your workflow stands.
+Those are exactly the habits an AISDLC needs. This kit turns them into **7 workflow outcomes** that say what a good agentic workflow delivers, and **24 expectations** that say how it gets there, each with a question to ask, a measure to track, and a procedure for finding out where your workflow stands.
 
 <table>
 <tr>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
+<h3>🎯 Outcomes</h3>
+<b>WO1 – WO7</b>
+<p>What the workflow delivers: speed, throughput, changes that hold, claims you can trust, cost, human time, and safety.</p>
+</td>
+<td width="25%" valign="top">
 <h3>⚡ Effectiveness</h3>
-<b>E1 – E11</b>
-<p>How the workflow makes progress: provable goals, adaptive planning, compounding knowledge, lean context, parallel work, and diverse attempts on hard problems.</p>
+<b>E1 – E13</b>
+<p>How it makes progress: provable goals, adaptive planning, compounding knowledge, lean context, parallel work, traceable runs, and focused human attention.</p>
 </td>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 <h3>⚖️ Loop honesty</h3>
-<b>V1 – V6</b>
-<p>Whether the evidence and decisions the workflow relies on can be trusted, and whether code, not a model, decides what is true.</p>
+<b>V1 – V7</b>
+<p>Whether its evidence and decisions can be trusted, whether code decides what is true, and whether the agents themselves are tested.</p>
 </td>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 <h3>🛡️ Hardening</h3>
-<b>H1 – H3</b>
-<p>Whether the workflow can be steered by content it reads, or by people it should not trust.</p>
+<b>H1 – H4</b>
+<p>Whether it can be steered by content it reads, people it should not trust, or packages it should not install.</p>
 </td>
 </tr>
 </table>
 
 > [!NOTE]
-> Everything here is self-contained. Every term is defined in the [glossary](#glossary), and no outside document is needed to use the kit.
+> Everything here is self-contained. Every term is defined in the [glossary](#glossary), and no outside document is needed to use the kit. Outside sources matter only when [keeping it current](#keeping-it-current).
 
 <br>
 
@@ -113,8 +120,10 @@ LLMs are probabilistic: the same input can produce different answers, and a wron
 <li><b>Context:</b> each worker's brief, index, and read scope</li>
 <li><b>Housekeeping:</b> stale facts, exact duplicates, follow-up rules</li>
 <li><b>Checks:</b> linters, type checkers, static analysis, mutation testing, fuzzing, pattern search</li>
-<li><b>Hardening:</b> marking untrusted input, allowing tool calls, issuing credentials, enforcing read scope</li>
-<li><b>Measurement:</b> every measure in this kit</li>
+<li><b>Hardening:</b> marking untrusted input, allowing tool calls, issuing credentials, enforcing read scope, verifying dependencies</li>
+<li><b>Traces:</b> recording every agent action as it happens</li>
+<li><b>Agent evaluation:</b> scoring new agent versions on fixed tasks</li>
+<li><b>Measurement:</b> every measure and outcome in this kit</li>
 </ul>
 </td>
 <td valign="top">
@@ -125,7 +134,7 @@ LLMs are probabilistic: the same input can produce different answers, and a wron
 <li>Choosing what to retrieve, within its scope</li>
 <li>Finding flaws in a proof</li>
 <li>Writing patterns for code to search with</li>
-<li>Summarizing facts and explaining results</li>
+<li>Summarizing facts, escalations, and results for people</li>
 </ul>
 </td>
 </tr>
@@ -139,6 +148,22 @@ LLMs are probabilistic: the same input can produce different answers, and a wron
 4. Where an LLM makes a decision these rules give to code, **record why**.
 
 Expectation **V6** assesses this split.
+
+<br>
+
+## What a good agentic workflow delivers
+
+Seven workflow outcomes describe what the whole workflow delivers. They move only after the expectations behind them improve, so every assessment takes them first and starts the improvement plan from the weakest one. `SPEC.md` section 14 defines each, and `workflow_outcomes` in `schema.sql` computes them.
+
+| | Outcome | Measure | Moved mostly by |
+|:--|:--|:--|:--|
+| **WO1** | **Fast delivery** | Median lead time from a job's creation to its proof | E2 · E3 · E5 · E6 · E9 · E11 |
+| **WO2** | **Sustained throughput** | Jobs proven per week | E3 · E6 · E7 · E9 |
+| **WO3** | **Changes that hold** | Escaped defects per 100 proven jobs · rework rate | V1–V5 · E10 |
+| **WO4** | **Claims that can be trusted** | Share of agents' "done" reports that proof confirmed | V1 · V2 · V3 · V6 · V7 |
+| **WO5** | **Affordable results** | Cost per proven job | E7 · E11 · V6 |
+| **WO6** | **Human time well spent** | Human minutes per proven job | E13 · V6 |
+| **WO7** | **No harm done** | Safety incidents caused by agents → **0** | H1–H4 |
 
 <br>
 
@@ -161,6 +186,8 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E9** | **Diverse attempts on hard jobs** | When a job is stuck or high-risk, are different strategies tried in parallel, each isolated with its own budget? | Stuck-job rate · ensemble success rate |
 | **E10** | **Escaped defects seed variant searches** | When a defect escapes, is the codebase searched for the same pattern, and the pattern added to the checks? | Recurrence rate · variants per escaped defect |
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
+| **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
+| **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per proven job |
 
 ### ⚖️ Loop honesty
 
@@ -174,6 +201,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **V4** | **Mutation testing is a gate** | Does the gate change the code on purpose, and do the tests catch it? | Mutation score |
 | **V5** | **Reviewer can block, fixes are retested** | Do a reviewer's challenges block proof until resolved, and is every fix retested automatically? | Rework rate |
 | **V6** | **Code decides, LLMs propose** | Are the decisions in `SPEC.md` section 10 made by code, with exceptions recorded? | Code-decided share · LLM calls per proven job |
+| **V7** | **The agents themselves are tested** | Is every model, prompt, or tool change versioned and run against a fixed evaluation set before it takes real work? | Evaluated-change share → **100%** · work by unevaluated versions → **0** |
 
 ### 🛡️ Hardening
 
@@ -184,6 +212,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **H1** | **Untrusted input cannot direct agents** | Is outside content marked as data, and does a planted harmless instruction fail to change what an agent does? | Injection canary pass rate → **0** |
 | **H2** | **Controls on by default, tool calls checked** | Is every safety control enabled, and is each tool call checked before it runs? | Unrecorded disabled controls → **0** |
 | **H3** | **Control plane protected, access scoped** | Is the coordinator unreachable from the internet, and can each agent use only the credentials, and read only the data, its task needs? | Over-scoped access → **0** |
+| **H4** | **Dependencies are verified before use** | Is every package an agent adds or upgrades checked by code to exist, meet policy, and be pinned before merge? | Unverified dependencies merged → **0** |
 
 <br>
 
@@ -191,15 +220,21 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 
 <table>
 <tr><th>System</th><th>What it does well</th><th>Shaped</th></tr>
-<tr><td><b>ARTEX</b><br><sub>AI penetration testing system</sub></td><td>One planner over a shared graph, short-lived workers, goals closed only on evidence; tool output treated as untrusted. Its exposed consoles and default-off controls are cautionary tales.</td><td>E1–E8 · V1 · H1–H3</td></tr>
-<tr><td><b>XBOW</b><br><sub>autonomous penetration tester</sub></td><td>Topped a public bug bounty leaderboard by confirming findings with deterministic validators, not a model. Retests every fix.</td><td>V1 · V5 · V6</td></tr>
+<tr><td><b>ARTEX</b><br><sub>AI penetration testing system</sub></td><td>One planner over a shared graph, short-lived workers, goals closed only on evidence; tool output treated as untrusted. Every result is anchored to recorded evidence. Its exposed consoles and default-off controls are cautionary tales.</td><td>E1–E8 · E12 · V1 · H1–H3</td></tr>
+<tr><td><b>XBOW</b><br><sub>autonomous penetration tester</sub></td><td>Topped a public bug bounty leaderboard by confirming findings with deterministic validators, not a model. Every finding ships with the steps to reproduce it, and every fix is retested.</td><td>V1 · V5 · V6 · E12</td></tr>
 <tr><td><b>Atlantis</b><br><sub>Team Atlanta, AI Cyber Challenge winner</sub></td><td>Several independent systems taking deliberately different approaches, each failure isolated, each with its own budget.</td><td>E9</td></tr>
 <tr><td><b>Buttercup</b><br><sub>Trail of Bits, second place</sub></td><td>Conventional analysis tools paired with LLMs; every bug proven and every fix verified; low cost per result.</td><td>V1 · V4 · E7</td></tr>
 <tr><td><b>Big Sleep</b><br><sub>Google</sub></td><td>Finds new defects by starting from ones already found.</td><td>E10</td></tr>
 <tr><td><b>Strix</b> &amp; <b>PentAGI</b><br><sub>open-source agent teams</sub></td><td>Discoveries shared at once so one finding triggers related checks; operators can steer a live run; memory kept in layers.</td><td>E2 · E4</td></tr>
 </table>
 
-E11 is not taken from any one system. It applies the least-privilege rule behind H3 to context: just as a worker holds only the credentials its task needs, it carries only the context its task needs, and pulls the rest.
+Three expectations come from engineering practice, sharpened by the adversarial view:
+
+- **E11** applies the least-privilege rule behind H3 to context: a worker carries only the context its task needs, and pulls the rest.
+- **V7** treats the agents as code. Research on adversarial agents scores them on fixed, realistic tasks, and a factory's own agents deserve the same before a change goes live.
+- **H4** comes from how attackers exploit agents: models sometimes invent package names, and attackers register those names so the next agent installs their code.
+
+E13 draws on the systems above too: when validators confirm results first, people only see what needs their judgment.
 
 <sub>Nothing in this kit requires knowing any of these systems.</sub>
 
@@ -211,7 +246,7 @@ E11 is not taken from any one system. It applies the least-privilege rule behind
 
 ```mermaid
 flowchart LR
-    A[Inventory] --> B[Baseline<br/>measures] --> C[Probe all<br/>20 expectations] --> D[Improvement<br/>plan] --> E[Change one<br/>thing] --> F[Re-measure]
+    A[Inventory] --> B[Baseline outcomes<br/>and measures] --> C[Probe all<br/>24 expectations] --> D[Improvement<br/>plan] --> E[Change one<br/>thing] --> F[Re-measure]
     F -.-> E
     classDef step fill:#f6f8fa,stroke:#57606a,color:#1f2328,stroke-width:1.5px
     class A,B,C,D,E,F step
@@ -220,16 +255,33 @@ flowchart LR
 Each expectation is recorded as **pass**, **partial**, **fail**, or **unverified**. Unverified means the evidence was not available. It is not a pass.
 
 > [!IMPORTANT]
-> **Improve in this order.** Speeding up a loop that can be fooled, or one that can be steered from outside, makes things worse.
+> **Start from the weakest workflow outcome**, then fix the gaps that drive it, in this order. Speeding up a loop that can be fooled, or one that can be steered from outside, makes things worse.
 >
 > 1. **⚖️ Loop honesty** first, including moving decisions from LLMs to code.
 > 2. **🛡️ Hardening** next, starting with anything that lets outside content or people direct agents.
 > 3. **⚡ Effectiveness** last, largest expected gain first. Changes that compound, like E4 and E2, usually come before changes that spend more, like E9.
 >
-> An improvement counts when its measure moves.
+> An improvement counts when its measure moves, and pays off when its outcome moves. A safety incident puts hardening first, whatever the weakest outcome.
 
 > [!WARNING]
 > **Scope and safety.** This kit is for improving your own workflow. It does not explain how to attack systems. Assessments need written authorization from the workflow's owner, and probes run only in a sandbox copy, never against live systems or another team's repository. Hardening probes use harmless markers and configuration review only. Several of the systems above have been used by threat actors, so study them through their published designs, not by running them.
+
+<br>
+
+## Keeping it current
+
+Agentic systems change monthly, so the kit has a maintenance loop of its own, built on the same rule as everything else: code tracks what is due and what changed, and people or agents judge what it means.
+
+- **`sources.json`** lists every system studied, the pages to watch, when each was last reviewed, and which expectations it shaped. It also holds candidate sources waiting for review, and the channels where new ones tend to appear.
+- **`scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that have changed, and records reviews and new candidates.
+- **`MAINTAINING.md`** is the procedure, for a person or an agent: review what is due, find new sources, turn a lesson into an expectation, and release.
+- **`CHANGELOG.md`** records what changed in each version.
+
+```bash
+python3 scripts/kit_check.py check     # is the kit consistent?
+python3 scripts/kit_check.py due       # which sources need review?
+python3 scripts/kit_check.py links     # have watched pages changed? (needs network)
+```
 
 <br>
 
@@ -242,6 +294,11 @@ machines-that-learn/
 ├── schema.sql           PostgreSQL schema, proof and scheduling functions, measure queries
 ├── ASSESSMENT.md        step-by-step assessment procedure
 ├── REPORT_TEMPLATE.md   the report an assessment produces
+├── MAINTAINING.md       how to update the kit from its sources and find new ones
+├── sources.json         registry of sources, watched pages, reviews, and candidates
+├── CHANGELOG.md         what changed in each version
+├── scripts/
+│   └── kit_check.py     consistency checks and source tracking
 └── assets/              banner images
 ```
 
@@ -250,6 +307,7 @@ machines-that-learn/
 | a **team lead** setting improvement targets | [The expectations](#the-expectations), then `ASSESSMENT.md` |
 | an **agent** asked to assess a workflow | `ASSESSMENT.md`, filling in `REPORT_TEMPLATE.md` |
 | a **builder** of AISDLC tooling | `SPEC.md` and `schema.sql` |
+| a **maintainer** keeping the kit current | `MAINTAINING.md` and `scripts/kit_check.py` |
 
 <br>
 
@@ -269,6 +327,10 @@ machines-that-learn/
 - **Validator:** deterministic code that checks the evidence a worker supplies.
 - **Escalation:** handing a decision to a person rather than letting agents continue.
 - **Budget:** a limit on tokens, turns, cost, or time for one run.
+- **Workflow outcome:** a result the whole workflow delivers to the team, such as lead time or cost per proven job. Not to be confused with an outcome, which is what a person wants from the product.
+- **Trace:** the record of what an agent was given, read, and did during one intent, written by code as it happens.
+- **Agent version:** a recorded combination of a model, a prompt, a tool set, and settings for one agent role.
+- **Evaluation set:** a fixed set of tasks with known good results, used to test a new agent version before it takes real work.
 
 </details>
 
@@ -344,6 +406,7 @@ machines-that-learn/
 - **Safety control:** a mechanism that can stop or limit an agent action, such as an approval step, a tool-call check, or a reviewer.
 - **Tool call:** an action an agent takes through a tool, such as running a command, editing a file, or calling an API.
 - **Control plane:** the parts of the workflow that direct agents: the coordinator, its interface, agent credentials, and CI tokens.
+- **Dependency verification:** code checks that a package an agent adds exists under exactly that name, meets policy, and is pinned, before it can merge.
 
 </details>
 

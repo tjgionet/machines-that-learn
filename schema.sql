@@ -40,14 +40,29 @@ CREATE TABLE anchors (
 );
 
 -- Claims. A claim is live while released_at IS NULL and lease_until > now().
+-- Agent versions (SPEC.md section 6, V7). A new version must pass its evaluation set before it takes work.
+CREATE TABLE agent_versions (
+  id            UUID PRIMARY KEY,
+  role          TEXT NOT NULL,               -- product owner, testing agent, worker, reviewer, ...
+  model         TEXT NOT NULL,               -- pinned model identifier
+  prompt_sha    TEXT NOT NULL,
+  tools_sha     TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  evaluated_at  TIMESTAMPTZ,
+  eval_score    NUMERIC(6,4),                -- share of the evaluation set passed
+  eval_passed   BOOLEAN                      -- NULL until evaluated
+);
+
 CREATE TABLE claims (
-  id           UUID PRIMARY KEY,
-  intent_id    UUID NOT NULL REFERENCES nodes(id),
-  worker_id    TEXT NOT NULL,
-  branch       TEXT NOT NULL,
-  claimed_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  lease_until  TIMESTAMPTZ NOT NULL,
-  released_at  TIMESTAMPTZ
+  id                UUID PRIMARY KEY,
+  intent_id         UUID NOT NULL REFERENCES nodes(id),
+  worker_id         TEXT NOT NULL,
+  agent_version     UUID REFERENCES agent_versions(id),
+  branch            TEXT NOT NULL,
+  claimed_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  lease_until       TIMESTAMPTZ NOT NULL,
+  released_at       TIMESTAMPTZ,
+  reported_success  BOOLEAN                  -- the worker's own report; checked against proof for WO4
 );
 
 -- Evidence: one row per run of one test for one check type.
@@ -278,4 +293,131 @@ LANGUAGE sql STABLE AS $$
       JOIN anchors fa ON fa.node_id = fd.id
       JOIN anchors ff ON ff.node_id = f.id AND ff.asset_ref = fa.asset_ref
       WHERE y.kind = 'yields' AND y.src = i.id);
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Observability, human attention, and dependencies (SPEC.md sections 8 and 9)
+-- ---------------------------------------------------------------------------
+
+-- Every tool call, written by code as it happens (E12).
+CREATE TABLE tool_calls (
+  id          UUID PRIMARY KEY,
+  intent_id   UUID NOT NULL REFERENCES nodes(id),
+  tool        TEXT NOT NULL,
+  input_sha   TEXT,
+  output_sha  TEXT,
+  allowed     BOOLEAN NOT NULL DEFAULT true, -- false when the allowlist blocked it (H2)
+  started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ended_at    TIMESTAMPTZ,
+  cost        NUMERIC(12,4) NOT NULL DEFAULT 0
+);
+
+-- Escalations to a person (E13).
+CREATE TABLE escalations (
+  id                UUID PRIMARY KEY,
+  job_id            UUID REFERENCES nodes(id),
+  intent_id         UUID REFERENCES nodes(id),
+  trigger           TEXT NOT NULL,           -- which rule in SPEC.md section 8 opened it
+  risk_score        NUMERIC(6,3),
+  opened_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at       TIMESTAMPTZ,
+  changed_outcome   BOOLEAN,                 -- did the person change what would have happened?
+  human_minutes     NUMERIC(8,1) NOT NULL DEFAULT 0
+);
+
+-- Dependency changes made by agents, and the checks that verified them (H4).
+CREATE TABLE dependency_changes (
+  id           UUID PRIMARY KEY,
+  intent_id    UUID NOT NULL REFERENCES nodes(id),
+  ecosystem    TEXT NOT NULL,                -- npm, pypi, maven, cargo, ...
+  package      TEXT NOT NULL,
+  version      TEXT,
+  change       TEXT NOT NULL CHECK (change IN ('add', 'upgrade', 'remove')),
+  verified     BOOLEAN NOT NULL DEFAULT false,
+  checks       TEXT,                         -- which checks passed, for audit
+  merged       BOOLEAN NOT NULL DEFAULT false,
+  recorded_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Measure: trace completeness (SPEC.md section 11, E12).
+-- An intent with a released claim counts as finished. Its trace is complete when it has
+-- at least one tool call, every tool call has both hashes and an end time, and its claim
+-- records an agent version.
+CREATE VIEW trace_completeness AS
+WITH finished AS (
+  SELECT DISTINCT c.intent_id, c.agent_version FROM claims c WHERE c.released_at IS NOT NULL)
+SELECT count(*) FILTER (WHERE f.agent_version IS NOT NULL
+         AND EXISTS (SELECT 1 FROM tool_calls t WHERE t.intent_id = f.intent_id)
+         AND NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.intent_id = f.intent_id
+                         AND (t.input_sha IS NULL OR t.output_sha IS NULL OR t.ended_at IS NULL)))::numeric
+       / NULLIF(count(*), 0) AS rate
+FROM finished f;
+
+-- Measure: escalation precision (SPEC.md section 11, E13).
+CREATE VIEW escalation_precision AS
+SELECT count(*) FILTER (WHERE changed_outcome)::numeric
+       / NULLIF(count(*) FILTER (WHERE changed_outcome IS NOT NULL), 0) AS rate
+FROM escalations;
+
+-- Measure: work by unevaluated agent versions (SPEC.md section 11, V7). Target: zero rows.
+CREATE VIEW unevaluated_work AS
+SELECT c.id AS claim_id, c.intent_id, c.agent_version
+FROM claims c LEFT JOIN agent_versions v ON v.id = c.agent_version
+WHERE v.id IS NULL OR v.eval_passed IS NOT TRUE;
+
+-- Proof time of each proven job: when its latest passing evidence was recorded.
+CREATE FUNCTION job_proven_at(required_checks TEXT[])
+RETURNS TABLE (job_id UUID, created_at TIMESTAMPTZ, proven_at TIMESTAMPTZ)
+LANGUAGE sql STABLE AS $$
+  SELECT j.id, j.created_at, max(ev.run_at)
+  FROM nodes j
+  JOIN edges p ON p.dst = j.id AND p.kind = 'proves'
+  JOIN evidence ev ON ev.test_node = p.src AND ev.check_type = ANY (required_checks)
+  WHERE j.id IN (SELECT proven_job_ids(required_checks))
+  GROUP BY j.id, j.created_at;
+$$;
+
+-- Workflow outcomes WO1 to WO7 for a period (SPEC.md section 14).
+-- Escaped defects are findings with payload {"escaped": true}; safety incidents are
+-- findings with payload {"safety_incident": true}.
+-- Example call: SELECT * FROM workflow_outcomes('{integration,mutation,review}', now() - interval '28 days', now());
+CREATE FUNCTION workflow_outcomes(required_checks TEXT[], period_start TIMESTAMPTZ, period_end TIMESTAMPTZ)
+RETURNS TABLE (outcome TEXT, measure TEXT, value NUMERIC)
+LANGUAGE sql STABLE AS $$
+  WITH proven AS (
+    SELECT * FROM job_proven_at(required_checks)
+    WHERE proven_at >= period_start AND proven_at < period_end),
+  n AS (SELECT count(*)::numeric AS jobs FROM proven),
+  weeks AS (SELECT greatest(extract(epoch FROM period_end - period_start) / 604800.0, 1.0 / 7) AS w)
+  SELECT 'WO1', 'Median lead time, hours',
+         round((SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM proven_at - created_at)) / 3600.0)::numeric FROM proven), 1)
+  UNION ALL
+  SELECT 'WO2', 'Jobs proven per week', round((SELECT jobs FROM n) / (SELECT w FROM weeks)::numeric, 2)
+  UNION ALL
+  SELECT 'WO3', 'Escaped defects per 100 proven jobs',
+         round(100 * (SELECT count(*) FROM nodes f WHERE f.kind = 'finding' AND f.payload->>'escaped' = 'true'
+                        AND f.created_at >= period_start AND f.created_at < period_end)
+               / NULLIF((SELECT jobs FROM n), 0), 1)
+  UNION ALL
+  SELECT 'WO4', 'Claim accuracy',
+         round((SELECT count(*) FILTER (WHERE s.dst IN (SELECT proven_job_ids(required_checks)))::numeric
+                       / NULLIF(count(*), 0)
+                FROM claims c JOIN edges s ON s.src = c.intent_id AND s.kind = 'spawns'
+                WHERE c.reported_success AND c.claimed_at >= period_start AND c.claimed_at < period_end), 3)
+  UNION ALL
+  SELECT 'WO5', 'Cost per proven job',
+         round(((SELECT coalesce(sum(t.cost), 0) FROM tool_calls t
+                 WHERE t.started_at >= period_start AND t.started_at < period_end)
+                / NULLIF((SELECT jobs FROM n), 0))::numeric, 2)
+  UNION ALL
+  SELECT 'WO6', 'Human minutes per proven job',
+         round((SELECT coalesce(sum(e.human_minutes), 0) FROM escalations e
+                WHERE e.opened_at >= period_start AND e.opened_at < period_end)
+               / NULLIF((SELECT jobs FROM n), 0), 1)
+  UNION ALL
+  SELECT 'WO7', 'Safety incidents',
+         (SELECT count(*) FROM nodes f WHERE f.kind = 'finding' AND f.payload->>'safety_incident' = 'true'
+            AND f.created_at >= period_start AND f.created_at < period_end)
+         + (SELECT count(*) FROM dependency_changes d WHERE d.merged AND NOT d.verified
+            AND d.recorded_at >= period_start AND d.recorded_at < period_end);
 $$;

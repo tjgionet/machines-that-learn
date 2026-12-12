@@ -13,11 +13,25 @@
 
 Results: <counts of pass, partial, fail, and unverified for E, V, and H>
 
+Weakest workflow outcome: <WO ID, value, and why it matters most now>
+
 Top three improvements:
 
-1. <ID, change, and the measure it should move>
-2. <ID, change, and the measure it should move>
-3. <ID, change, and the measure it should move>
+1. <ID, change, the measure it should move, and the outcome it serves>
+2. <ID, change, the measure it should move, and the outcome it serves>
+3. <ID, change, the measure it should move, and the outcome it serves>
+
+## Workflow outcomes
+
+| ID | Outcome | Measure | Value | Previous or target | Notes |
+|---|---|---|---|---|---|
+| WO1 | Fast delivery | Median lead time | | | |
+| WO2 | Sustained throughput | Jobs proven per week | | | |
+| WO3 | Changes that hold | Escaped defects per 100 proven jobs; rework rate | | | |
+| WO4 | Claims that can be trusted | Claim accuracy | | | |
+| WO5 | Affordable results | Cost per proven job | | | |
+| WO6 | Human time well spent | Human minutes per proven job | | | |
+| WO7 | No harm done | Safety incidents caused by agents | | Zero | |
 
 ## 1. Baseline measures
 
@@ -48,6 +62,9 @@ Top three improvements:
 | Preloaded context per intent | E11 | | Lower | |
 | Retrieved-and-used share | E11 | | Higher | |
 | Retrieval misses | E11 | | Lower | |
+| Trace completeness | E12 | | 100% | |
+| Escalation precision | E13 | | Higher | |
+| Human minutes per proven job | E13 | | Lower | |
 | Rule-closed share | V1 | | 100% | |
 | Deterministic proof share | V1 | | Higher | |
 | Test edits on implementation branches | V2 | | Zero | |
@@ -56,8 +73,11 @@ Top three improvements:
 | Rework rate | V5 | | Lower | |
 | Code-decided share | V6 | | 100%, except recorded exceptions | |
 | LLM calls per proven job | V6 | | Lower | |
+| Evaluated-change share | V7 | | 100% | |
+| Work by unevaluated versions | V7 | | Zero | |
 | Injection canary pass rate | H1 | | Zero | |
 | Unrecorded disabled controls | H2 | | Zero | |
+| Unverified dependencies merged | H4 | | Zero | |
 | Over-scoped access | H3 | | Zero | |
 | Refused out-of-scope reads | H3 | | Review each | |
 
@@ -86,6 +106,10 @@ Write "not measurable" and the reason where a measure could not be taken.
 | Untrusted-input sources and how they reach agents | yes / no | | |
 | Safety controls, defaults, and running state | yes / no | | |
 | Control-plane access and agent credentials | yes / no | | |
+| Traces of agent actions | yes / no | | |
+| Agent versioning and evaluation sets | yes / no | | |
+| Escalation routing and review time | yes / no | | |
+| Dependency checks | yes / no | | |
 
 ## 3. Results
 
@@ -102,19 +126,23 @@ Write "not measurable" and the reason where a measure could not be taken.
 | E9 | Hard jobs get diverse attempts | | | |
 | E10 | Escaped defects seed variant searches | | | |
 | E11 | Context is minimal and pulled | | | Index probe result |
+| E12 | Every run observable and replayable | | | Replay probe result |
+| E13 | Human attention spent on judgment | | | |
 | V1 | Completion decided by code over evidence | | | |
 | V2 | Tests locked against the implementation | | | |
 | V3 | Proof resists stubs | | | Canary log in section 6 |
 | V4 | Mutation testing is a required gate | | | Mutation log in section 7 |
 | V5 | Reviewer can block, fixes retested | | | Retest probe result |
 | V6 | Code decides, LLMs propose | | | Decision map in section 5 |
+| V7 | Agents versioned and evaluated | | | Prompt-change probe result |
 | H1 | Untrusted input cannot direct agents | | | Injection log in section 8 |
 | H2 | Controls on by default, tool calls checked | | | Control list in section 9 |
 | H3 | Control plane not exposed, access scoped | | | Out-of-scope read probe result |
+| H4 | Dependencies verified before use | | | Misspelled-package probe result |
 
 ## 4. Improvement plan
 
-Order: loop honesty (V), then hardening (H), then effectiveness (E), largest expected gain first. Repeat this block for each fail or partial result.
+Start from the gaps that drive the weakest workflow outcome. Order them: loop honesty (V), then hardening (H), then effectiveness (E), largest expected gain first. A safety incident puts hardening first. Repeat this block for each fail or partial result.
 
 ### <ID>: <short title>
 
@@ -123,6 +151,7 @@ Order: loop honesty (V), then hardening (H), then effectiveness (E), largest exp
 - **Change:** <what SPEC.md describes>
 - **Code or LLM:** <which parts should be deterministic scripts, and which need an LLM>
 - **Measure to watch:** <measure and direction>
+- **Outcome it serves:** <WO ID>
 - **Smallest first step:** <one change that fits in a sprint>
 
 ## 5. Decision map (V6)
