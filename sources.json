@@ -144,7 +144,7 @@
         {
           "url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html",
           "what": "From Naptime to Big Sleep",
-          "sha256": "437b7c3a2f016c095b43593a26f2adc44fe8113c43af2ff1cab124a031276288",
+          "sha256": "32a8cbc95bf7e10cc4f176ddacdc3416ac6140331d45f9061ca28262bdb89847",
           "checked": "2026-12-12"
         }
       ],
@@ -167,7 +167,7 @@
         {
           "url": "https://github.com/usestrix/strix",
           "what": "Repository README and docs",
-          "sha256": "496e1df342d3d5713d8530fe3f4175a9aabd1232af72a3ef4b8a583a328e6e83",
+          "sha256": "876d8eb83d8d692a519926a44625a800798b89f615c93e277ae51ad8b4cac1e1",
           "checked": "2026-12-12"
         }
       ],
@@ -189,7 +189,7 @@
         {
           "url": "https://github.com/vxcontrol/pentagi",
           "what": "Repository README and docs",
-          "sha256": "d6b8638ef40dd04cc6f57c74d3ac245008c78bba10f17e5423d443a7de400b1f",
+          "sha256": "b56c535348c91caffdcd62cbb94e0e3b32f49d817eae2f6ff298ac82928f2535",
           "checked": "2026-12-12"
         }
       ],
