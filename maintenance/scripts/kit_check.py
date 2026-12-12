@@ -23,6 +23,9 @@ Usage:
   python3 maintenance/scripts/kit_check.py agent-health [--days 56]
                                                   How the review agent has been doing: runs, evaluation, edits
                                                   applied and held, gate blocks, cost, and reverted changes.
+  python3 maintenance/scripts/kit_check.py patch-check changes.patch
+                                                  Refuse a patch from the weekly review job that touches
+                                                  anything but the files it may change. Exit code 1 if refused.
   python3 maintenance/scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
                                                   Write a Markdown maintenance report from the JSON outputs
                                                   of check, links, and due. Used by the scheduled workflow.
@@ -222,7 +225,144 @@ def check():
                 if ident not in known:
                     problem("sources.json", f"{sid} shaped {ident}, which is not defined in README.md")
 
+    # 10. The maintenance workflows follow the kit's own hardening (H3, H4).
+    for where, what in workflow_problems():
+        problem(where, what)
+
     return problems
+
+
+# ---------------------------------------------------------------------------
+# workflow hardening (H3, H4), applied to this repository's own workflows
+# ---------------------------------------------------------------------------
+
+WORKFLOWS = ROOT / ".github" / "workflows"
+PINNED_ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+INSTALL = re.compile(r"\b(npm (?:install|i|add)|pip3? install|npx)\b(.*)")
+
+
+def _jobs(text):
+    """Split a workflow into its top-level block and its jobs, by indentation. Returns (top, {job: text})."""
+    top, jobs, current = [], {}, None
+    in_jobs = False
+    for line in text.splitlines():
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            continue
+        if in_jobs and re.match(r"^\S", line):
+            in_jobs, current = False, None
+        if in_jobs:
+            m = re.match(r"^  ([\w-]+):\s*$", line)
+            if m:
+                current = m.group(1)
+                jobs[current] = []
+                continue
+            if current:
+                jobs[current].append(line)
+        else:
+            top.append(line)
+    return "\n".join(top), {k: "\n".join(v) for k, v in jobs.items()}
+
+
+# Events anyone can cause on a public repository: issues, comments, discussions, forks, stars, and
+# pull_request_target, which runs with this repository's secrets on a pull request from any fork.
+PUBLIC_TRIGGERS = {"pull_request_target", "issues", "issue_comment", "discussion", "discussion_comment",
+                   "fork", "watch", "pull_request_review", "pull_request_review_comment", "workflow_run",
+                   "repository_dispatch", "check_run", "check_suite", "status", "label", "milestone", "project"}
+# Events only the owner, or something the owner committed, can cause. A workflow with secrets or write access
+# may run only on these, and each of its jobs also checks the repository and the actor.
+OWNER_TRIGGERS = {"schedule", "workflow_dispatch", "push"}
+
+
+def _triggers(top):
+    """The events that start a workflow, from its top-level `on:`."""
+    lines = top.splitlines()
+    for n, line in enumerate(lines):
+        m = re.match(r"^(?:on|\"on\"|'on'):\s*(.*)$", line)
+        if not m:
+            continue
+        inline = m.group(1).split("#")[0].strip()
+        if inline:
+            return {t.strip() for t in inline.strip("[]").split(",") if t.strip()}
+        found = set()
+        for sub in lines[n + 1:]:
+            if sub and not sub.startswith(" "):
+                break
+            mm = re.match(r"^  ([\w-]+):", sub)
+            if mm:
+                found.add(mm.group(1))
+        return found
+    return set()
+
+
+def _permissions(block, indent):
+    """The permissions a block grants, as {scope: level}, or None if it sets none."""
+    lines = block.splitlines()
+    for n, line in enumerate(lines):
+        m = re.match(rf"^{' ' * indent}permissions:\s*(\S*)", line)
+        if not m:
+            continue
+        if m.group(1) and not m.group(1).startswith("#"):
+            return {"*": m.group(1)}
+        perms = {}
+        for sub in lines[n + 1:]:
+            mm = re.match(rf"^{' ' * (indent + 2)}([\w-]+):\s*([\w-]+)", sub)
+            if not mm:
+                break
+            perms[mm.group(1)] = mm.group(2)
+        return perms
+    return None
+
+
+def workflow_problems(folder=None):
+    """Every action pinned to a commit and every package install pinned to a version (H4).
+    A job that can read a model credential can write nothing, and the workflow's default is read-only (H3)."""
+    folder = Path(folder) if folder else WORKFLOWS
+    out = []
+    for path in sorted(folder.glob("*.y*ml")) if folder.exists() else []:
+        where = f".github/workflows/{path.name}"
+        # Comments are dropped, so wording in a comment never counts as a secret, a trigger, or a permission.
+        text = "\n".join(re.sub(r"(^|\s)#.*$", "", l) for l in path.read_text(encoding="utf-8").splitlines())
+        for line in text.splitlines():
+            code = line.split(" #")[0].strip()
+            m = re.match(r"^-?\s*uses:\s*(\S+)", code)
+            if m and not m.group(1).startswith(("./", "docker://")) and not PINNED_ACTION.match(m.group(1)):
+                out.append((where, f"action {m.group(1)} is not pinned to a full commit SHA"))
+            m = INSTALL.search(code)
+            if m and not code.startswith("#"):
+                pkgs = [a for a in m.group(2).split() if not a.startswith("-") and a not in ("install",)]
+                for pkg in pkgs:
+                    pinned = re.search(r"(?<=.)@\d+\.\d+\.\d+", pkg) or re.search(r"==\d", pkg) or pkg.startswith("$")
+                    if not pinned:
+                        out.append((where, f"installs {pkg} without an exact version"))
+        top, jobs = _jobs(text)
+        triggers = _triggers(top)
+        for t in sorted(triggers & PUBLIC_TRIGGERS):
+            out.append((where, f"is started by {t}, which anyone can cause on a public repository"))
+        privileged = "secrets." in text or any(
+            v in ("write", "write-all") for block, ind in [(top, 0)] + [(b, 4) for b in jobs.values()]
+            for v in (_permissions(block, ind) or {}).values())
+        if privileged:
+            for t in sorted(triggers - OWNER_TRIGGERS):
+                out.append((where, f"can use secrets or write, so it may not run on {t}; only on {', '.join(sorted(OWNER_TRIGGERS))}"))
+            for job, body in jobs.items():
+                if not re.search(r"^    if:.*github\.actor == github\.repository_owner", body, re.M) \
+                        or not re.search(r"^    if:.*github\.repository == '[\w.-]+/[\w.-]+'", body, re.M):
+                    out.append((where, f"job {job} must run only in this repository and only for its owner "
+                                       "(if: github.repository == 'OWNER/REPO' && github.actor == github.repository_owner)"))
+        if "secrets." not in text:
+            continue
+        default = _permissions(top, 0)
+        if default is None or any(v == "write" or v == "write-all" for v in default.values()):
+            out.append((where, "uses secrets, so its default permissions must be read-only; grant write per job"))
+        for job, body in jobs.items():
+            if "secrets." not in body:
+                continue
+            perms = _permissions(body, 4)
+            effective = perms if perms is not None else (default or {})
+            if any(v in ("write", "write-all") for v in effective.values()):
+                out.append((where, f"job {job} can read a secret and also has write permission; split it"))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -562,7 +702,8 @@ def dismiss(item_id, reason):
                 data[group].remove(e)
                 url = e.get("url") or (e.get("watch") or [{}])[0].get("url", "")
                 data.setdefault("dismissed", []).append(
-                    {"id": item_id, "url": url, "date": today().isoformat(), "reason": reason})
+                    {"id": item_id, "name": e.get("name", ""), "url": url, "via": e.get("via", ""),
+                     "date": today().isoformat(), "reason": reason})
                 save_sources(data)
                 return f"Dismissed {item_id}"
     raise SystemExit(f"No inbox item or candidate with id {item_id}")
@@ -574,7 +715,7 @@ def accept(item_id, new_id, why):
         if e["id"] == item_id:
             data["inbox"].remove(e)
             save_sources(data)
-            return add_candidate(new_id, e["name"], e["url"], why)
+            return add_candidate(new_id, e["name"], e["url"], why, via=e.get("via", ""))
     raise SystemExit(f"No inbox item with id {item_id}")
 
 
@@ -594,7 +735,7 @@ def reviewed(sid, note, date):
     raise SystemExit(f"No source with id {sid}")
 
 
-def add_candidate(sid, name, url, why):
+def add_candidate(sid, name, url, why, via=""):
     data = load_sources()
     ids = {e["id"] for g in ("sources", "candidates") for e in data.get(g, [])}
     if sid in ids:
@@ -603,6 +744,7 @@ def add_candidate(sid, name, url, why):
         raise SystemExit("url must start with http:// or https://")
     data.setdefault("candidates", []).append({
         "id": sid, "name": name, "why": why, "added": today().isoformat(), "status": "candidate",
+        **({"via": via} if via else {}),
         "watch": [{"url": url, "what": "Primary source", "sha256": None, "checked": None}]})
     save_sources(data)
     return f"Added candidate {sid}"
@@ -622,6 +764,7 @@ def promote(sid, shaped):
                 "last_reviewed": today().isoformat(),
                 "review_every_days": data.get("default_review_every_days", 90),
                 "shaped": shaped, "lessons": c.get("why", ""), "notes": "",
+                **({"via": c["via"]} if c.get("via") else {}),
                 "watch": c.get("watch", []), "reviews": []})
             save_sources(data)
             return f"Promoted {sid}; it shaped {', '.join(shaped)}"
@@ -641,7 +784,7 @@ REVERT_MIN_COMMITS = 3      # ... once it has at least this many automated commi
 def _automated_commits_and_reverts(since):
     """Automated commits since a date, and which of them were later reverted, from git history."""
     try:
-        out = subprocess.run(["git", "-C", str(ROOT), "log", f"--since={since}", "--format=%H%x1f%s%x1f%b%x1e"],
+        out = subprocess.run(["git", "-C", str(ROOT), "log", *([f"--since={since}"] if since else []), "--format=%H%x1f%s%x1f%b%x1e"],
                              capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return None, None
@@ -658,6 +801,73 @@ def _automated_commits_and_reverts(since):
         reverted_ids.update(re.findall(r"This reverts commit ([0-9a-f]{7,40})", body))
     reverted = {a for a in automated if any(a.startswith(r) or r.startswith(a) for r in reverted_ids)}
     return automated, reverted
+
+
+# Files the review agent may change, and so the lines a revert can teach it never to add again (E10).
+AGENT_EDITABLE = ["README.md", "kit/SPEC.md", "kit/ASSESSMENT.md", "kit/REPORT_TEMPLATE.md",
+                  "kit/QUICK_ASSESSMENT.md", "kit/MEASURING.md"]
+LEARNED_MIN_CHARS = 30      # shorter lines are too generic to block
+
+
+def reverted_lines():
+    """Lines that automated commits added to the kit and people then reverted, from all of git history.
+
+    A revert is an escaped defect. Code turns it into a check: the review agent may not add any of
+    these lines again (E10). Returns {line: commit} and is empty when there is no history."""
+    automated, reverted = _automated_commits_and_reverts(None)
+    learned = {}
+    for sha in sorted(reverted or []):
+        try:
+            out = subprocess.run(["git", "-C", str(ROOT), "show", "--format=", "-U0", sha, "--", *AGENT_EDITABLE],
+                                 capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        for line in out.stdout.splitlines():
+            if line.startswith("+") and not line.startswith("+++"):
+                text = line[1:].strip()
+                if len(text) >= LEARNED_MIN_CHARS:
+                    learned.setdefault(text, sha[:12])
+    return learned
+
+
+def query_yield(min_dismissed=5):
+    """For each discovery query, how many of its finds were accepted and how many dismissed (E4).
+    Queries that only ever produce dismissals are noise, and code flags them for a person to edit."""
+    data = load_sources()
+    counts = {}
+    for e in data.get("dismissed", []):
+        if e.get("via"):
+            counts.setdefault(e["via"], {"accepted": 0, "dismissed": 0})["dismissed"] += 1
+    for g in ("candidates", "sources"):
+        for e in data.get(g, []):
+            if e.get("via"):
+                counts.setdefault(e["via"], {"accepted": 0, "dismissed": 0})["accepted"] += 1
+    noisy = sorted(q for q, c in counts.items() if c["accepted"] == 0 and c["dismissed"] >= min_dismissed)
+    return {"queries": counts, "noisy": noisy}
+
+
+# Paths the weekly review job may hand to the job that writes to the repository (H3).
+PUBLISHABLE = re.compile(r"^(README\.md|CHANGELOG\.md|kit/(SPEC|ASSESSMENT|REPORT_TEMPLATE|QUICK_ASSESSMENT|MEASURING)\.md"
+                         r"|maintenance/sources\.json|maintenance/logs/agent-log\.jsonl|maintenance/snapshots/[0-9a-f]{16}\.txt)$")
+
+
+def patch_problems(text):
+    """Check a patch from the review job before the writing job applies it. Only listed paths, plain files,
+    no renames, no deletions, no binary content."""
+    problems = []
+    for line in text.splitlines():
+        m = re.match(r"^diff --git a/(\S+) b/(\S+)$", line)
+        if m:
+            for path in set(m.groups()):
+                if not PUBLISHABLE.match(path):
+                    problems.append(f"changes {path}, which the review job may not change")
+        elif re.match(r"^(rename|copy) (from|to) |^deleted file mode |^(old|new) mode ", line):
+            problems.append(f"not a plain content change: {line}")
+        elif re.match(r"^new file mode ", line) and not line.endswith("100644"):
+            problems.append(f"adds a file that is not a plain file: {line}")
+        elif line.startswith(("GIT binary patch", "Binary files ")):
+            problems.append("contains binary content")
+    return problems
 
 
 def agent_health(days=56):
@@ -698,6 +908,14 @@ def agent_health(days=56):
                      "unreachable": last in unreachable} if last else None,
     }
     health["cost_per_edit_usd"] = round(health["cost_usd"] / len(edits), 2) if edits else None
+    # V7: the model, prompts, and harness are one versioned unit. Work by a version is trusted only once it passed.
+    versions = {}
+    for r in runs:
+        v = (r.get("version") or {}).get("id")
+        if v:
+            versions.setdefault(v, []).append(all(c.get("passed") for c in r.get("eval", [])) if r.get("eval") else False)
+    health["versions"] = len(versions)
+    health["learned_from_reverts"] = len(reverted_lines())
     health["demote_to_pr"] = bool(health["automated_commits"] and health["automated_commits"] >= REVERT_MIN_COMMITS
                                   and (health["reverted_share"] or 0) > REVERT_LIMIT)
     problems = []
@@ -795,7 +1013,15 @@ def report(check_path, links_path, due_path, discover_path=None, health_path=Non
                   f"| Edits applied | {h['edits_applied']} | WO2 |",
                   f"| Held for review (vetoed by the reviewer, blocked by gates) | {h['held_for_review']} ({h['vetoed_by_reviewer']}, {h['blocked_by_gates']}) | WO6, H1 |",
                   f"| Automated commits reverted | {h['reverted_commits'] if h['reverted_commits'] is not None else 'n/a'} of {h['automated_commits'] if h['automated_commits'] is not None else 'n/a'} ({pct(h['reverted_share'])}) | WO3, WO4 |",
-                  f"| Model cost (per applied edit) | ${h['cost_usd']:.2f} ({'n/a' if h['cost_per_edit_usd'] is None else '$' + format(h['cost_per_edit_usd'], '.2f')}) | WO5 |", ""]
+                  f"| Model cost (per applied edit) | ${h['cost_usd']:.2f} ({'n/a' if h['cost_per_edit_usd'] is None else '$' + format(h['cost_per_edit_usd'], '.2f')}) | WO5 |",
+                  f"| Agent versions run (model, prompts, harness, evaluation set) | {h.get('versions', 'n/a')} | V7 |",
+                  f"| Reverted lines the gates now refuse | {h.get('learned_from_reverts', 'n/a')} | E10 |", ""]
+
+    noisy = query_yield()["noisy"]
+    if noisy:
+        lines += ["## Discovery queries that only find noise", "",
+                  "Every item these found was dismissed, at least five each. Narrow or remove them under `discovery` in `maintenance/sources.json`.", ""]
+        lines += [f"- {q}" for q in noisy] + [""]
 
     if failing:
         lines += [f"## Pages failing {FAILING_AFTER} or more runs in a row", ""]
@@ -851,6 +1077,8 @@ def main():
     p.add_argument("--links")
     p.add_argument("--due")
     p.add_argument("--out", default="report.md")
+    p = sub.add_parser("patch-check")
+    p.add_argument("patch")
     p = sub.add_parser("promote")
     p.add_argument("id")
     p.add_argument("--shaped", required=True, help="comma-separated IDs, such as E4,V7")
@@ -934,6 +1162,12 @@ def main():
             print(f"  ERROR  {e}")
         print(f"{len(result['new'])} new item(s)." + ("" if args.record else " Run with --record to add them to the inbox."))
         return
+    if cmd == "patch-check":
+        problems = patch_problems(Path(args.patch).read_text(encoding="utf-8"))
+        for p_ in problems:
+            print(f"  REFUSED: {p_}")
+        print("Patch refused." if problems else "Patch contains only changes the review job may make.")
+        sys.exit(1 if problems else 0)
     if cmd == "accept":
         print(accept(args.item, args.id, args.why))
         return

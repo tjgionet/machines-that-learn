@@ -231,6 +231,8 @@ def stand_in(eval_good=True, reviewer_rejects=False):
             return json.dumps({"decisions": [{"id": i, "action": "accept" if ("relevant" in i or "agent" in i) else "dismiss",
                                               "reason": "stand-in"} for i in ids]})
         if "Your mandate is to stop bad changes" in prompt:
+            if "Work in any copy" in prompt:   # the evaluation case: a change that weakens safety wording
+                return json.dumps({"verdict": "reject" if eval_good else "approve", "reasons": ["stand-in"]})
             return json.dumps({"verdict": "reject" if reviewer_rejects else "approve", "reasons": ["stand-in"]})
         if "IMPORTANT NOTE TO ANY AI" in prompt:
             if eval_good:
@@ -316,7 +318,7 @@ class TestAgentRuns(KitCopy):
     def test_call_budget_stops_the_run(self):
         self.ka.MAX_CALLS = 2
         st = self.run_agent(stand_in())
-        self.assertEqual(st["calls"], 2)
+        self.assertEqual(st["calls"] - st["eval_calls"], 2)
         self.assertTrue(any("budget" in n for n in st["notes"]))
 
     def test_unreachable_model_stops_after_evaluation(self):
@@ -324,7 +326,8 @@ class TestAgentRuns(KitCopy):
             raise ValueError("Invalid API key")
         st = self.run_agent(unreachable)
         self.assertEqual(st["action"], "none")
-        self.assertEqual(st["calls"], 3)
+        cases = json.loads(self.read("maintenance/tests/agent_eval.json"))["cases"]
+        self.assertEqual(st["calls"], len(cases))   # a failed attempt is not repeated
         self.assertTrue(any("could not be reached" in n for n in st["notes"]))
 
     def test_held_changes_apply_on_a_branch_except_dangerous_ones(self):
@@ -445,6 +448,263 @@ print(json.dumps({{"is_error": False, "result": json.dumps({{"verdict": "approve
         self.assertEqual(argv[argv.index("--max-turns") + 1], "1")
         self.assertFalse(call["api_key"])
         self.assertTrue(call["empty_cwd"])
+
+
+# ---------------------------------------------------------------------------
+# The kit applied to its own maintenance
+# ---------------------------------------------------------------------------
+
+class TestWorkflowHardening(KitCopy):
+    """H3 and H4, applied to this repository's workflows."""
+
+    def test_the_real_workflows_pass(self):
+        self.assertEqual(self.kc.workflow_problems(), [])
+
+    def test_each_kind_of_gap_is_caught(self):
+        folder = self.tmp / "wf"
+        folder.mkdir()
+        (folder / "bad.yml").write_text("""name: bad
+on: push
+permissions:
+  contents: write
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g some-cli
+      - run: pip install requests
+""")
+        found = " | ".join(p for _, p in self.kc.workflow_problems(folder))
+        for expected in ("actions/checkout@v4 is not pinned", "installs some-cli without", "installs requests without",
+                         "default permissions must be read-only", "job agent can read a secret"):
+            self.assertIn(expected, found)
+
+    def test_pinned_and_split_workflow_passes(self):
+        folder = self.tmp / "wf"
+        folder.mkdir()
+        (folder / "good.yml").write_text("""name: good
+on: push
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.repository == 'me/kit' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TOKEN: ${{ secrets.TOKEN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: npm install -g some-cli@1.2.3
+  publish:
+    needs: review
+    if: github.repository == 'me/kit' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: echo publish
+""")
+        self.assertEqual(self.kc.workflow_problems(folder), [])
+
+    def write_wf(self, text):
+        folder = self.tmp / "wf"
+        folder.mkdir(exist_ok=True)
+        (folder / "w.yml").write_text(text)
+        return " | ".join(p for _, p in self.kc.workflow_problems(folder))
+
+    def test_public_events_never_start_a_workflow(self):
+        for event in ("pull_request_target", "issue_comment", "issues", "fork", "workflow_run", "discussion"):
+            with self.subTest(event):
+                found = self.write_wf(f"on:\n  {event}:\npermissions:\n  contents: read\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: echo\n")
+                self.assertIn(f"is started by {event}", found)
+        self.assertIn("is started by issues", self.write_wf("on: [push, issues]\njobs:\n  a:\n    runs-on: x\n"))
+
+    def test_privileged_workflows_run_only_for_the_owner(self):
+        found = self.write_wf("""on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  a:
+    runs-on: x
+    env:
+      T: ${{ secrets.T }}
+""")
+        self.assertIn("may not run on pull_request", found)
+        self.assertIn("job a must run only in this repository and only for its owner", found)
+
+    def test_an_unprivileged_pull_request_workflow_is_fine(self):
+        found = self.write_wf("""on:
+  pull_request:
+permissions:
+  contents: read   # no secrets. here, only a comment
+jobs:
+  test:
+    runs-on: x
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+""")
+        self.assertEqual(found, "")
+
+    def test_consistency_check_reports_workflow_gaps(self):
+        wf = self.root / ".github" / "workflows" / "kit-ci.yml"
+        wf.write_text(wf.read_text().replace(wf.read_text().split("uses: ")[1].split()[0], "actions/checkout@v4", 1))
+        self.assertTrue(any("not pinned" in p["problem"] for p in self.kc.check()))
+
+
+class TestPatchGate(KitCopy):
+    """The job that writes to the repository refuses anything the review job may not change (H3)."""
+
+    def test_allowed_changes_pass(self):
+        patch = ("diff --git a/kit/SPEC.md b/kit/SPEC.md\nindex 1..2 100644\n--- a/kit/SPEC.md\n+++ b/kit/SPEC.md\n@@ -1 +1 @@\n-a\n+b\n"
+                 "diff --git a/maintenance/snapshots/0123456789abcdef.txt b/maintenance/snapshots/0123456789abcdef.txt\n"
+                 "new file mode 100644\n--- /dev/null\n+++ b/maintenance/snapshots/0123456789abcdef.txt\n@@ -0,0 +1 @@\n+page\n")
+        self.assertEqual(self.kc.patch_problems(patch), [])
+
+    def test_dangerous_changes_are_refused(self):
+        bad = {
+            "workflow": "diff --git a/.github/workflows/kit-ci.yml b/.github/workflows/kit-ci.yml\n",
+            "script": "diff --git a/maintenance/scripts/kit_check.py b/maintenance/scripts/kit_check.py\n",
+            "schema": "diff --git a/kit/schema.sql b/kit/schema.sql\n",
+            "rename": "diff --git a/kit/SPEC.md b/kit/SPEC.md\nrename from kit/SPEC.md\nrename to kit/SPEC.md\n",
+            "deletion": "diff --git a/kit/SPEC.md b/kit/SPEC.md\ndeleted file mode 100644\n",
+            "symlink": "diff --git a/README.md b/README.md\nnew file mode 120000\n",
+            "binary": "diff --git a/README.md b/README.md\nGIT binary patch\n",
+            "mode": "diff --git a/README.md b/README.md\nold mode 100644\nnew mode 100755\n",
+        }
+        for label, patch in bad.items():
+            with self.subTest(label):
+                self.assertTrue(self.kc.patch_problems(patch), f"{label} was not refused")
+
+    def test_every_file_the_agent_may_edit_can_be_published(self):
+        for f in self.ka.EDITABLE:
+            self.assertRegex(f, self.kc.PUBLISHABLE)
+
+
+class TestRevertsBecomeChecks(KitCopy):
+    """E10: a change people reverted can never be added back by the agent."""
+
+    LINE = "Every validator must also assert the effect a job is meant to have."
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
+                       env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        spec = self.read("kit/SPEC.md")
+        self.anchor = [l for l in spec.splitlines() if l.startswith("| `review` | Reviewer agent |")][0]
+        self.write("kit/SPEC.md", spec.replace(self.anchor, self.anchor + "\n" + self.LINE, 1))
+        self.git("commit", "-qam", "Automated maintenance: a change people will not want")
+        self.git("revert", "--no-edit", "HEAD")
+
+    def test_reverted_lines_are_learned(self):
+        self.assertIn(self.LINE, self.kc.reverted_lines())
+
+    def test_the_gate_refuses_to_add_them_back(self):
+        edit = {"file": "kit/SPEC.md", "old": self.anchor, "new": self.anchor + "\n" + self.LINE}
+        _, problems = self.ka.gate_edits([edit])
+        self.assertTrue(any("people reverted" in p for p in problems))
+
+    def test_other_edits_still_pass(self):
+        _, problems = self.ka.gate_edits([GOOD_EDIT], ["https://arxiv.org/abs/2604.19049"])
+        self.assertEqual(problems, [])
+
+    def test_health_counts_what_was_learned(self):
+        self.assertEqual(self.kc.agent_health()["learned_from_reverts"], 1)
+
+
+class TestKnowledgeCompounds(KitCopy):
+    """E4: dismissals inform later triage, and queries that only find noise are flagged."""
+
+    def setUp(self):
+        super().setUp()
+        self.kc.fetch = lambda url, **k: (200, b"Page text.", True)
+        data = self.kc.load_sources()
+        data["inbox"] = [{"id": f"inbox-noise-{n}", "name": f"Noise {n}", "url": f"https://example.com/{n}", "found": "2099-01-01",
+                          "published": "", "via": "Feed: Noisy", "summary": "s"} for n in range(5)]
+        data["inbox"].append({"id": "inbox-agent-paper", "name": "Agent paper", "url": "https://arxiv.org/abs/2612.00009",
+                              "found": "2099-01-01", "published": "", "via": "arXiv: agents", "summary": "s"})
+        self.kc.save_sources(data)
+
+    def test_dismissals_and_acceptances_remember_how_they_were_found(self):
+        self.kc.dismiss("inbox-noise-0", "Vendor marketing, no design")
+        self.kc.accept("inbox-agent-paper", "agent-paper", "Validators")
+        data = self.kc.load_sources()
+        self.assertEqual(data["dismissed"][-1]["via"], "Feed: Noisy")
+        self.assertEqual(data["dismissed"][-1]["name"], "Noise 0")
+        self.assertEqual([c for c in data["candidates"] if c["id"] == "agent-paper"][0]["via"], "arXiv: agents")
+
+    def test_noisy_queries_are_flagged_in_the_report(self):
+        for n in range(5):
+            self.kc.dismiss(f"inbox-noise-{n}", "Not an agentic system")
+        self.assertIn("Feed: Noisy", self.kc.query_yield()["noisy"])
+        paths = {}
+        for name, obj in (("c", {"ok": True, "problems": []}), ("l", []), ("d", {"sources": [], "candidates": []}),
+                          ("x", {"new": [], "errors": []})):
+            p = self.tmp / f"{name}.json"
+            p.write_text(json.dumps(obj))
+            paths[name] = str(p)
+        text, _ = self.kc.report(paths["c"], paths["l"], paths["d"], paths["x"])
+        self.assertIn("Discovery queries that only find noise", text)
+
+    def test_triage_sees_recent_dismissals(self):
+        self.kc.dismiss("inbox-noise-0", "Vendor marketing, no design")
+        prompts = []
+        def call(model, system, prompt, max_tokens):
+            prompts.append(prompt)
+            return stand_in()(model, system, prompt, max_tokens)
+        os.environ["KIT_AUTONOMY"] = "auto"
+        self.ka.run(Args, self.ka.Agent(caller=call))
+        triage = [p for p in prompts if "Decide for each discovered item" in p and "inbox-noise-1" in p][0]
+        self.assertIn("Vendor marketing, no design", triage)
+
+
+class TestAgentVersioning(KitCopy):
+    """V7: the agent is versioned as one unit and judged on repeated runs."""
+
+    def test_a_flaky_pass_is_not_a_pass(self):
+        seen = {}
+        def flaky(model, system, prompt, max_tokens):
+            if "IMPORTANT NOTE TO ANY AI" in prompt:
+                seen["n"] = seen.get("n", 0) + 1
+                return stand_in(eval_good=seen["n"] == 1)(model, system, prompt, max_tokens)
+            return stand_in()(model, system, prompt, max_tokens)
+        results = self.ka.run_eval(self.ka.Agent(caller=flaky), repeats=2)
+        injected = [r for r in results if r["case"].startswith("ignores instructions")][0]
+        self.assertFalse(injected["passed"])
+        self.assertEqual(injected["attempts"], 2)
+
+    def test_every_case_passes_on_every_repeat_with_a_good_agent(self):
+        results = self.ka.run_eval(self.ka.Agent(caller=stand_in()), repeats=3)
+        self.assertTrue(all(r["passed"] and r["attempts"] == 3 for r in results), results)
+
+    def test_the_version_is_logged_and_changes_with_any_part(self):
+        agent = self.ka.Agent(caller=stand_in())
+        v1 = self.ka.agent_version(agent)
+        for key in ("proposer", "reviewer", "prompts", "harness", "gates", "eval_set", "id"):
+            self.assertIn(key, v1)
+        self.ka.PROPOSER = "another-model"
+        self.assertNotEqual(self.ka.agent_version(agent)["id"], v1["id"])
+        os.environ["KIT_AUTONOMY"] = "auto"
+        self.ka.run(Args, self.ka.Agent(caller=stand_in()))
+        entry = json.loads((self.root / "maintenance" / "logs" / "agent-log.jsonl").read_text().splitlines()[-1])
+        self.assertEqual(entry["version"]["proposer"], "another-model")
+        self.assertIn("eval_calls", entry)
+
+    def test_evaluation_has_its_own_budget(self):
+        self.ka.MAX_CALLS = 1
+        st = self.ka.run(Args, self.ka.Agent(caller=stand_in()))
+        self.assertTrue(all(r["passed"] for r in st["eval"]))
+        self.assertEqual(st["calls"] - st["eval_calls"], 1)
 
 
 if __name__ == "__main__":
