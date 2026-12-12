@@ -38,7 +38,7 @@ The agent is itself an agentic workflow, so the kit's own expectations govern it
 | Reverts become checks | When a person reverts an automated commit, code reads the lines it added to the kit from git history, and the gates refuse any later edit that adds one of them back. | E10 |
 | Knowledge compounds | Triage sees the most recent dismissals and their reasons. Every dismissal and acceptance records the query that found it, and the weekly report flags queries whose finds were all dismissed. | E4 |
 | Least privilege | The model secret and write access are in separate jobs, and the writing job applies only the files listed above. | H3 |
-| Pinned dependencies | Every action is pinned to a commit, and Claude Code to an exact version. Dependabot proposes action updates as pull requests. | H4 |
+| Pinned dependencies | Every action is pinned to a commit, the CI database image to a digest, and Claude Code to an exact version. Dependabot proposes action updates as pull requests. | H4 |
 | Started only by the owner | See "Who can start it" below. | H1, H3 |
 | Budget | At most 24 model calls a run for work, set by `KIT_MAX_CALLS`, and at most 30 for evaluation. | E7 |
 | Trace | Every run appends to `logs/agent-log.jsonl`: decisions, held changes, evaluation results, models, and token use. Applied changes get a dated "Automated update" entry in `CHANGELOG.md`. | E12 |

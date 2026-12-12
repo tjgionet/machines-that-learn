@@ -315,7 +315,7 @@ def _permissions(block, indent):
 
 
 def workflow_problems(folder=None):
-    """Every action pinned to a commit and every package install pinned to a version (H4).
+    """Every action pinned to a commit, every container image to a digest, and every package install to a version (H4).
     A job that can read a model credential can write nothing, and the workflow's default is read-only (H3)."""
     folder = Path(folder) if folder else WORKFLOWS
     out = []
@@ -328,6 +328,9 @@ def workflow_problems(folder=None):
             m = re.match(r"^-?\s*uses:\s*(\S+)", code)
             if m and not m.group(1).startswith(("./", "docker://")) and not PINNED_ACTION.match(m.group(1)):
                 out.append((where, f"action {m.group(1)} is not pinned to a full commit SHA"))
+            m = re.match(r"^-?\s*image:\s*(\S+)", code)
+            if m and not re.search(r"@sha256:[0-9a-f]{64}$", m.group(1)):
+                out.append((where, f"container image {m.group(1)} is not pinned to a digest"))
             m = INSTALL.search(code)
             if m and not code.startswith("#"):
                 pkgs = [a for a in m.group(2).split() if not a.startswith("-") and a not in ("install",)]

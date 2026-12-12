@@ -476,9 +476,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm install -g some-cli
       - run: pip install requests
+    services:
+      db:
+        image: postgres:16
 """)
         found = " | ".join(p for _, p in self.kc.workflow_problems(folder))
         for expected in ("actions/checkout@v4 is not pinned", "installs some-cli without", "installs requests without",
+                         "container image postgres:16 is not pinned",
                          "default permissions must be read-only", "job agent can read a secret"):
             self.assertIn(expected, found)
 
@@ -500,6 +504,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: npm install -g some-cli@1.2.3
+    services:
+      db:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
   publish:
     needs: review
     if: github.repository == 'me/kit' && github.actor == github.repository_owner
@@ -670,6 +677,10 @@ class TestKnowledgeCompounds(KitCopy):
 
 class TestAgentVersioning(KitCopy):
     """V7: the agent is versioned as one unit and judged on repeated runs."""
+
+    def setUp(self):
+        super().setUp()
+        self.kc.fetch = lambda url, **k: (200, b"Page text.", True)
 
     def test_a_flaky_pass_is_not_a_pass(self):
         seen = {}
