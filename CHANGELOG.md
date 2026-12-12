@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2, 2026-12-12
+
+**Added**
+
+- Seven more discovery feeds, each filtered by AI and agent keywords: BleepingComputer, The Record, Simon Willison's Weblog, the Microsoft Security Blog, Unit 42, Datadog Security Labs, and the Google Security Blog.
+- Five GitHub topic searches for trending security repositories: AI security, LLM security, prompt injection, and AI agents combined with penetration testing or security. Each returns the most-starred repositories created in the last 180 days.
+
 ## 0.10.1, 2026-12-12
 
 **Added**

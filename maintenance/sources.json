@@ -329,7 +329,7 @@
     }
   ],
   "discovery": {
-    "about": "Searched on every maintenance run. New results go to the inbox for a person, or a reviewing agent, to accept or dismiss. News sites and Hacker News are leads, not sources: a lead is accepted only once it points to a primary source, such as a paper, a repository, or the builders' own write-up.",
+    "about": "Searched on every maintenance run. New results go to the inbox for a person, or a reviewing agent, to accept or dismiss. News sites, security blogs, and Hacker News are leads, not sources: a lead is accepted only once it points to a primary source, such as a paper, a repository, or the builders' own write-up.",
     "lookback_days": 21,
     "github_created_within_days": 180,
     "max_per_query": 10,
@@ -343,7 +343,12 @@
     "github_queries": [
       "autonomous pentest agent in:name,description stars:>300",
       "multi-agent vulnerability discovery in:name,description stars:>100",
-      "agentic software engineering harness in:name,description stars:>300"
+      "agentic software engineering harness in:name,description stars:>300",
+      "topic:ai-security stars:>100",
+      "topic:llm-security stars:>100",
+      "topic:prompt-injection stars:>50",
+      "topic:penetration-testing topic:ai-agents stars:>50",
+      "topic:ai-agents topic:security stars:>100"
     ],
     "hn_min_points": 50,
     "hn_queries": [
@@ -369,6 +374,103 @@
           "security",
           "injection"
         ]
+      },
+      {
+        "name": "BleepingComputer",
+        "url": "https://www.bleepingcomputer.com/feed/",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "ai",
+          "llm",
+          "autonomous",
+          "prompt injection",
+          "mcp"
+        ]
+      },
+      {
+        "name": "The Record (Recorded Future News)",
+        "url": "https://therecord.media/feed",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "ai",
+          "llm",
+          "autonomous",
+          "prompt injection",
+          "mcp"
+        ]
+      },
+      {
+        "name": "Simon Willison's Weblog",
+        "url": "https://simonwillison.net/atom/everything/",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "coding agent",
+          "prompt injection",
+          "security",
+          "sandbox"
+        ]
+      },
+      {
+        "name": "Microsoft Security Blog",
+        "url": "https://www.microsoft.com/en-us/security/blog/feed/",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "ai",
+          "llm",
+          "autonomous",
+          "prompt injection",
+          "mcp"
+        ]
+      },
+      {
+        "name": "Palo Alto Networks Unit 42",
+        "url": "https://unit42.paloaltonetworks.com/feed/",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "ai",
+          "llm",
+          "autonomous",
+          "prompt injection",
+          "mcp"
+        ]
+      },
+      {
+        "name": "Datadog Security Labs",
+        "url": "https://securitylabs.datadoghq.com/rss/feed.xml",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "ai",
+          "llm",
+          "autonomous",
+          "prompt injection",
+          "mcp"
+        ]
+      },
+      {
+        "name": "Google Security Blog",
+        "url": "https://blog.google/security/rss/",
+        "keywords": [
+          "agent",
+          "agents",
+          "agentic",
+          "ai",
+          "llm",
+          "autonomous",
+          "prompt injection",
+          "mcp"
+        ]
       }
     ]
   },
@@ -383,6 +485,8 @@
     "Engineering blogs of teams that publish their agent architectures",
     "Trending open-source repositories in agentic security and agentic software engineering",
     "Hacker News discussions of new agent systems and incidents, searched by keyword with a minimum score",
-    "Technology news, such as Tom's Hardware's AI and LLM coverage, for announcements that point to a primary source"
+    "Technology news, such as Tom's Hardware's AI and LLM coverage, for announcements that point to a primary source",
+    "Security news and vendor threat research blogs, read as keyword-filtered feeds, for new attack tools, campaigns, and agent incidents",
+    "Trending GitHub repositories in security topics such as AI security, LLM security, and prompt injection, found as the most-starred new repositories per topic"
   ]
 }
