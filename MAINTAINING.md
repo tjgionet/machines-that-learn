@@ -148,6 +148,8 @@ A new workflow outcome is rare. Add one only when the team cares about a result 
 psql -v ON_ERROR_STOP=1 -f tests/schema_tests.sql
 ```
 
+`tests/test_kit_tools.py` tests the maintenance tools and the review agent offline, with stand-ins for the network and the model: the consistency check catches each kind of break, page changes and discovery behave, every gate blocks what it should, and each agent run mode does what it promises. Kit CI runs it on every push. Run it locally with `python3 -m unittest discover -s tests -v`.
+
 When you add or change a query, add a check for it with a known answer. Then break the query on purpose and confirm the check fails: a test that cannot fail proves nothing.
 
 ## 6. Release

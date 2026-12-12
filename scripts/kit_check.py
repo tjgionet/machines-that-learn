@@ -161,7 +161,7 @@ def check():
     spec_sections = set(re.findall(r"^## (\d+)\. ", spec, re.M))
     for name in DOCS + ["schema.sql"]:
         text = read(name)
-        refs = re.findall(r"SPEC\.md section (\d+)", text)
+        refs = re.findall(r"`?SPEC\.md`? sections? (\d+)", text)
         if name == "SPEC.md":
             refs += re.findall(r"\bsection (\d+)\b", text)
         for n in sorted(set(refs), key=int):

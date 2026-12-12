@@ -1,5 +1,6 @@
 # Runs on every push to main and every pull request, on GitHub's machines.
-# Fails if the kit is inconsistent or any schema query returns a wrong answer.
+# Fails if the kit is inconsistent, a maintenance tool or the review agent misbehaves,
+# or any schema query returns a wrong answer.
 name: Kit CI
 
 on:
@@ -20,6 +21,8 @@ jobs:
           python-version: "3.12"
       - name: Consistency check
         run: python3 scripts/kit_check.py check
+      - name: Offline tests for the maintenance tools and the review agent
+        run: python3 -m unittest discover -s tests -v
 
   schema:
     runs-on: ubuntu-latest

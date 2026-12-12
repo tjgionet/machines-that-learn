@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3, 2026-12-12
+
+**Added**
+
+- `tests/test_kit_tools.py`: 23 offline tests for `kit_check.py` and `kit_agent.py`, run by Kit CI on every push. They cover consistency checks, page normalization and diffs, failure counting, discovery and its inbox, the maintenance report, every agent gate, each run mode (autonomous, reviewer veto, failed evaluation, pull-request mode, off, budget, unreachable model), held changes, and the subscription path's flags and stripped API key.
+
+**Fixed**
+
+- The consistency check missed section references written as `` `SPEC.md` section N `` with backticks, so README references were never checked. Found by the new tests.
+
 ## 0.5.2, 2026-12-11
 
 **Fixed**

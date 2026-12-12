@@ -307,6 +307,7 @@ machines-that-learn/
 │   └── kit_agent.py     autonomous review agent, gated by code and an adversarial reviewer
 ├── tests/
 │   ├── schema_tests.sql      known-answer tests for every schema query
+│   ├── test_kit_tools.py     offline tests for the maintenance tools and the review agent
 │   └── agent_eval.json       evaluation set the review agent must pass each run
 ├── logs/                trace of every review agent run
 ├── .github/workflows/
