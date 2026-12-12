@@ -269,10 +269,10 @@
       "status": "candidate",
       "watch": [
         {
-          "url": "https://arxiv.org/html/2604.19049v1",
-          "what": "Primary source",
-          "sha256": "e55fd3c955dab557d014c6edc1638fdf65fb8246b73a03ea139ad07eb4e8c7a3",
-          "checked": "2026-12-12"
+          "url": "https://arxiv.org/abs/2604.19049",
+          "what": "Abstract page (stable between visits; the HTML version changed between identical runs)",
+          "sha256": null,
+          "checked": null
         }
       ]
     },
