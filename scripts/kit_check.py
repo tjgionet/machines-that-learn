@@ -15,15 +15,21 @@ Usage:
                                                   Add a candidate source.
   python3 scripts/kit_check.py promote ID --shaped E4,V7
                                                   Move a reviewed candidate into the sources.
-  python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --out report.md
+  python3 scripts/kit_check.py discover [--record]  Search arXiv and GitHub for new work; new items go to the inbox.
+  python3 scripts/kit_check.py accept INBOX_ID --id ID --why TEXT
+                                                  Move an inbox item into the candidates.
+  python3 scripts/kit_check.py dismiss ID --reason TEXT
+                                                  Drop an inbox item or candidate, and never suggest it again.
+  python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
                                                   Write a Markdown maintenance report from the JSON outputs
                                                   of check, links, and due. Used by the scheduled workflow.
-Add --json to check, due, or links for machine-readable output.
+Add --json to check, due, links, or discover for machine-readable output.
 
 Standard library only. Python 3.9 or later.
 """
 
 import argparse
+import difflib
 import datetime as dt
 import hashlib
 import html.parser
@@ -31,7 +37,9 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -233,8 +241,10 @@ def due():
 # ---------------------------------------------------------------------------
 
 class _TextOnly(html.parser.HTMLParser):
-    """Collects the readable text of an HTML page, skipping scripts, styles, and markup."""
+    """Collects the readable text of an HTML page, one block per line, skipping scripts and markup."""
     SKIP = {"script", "style", "noscript", "svg", "template", "head"}
+    BLOCK = {"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "td", "th",
+             "section", "article", "header", "footer", "pre", "blockquote", "table", "dd", "dt", "main", "nav"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -243,33 +253,64 @@ class _TextOnly(html.parser.HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag in self.SKIP:
             self.depth += 1
+        elif tag in self.BLOCK and not self.depth:
+            self.parts.append("\n")
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self.depth:
             self.depth -= 1
+        elif tag in self.BLOCK and not self.depth:
+            self.parts.append("\n")
 
     def handle_data(self, data):
         if not self.depth:
             self.parts.append(data)
 
 
+def _clean_lines(text):
+    lines = (re.sub(r"[ \t\r\f\v]+", " ", line).strip() for line in text.split("\n"))
+    return "\n".join(line for line in lines if line)
+
+
 def normalize(body, content_type):
-    """What a reader sees, so tokens, nonces, and markup churn do not count as changes."""
+    """Readable text, one block per line, so markup churn is not a change and diffs are readable.
+    Returns (bytes, is_text). Binary files such as PDFs are returned unchanged."""
     if "html" in content_type.lower() or body.lstrip()[:15].lower().startswith((b"<!doctype", b"<html")):
         parser = _TextOnly()
         parser.feed(body.decode("utf-8", errors="replace"))
-        text = " ".join(parser.parts)
-    else:
-        text = body.decode("utf-8", errors="replace") if b"\0" not in body[:1024] else None
-    if text is None:
-        return body
-    return re.sub(r"\s+", " ", text).strip().encode("utf-8")
+        return _clean_lines("".join(parser.parts)).encode("utf-8"), True
+    if b"\0" in body[:1024] or body[:5] == b"%PDF-":
+        return body, False
+    return _clean_lines(body.decode("utf-8", errors="replace")).encode("utf-8"), True
+
+
+def http_get(url, timeout=20, limit=5_000_000, headers=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "machines-that-learn-kit-check/1", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status, resp.read(limit), resp.headers.get("Content-Type", "")
 
 
 def fetch(url, timeout=20, limit=5_000_000):
-    req = urllib.request.Request(url, headers={"User-Agent": "machines-that-learn-kit-check/1"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.status, normalize(resp.read(limit), resp.headers.get("Content-Type", ""))
+    status, body, ctype = http_get(url, timeout, limit)
+    text, is_text = normalize(body, ctype)
+    return status, text, is_text
+
+
+SNAPSHOTS = ROOT / "snapshots"
+SNAPSHOT_LIMIT = 300_000      # characters kept per page
+DIFF_LINES = 40               # diff lines shown per page in the report
+FAILING_AFTER = 3             # consecutive failed fetches before a page is flagged for replacement
+
+
+def snapshot_path(url):
+    return SNAPSHOTS / (hashlib.sha1(url.encode("utf-8")).hexdigest()[:16] + ".txt")
+
+
+def page_diff(old, new):
+    diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), "before", "after", lineterm="", n=1))
+    shown = [line for line in diff[2:] if not line.startswith("@@")][:DIFF_LINES]
+    more = max(0, len([l for l in diff[2:] if not l.startswith("@@")]) - len(shown))
+    return "\n".join(shown) + (f"\n... {more} more changed lines" if more else "")
 
 
 def links(record):
@@ -280,22 +321,178 @@ def links(record):
             for w in entry.get("watch", []):
                 url = w["url"]
                 try:
-                    status, body = fetch(url)
+                    status, body, is_text = fetch(url)
                     digest = hashlib.sha256(body).hexdigest()
-                    if w.get("sha256") is None:
-                        state = "new"
-                    elif w["sha256"] == digest:
-                        state = "unchanged"
-                    else:
-                        state = "changed"
+                    state = "new" if w.get("sha256") is None else ("unchanged" if w["sha256"] == digest else "changed")
+                    result = {"id": entry["id"], "url": url, "http": status, "state": state}
+                    if is_text:
+                        text = body.decode("utf-8")[:SNAPSHOT_LIMIT]
+                        snap = snapshot_path(url)
+                        if state == "changed" and snap.exists():
+                            result["diff"] = page_diff(snap.read_text(encoding="utf-8"), text)
+                        if record:
+                            SNAPSHOTS.mkdir(exist_ok=True)
+                            snap.write_text(text, encoding="utf-8")
                     if record:
-                        w["sha256"], w["checked"] = digest, today().isoformat()
-                    results.append({"id": entry["id"], "url": url, "http": status, "state": state})
-                except (urllib.error.URLError, TimeoutError, OSError) as exc:
-                    results.append({"id": entry["id"], "url": url, "http": None, "state": f"error: {exc}"})
+                        w["sha256"], w["checked"], w["failures"] = digest, today().isoformat(), 0
+                    results.append(result)
+                except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                    failures = w.get("failures", 0) + 1
+                    if record:
+                        w["failures"] = failures
+                    results.append({"id": entry["id"], "url": url, "http": None,
+                                    "state": f"error: {exc}", "failures": failures})
     if record:
         save_sources(data)
     return results
+
+
+# ---------------------------------------------------------------------------
+# discover
+# ---------------------------------------------------------------------------
+
+ARXIV_ID = re.compile(r"(\d{4}\.\d{4,5})")
+ATOM = {"a": "http://www.w3.org/2005/Atom"}
+
+
+GITHUB_REPO = re.compile(r"https?://(?:raw\.githubusercontent\.com|github\.com)/([^/]+)/([^/#?]+)", re.I)
+
+
+def url_key(url):
+    """One key per thing: GitHub addresses map to their repository, arXiv addresses to their paper id."""
+    m = GITHUB_REPO.match(url)
+    if m:
+        return f"github:{m.group(1).lower()}/{m.group(2).lower().removesuffix('.git')}"
+    a = ARXIV_ID.search(url) if "arxiv.org" in url.lower() else None
+    if a:
+        return f"arxiv:{a.group(1)}"
+    return url.rstrip("/").lower()
+
+
+def known_urls(data):
+    keys = set()
+    for group in ("sources", "candidates", "inbox", "dismissed"):
+        for e in data.get(group, []):
+            for u in [w.get("url", "") for w in e.get("watch", [])] + [e.get("url", "")]:
+                if u:
+                    keys.add(url_key(u))
+    return keys, set()
+
+
+def parse_arxiv(xml_bytes):
+    root = ET.fromstring(xml_bytes)
+    items = []
+    for e in root.findall("a:entry", ATOM):
+        raw_id = (e.findtext("a:id", default="", namespaces=ATOM) or "").strip()
+        m = ARXIV_ID.search(raw_id)
+        if not m:
+            continue
+        items.append({
+            "url": f"https://arxiv.org/abs/{m.group(1)}",
+            "name": re.sub(r"\s+", " ", e.findtext("a:title", default="", namespaces=ATOM)).strip(),
+            "date": (e.findtext("a:published", default="", namespaces=ATOM) or "")[:10],
+            "summary": re.sub(r"\s+", " ", e.findtext("a:summary", default="", namespaces=ATOM)).strip()[:300],
+        })
+    return items
+
+
+def parse_github(json_bytes):
+    items = []
+    for r in json.loads(json_bytes).get("items", []):
+        items.append({
+            "url": r["html_url"],
+            "name": r["full_name"],
+            "date": (r.get("created_at") or "")[:10],
+            "summary": f"{(r.get('description') or '').strip()[:250]} ({r.get('stargazers_count', 0)} stars)",
+        })
+    return items
+
+
+def discover(record):
+    """Search the configured feeds for new work. Code decides what is new; people decide what matters."""
+    data = load_sources()
+    cfg = data.get("discovery", {})
+    since = today() - dt.timedelta(days=cfg.get("lookback_days", 21))
+    per_query = cfg.get("max_per_query", 10)
+    urls, arxiv_ids = known_urls(data)
+    found, errors = [], []
+
+    for q in cfg.get("arxiv_queries", []):
+        url = ("https://export.arxiv.org/api/query?" + urllib.parse.urlencode(
+            {"search_query": q, "sortBy": "submittedDate", "sortOrder": "descending", "max_results": per_query}))
+        try:
+            _, body, _ = http_get(url, timeout=30)
+            for item in parse_arxiv(body):
+                item["via"] = f"arXiv: {q}"
+                found.append(item)
+        except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError) as exc:
+            errors.append(f"arXiv query '{q}': {exc}")
+
+    token = __import__("os").environ.get("GITHUB_TOKEN") or __import__("os").environ.get("GH_TOKEN")
+    for q in cfg.get("github_queries", []):
+        full = f"{q} created:>{(today() - dt.timedelta(days=cfg.get('github_created_within_days', 180))).isoformat()}"
+        url = "https://api.github.com/search/repositories?" + urllib.parse.urlencode(
+            {"q": full, "sort": "stars", "order": "desc", "per_page": per_query})
+        headers = {"Accept": "application/vnd.github+json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        try:
+            _, body, _ = http_get(url, timeout=30, headers=headers)
+            for item in parse_github(body):
+                item["via"] = f"GitHub: {q}"
+                found.append(item)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            errors.append(f"GitHub query '{q}': {exc}")
+
+    new, seen = [], set()
+    for item in found:
+        key = url_key(item["url"])
+        recent = not item["date"] or item["date"] >= since.isoformat() or item["via"].startswith("GitHub")
+        if key in urls or key in seen or not recent:
+            continue
+        seen.add(key)
+        slug = re.sub(r"[^a-z0-9]+", "-", item["name"].lower()).strip("-")[:40] or "item"
+        new.append({"id": f"inbox-{slug}", "name": item["name"], "url": item["url"], "found": today().isoformat(),
+                    "published": item["date"], "via": item["via"], "summary": item["summary"]})
+
+    if record:
+        keep = cfg.get("inbox_keep_days", 60)
+        cutoff = (today() - dt.timedelta(days=keep)).isoformat()
+        inbox = [e for e in data.get("inbox", []) if e.get("found", "") >= cutoff]
+        taken = {e["id"] for g in ("sources", "candidates", "inbox") for e in data.get(g, [])}
+        for item in new:
+            base, n = item["id"], 2
+            while item["id"] in taken:
+                item["id"], n = f"{base}-{n}", n + 1
+            taken.add(item["id"])
+            inbox.append(item)
+        data["inbox"] = inbox
+        save_sources(data)
+    return {"new": new, "errors": errors}
+
+
+def dismiss(item_id, reason):
+    data = load_sources()
+    for group in ("inbox", "candidates"):
+        for e in data.get(group, []):
+            if e["id"] == item_id:
+                data[group].remove(e)
+                url = e.get("url") or (e.get("watch") or [{}])[0].get("url", "")
+                data.setdefault("dismissed", []).append(
+                    {"id": item_id, "url": url, "date": today().isoformat(), "reason": reason})
+                save_sources(data)
+                return f"Dismissed {item_id}"
+    raise SystemExit(f"No inbox item or candidate with id {item_id}")
+
+
+def accept(item_id, new_id, why):
+    data = load_sources()
+    for e in data.get("inbox", []):
+        if e["id"] == item_id:
+            data["inbox"].remove(e)
+            save_sources(data)
+            return add_candidate(new_id, e["name"], e["url"], why)
+    raise SystemExit(f"No inbox item with id {item_id}")
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +549,7 @@ def promote(sid, shaped):
 # report
 # ---------------------------------------------------------------------------
 
-def report(check_path, links_path, due_path):
+def report(check_path, links_path, due_path, discover_path=None):
     """Build a Markdown report and decide whether anything needs a person's attention."""
     def load(path, default):
         try:
@@ -363,29 +560,34 @@ def report(check_path, links_path, due_path):
     chk = load(check_path, {"ok": True, "problems": []})
     lnk = load(links_path, [])
     du = load(due_path, {"sources": [], "candidates": []})
+    disc = load(discover_path, {"new": [], "errors": []})
 
     changed = [r for r in lnk if r.get("state") == "changed"]
     unreachable = [r for r in lnk if str(r.get("state", "")).startswith("error")]
+    failing = [r for r in unreachable if r.get("failures", 0) >= FAILING_AFTER]
     overdue = [s for s in du.get("sources", []) if s.get("overdue_days", -1) >= 0]
     waiting = du.get("candidates", [])
-    first_run = bool(lnk) and all(r.get("state") in ("new",) or str(r.get("state", "")).startswith("error") for r in lnk)
+    discovered = disc.get("new", [])
+    baseline = bool(lnk) and not changed and any(r.get("state") == "new" for r in lnk)
 
-    lines = [f"# Kit maintenance report, {today().isoformat()}", ""]
-    lines += ["Generated by `scripts/kit_check.py report`. Follow MAINTAINING.md for each item.", ""]
+    lines = [f"# Kit maintenance report, {today().isoformat()}", "",
+             "Generated by `scripts/kit_check.py report`. Follow MAINTAINING.md for each item.", ""]
 
     lines += ["## Consistency check", ""]
-    if chk.get("problems"):
-        lines += [f"- [ ] {p['where']}: {p['problem']}" for p in chk["problems"]]
-    else:
-        lines += ["Passed."]
+    lines += [f"- [ ] {p['where']}: {p['problem']}" for p in chk.get("problems", [])] or ["Passed."]
     lines += [""]
 
     lines += ["## Watched pages that changed", ""]
-    if first_run:
-        lines += ["First recorded run: hashes were stored as a baseline. Changes will show from the next run."]
-    elif changed:
-        lines += [f"- [ ] **{r['id']}**: {r['url']}" for r in changed]
-        lines += ["", "Some pages change on every visit. Read the page before acting."]
+    if changed:
+        for r in changed:
+            lines += [f"- [ ] **{r['id']}**: {r['url']}"]
+            if r.get("diff"):
+                lines += ["", "  <details><summary>What changed</summary>", "", "  ```diff"]
+                lines += ["  " + l for l in r["diff"].splitlines()]
+                lines += ["  ```", "", "  </details>", ""]
+        lines += ["Some pages change on every visit. Read the change before acting."]
+    elif baseline:
+        lines += ["New pages were recorded as a baseline. Changes will show from the next run."]
     else:
         lines += ["None."]
     lines += [""]
@@ -399,19 +601,34 @@ def report(check_path, links_path, due_path):
     lines += [""]
 
     lines += ["## Candidates waiting for review", ""]
-    if waiting:
-        lines += [f"- [ ] **{c['id']}** ({c['name']}), added {c['added']}: {c['why']}" for c in waiting]
-    else:
-        lines += ["None."]
+    lines += [f"- [ ] **{c['id']}** ({c['name']}), added {c['added']}: {c['why']}" for c in waiting] or ["None."]
     lines += [""]
 
-    if unreachable:
-        lines += ["## Pages that could not be fetched", ""]
-        lines += [f"- {r['id']}: {r['url']} ({r['state']})" for r in unreachable]
-        lines += ["", "Often temporary, or a site blocking automated requests. If a page stays unreachable, replace it in `sources.json`.", ""]
+    lines += ["## Found by discovery this run", ""]
+    if discovered:
+        lines += ["Found by search, not yet judged. Accept one with `kit_check.py accept`, or dismiss it with `kit_check.py dismiss`.", ""]
+        lines += [f"- [ ] [{d['name']}]({d['url']}) ({d['published'] or 'date unknown'}; {d['via']}): {d['summary']}" for d in discovered]
+    else:
+        lines += ["Nothing new."]
+    if disc.get("errors"):
+        lines += ["", "Discovery queries that failed: " + "; ".join(disc["errors"])]
+    lines += [""]
 
-    needs = bool(chk.get("problems") or changed or overdue or waiting)
-    return "\n".join(lines), needs
+    if failing:
+        lines += [f"## Pages failing {FAILING_AFTER} or more runs in a row", ""]
+        lines += [f"- [ ] **{r['id']}**: {r['url']} ({r['failures']} runs). Replace it in `sources.json`." for r in failing]
+        lines += [""]
+    other = [r for r in unreachable if r not in failing]
+    if other:
+        lines += ["## Pages that could not be fetched this run", ""]
+        lines += [f"- {r['id']}: {r['url']}" for r in other]
+        lines += ["", "Often temporary. A page that keeps failing is flagged for replacement.", ""]
+
+    text = "\n".join(lines)
+    if len(text) > 60000:
+        text = text[:60000] + "\n\n(Report truncated to fit a GitHub issue.)"
+    needs = bool(chk.get("problems") or changed or overdue or waiting or discovered or failing)
+    return text, needs
 
 
 def main():
@@ -430,7 +647,18 @@ def main():
     p = sub.add_parser("add-candidate")
     for arg in ("--id", "--name", "--url", "--why"):
         p.add_argument(arg, required=True)
+    p = sub.add_parser("discover")
+    p.add_argument("--record", action="store_true", help="add new items to the inbox in sources.json")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("accept")
+    p.add_argument("item")
+    p.add_argument("--id", required=True)
+    p.add_argument("--why", required=True)
+    p = sub.add_parser("dismiss")
+    p.add_argument("item")
+    p.add_argument("--reason", required=True)
     p = sub.add_parser("report")
+    p.add_argument("--discover")
     p.add_argument("--check")
     p.add_argument("--links")
     p.add_argument("--due")
@@ -476,7 +704,9 @@ def main():
             print(json.dumps(results, indent=2))
             return
         for r in results:
-            print(f"  {r['id']:<12} {r['state']:<10} {r['url']}")
+            print(f"  {r['id']:<12} {r['state'][:40]:<10} {r['url']}")
+            if r.get("diff"):
+                print("    " + r["diff"].replace("\n", "\n    "))
         changed = [r for r in results if r["state"] == "changed"]
         print(f"\n{len(changed)} changed page(s). Some pages change on every visit; read the page before acting.")
         if not args.record:
@@ -484,13 +714,31 @@ def main():
         return
 
     if cmd == "report":
-        text, needs = report(args.check, args.links, args.due)
+        text, needs = report(args.check, args.links, args.due, args.discover)
         Path(args.out).write_text(text, encoding="utf-8")
         print(f"Wrote {args.out}; needs attention: {'yes' if needs else 'no'}")
         out = __import__("os").environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as fh:
                 fh.write(f"needs_attention={'true' if needs else 'false'}\n")
+        return
+
+    if cmd == "discover":
+        result = discover(args.record)
+        if args.json:
+            print(json.dumps(result, indent=2))
+            return
+        for d in result["new"]:
+            print(f"  NEW  {d['name']}  {d['url']}")
+        for e in result["errors"]:
+            print(f"  ERROR  {e}")
+        print(f"{len(result['new'])} new item(s)." + ("" if args.record else " Run with --record to add them to the inbox."))
+        return
+    if cmd == "accept":
+        print(accept(args.item, args.id, args.why))
+        return
+    if cmd == "dismiss":
+        print(dismiss(args.item, args.reason))
         return
 
     if cmd == "reviewed":

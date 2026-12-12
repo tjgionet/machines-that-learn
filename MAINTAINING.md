@@ -14,7 +14,7 @@ The kit follows its own rule here. `scripts/kit_check.py` computes what code can
 
 ## Automatic weekly run
 
-A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mechanical part of this procedure every Monday on GitHub's machines, so no server is needed. It runs the consistency check, fetches every watched page, commits the recorded hashes to `sources.json`, and keeps one open issue, labeled `kit-maintenance`, listing what needs attention: consistency problems, changed pages, sources due, and candidates waiting. When nothing needs attention, it closes the issue. To run it now, open the Actions tab, choose "Kit maintenance", and select "Run workflow".
+A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mechanical part of this procedure every Monday on GitHub's machines, so no server is needed. It runs the consistency check, fetches every watched page, searches arXiv and GitHub for new work, commits what it recorded, and keeps one open issue, labeled `kit-maintenance`, listing what needs attention: consistency problems, changed pages with a diff of what changed, sources due, candidates waiting, new discoveries, and pages that have failed three runs in a row. When nothing needs attention, it closes the issue. To run it now, open the Actions tab, choose "Kit maintenance", and select "Run workflow".
 
 The issue is the starting point for sections 2 to 4 below. Its first run records a baseline, so changed pages appear from the second run on. Each run also re-enables the workflow, which restarts GitHub's 60-day inactivity clock, so quiet weeks never switch the schedule off.
 
@@ -53,7 +53,16 @@ python3 scripts/kit_check.py links --record
 
 ## 3. Find new sources
 
-Look through the channels listed in `sources.json`: competition results, security and software engineering conferences, third-party leaderboards, new papers, threat intelligence on misused agent tools, and engineering blogs that publish designs.
+The weekly run searches arXiv and GitHub with the queries under `discovery` in `sources.json`, and puts anything new in the inbox. It skips anything already tracked, accepted, or dismissed, and inbox items expire after 60 days. For each inbox item, decide:
+
+```bash
+python3 scripts/kit_check.py accept inbox-some-paper --id some-paper --why "What it might teach"
+python3 scripts/kit_check.py dismiss inbox-some-paper --reason "Not an agentic system"
+```
+
+Edit the queries in `sources.json` when discovery finds too much noise or misses something you found another way.
+
+Searches do not cover everything. Also look through the channels listed in `sources.json`: competition results, security and software engineering conferences, third-party leaderboards, new papers, threat intelligence on misused agent tools, and engineering blogs that publish designs.
 
 A new source must meet all four tests:
 

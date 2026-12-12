@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0, 2026-12-11
+
+Toward a self-maintaining kit: the weekly run now finds new work and shows what changed.
+
+**Added**
+
+- **Readable diffs.** Watched pages are stored as text snapshots, one block per line, in `snapshots/`. When a page changes, the maintenance issue shows what changed.
+- **Discovery.** Each run searches arXiv and GitHub with the queries in `sources.json`. New results go to an inbox, deduplicated by paper id and repository, and expire after 60 days. `accept` moves an item into the candidates; `dismiss` drops it for good.
+- **Failing pages.** A page that fails three runs in a row is flagged for replacement.
+
+**Changed**
+
+- Page hashes now cover line-preserving text, so stored hashes were cleared; the next run records a new baseline.
+
+**Tested** with stubbed fetches: unchanged and changed pages, readable diffs, failure counting, discovery filtering by date and by what is already known (including GitHub repositories watched through raw README files), accept, dismiss, and the full report.
+
 ## 0.3.3, 2026-12-11
 
 **Added**

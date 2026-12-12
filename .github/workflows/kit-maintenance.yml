@@ -40,20 +40,25 @@ jobs:
       - name: Fetch watched pages and record hashes
         run: python3 scripts/kit_check.py links --record --json > links.json
 
+      - name: Search for new work
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/kit_check.py discover --record --json > discover.json
+
       - name: Sources due and candidates waiting
         run: python3 scripts/kit_check.py due --json > due.json
 
       - name: Write report
         id: report
-        run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --out report.md
+        run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
 
-      - name: Commit recorded hashes
+      - name: Commit recorded pages and discoveries
         run: |
-          if ! git diff --quiet -- sources.json; then
+          git add sources.json snapshots
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add sources.json
-            git commit -m "Record watched-page hashes ($(date -u +%F))"
+            git commit -m "Record watched pages and discoveries ($(date -u +%F))"
             git push
           fi
 

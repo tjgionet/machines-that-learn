@@ -275,7 +275,7 @@ Each expectation is recorded as **pass**, **partial**, **fail**, or **unverified
 Agentic systems change monthly, so the kit has a maintenance loop of its own, built on the same rule as everything else: code tracks what is due and what changed, and people or agents judge what it means.
 
 - **`sources.json`** lists every system studied, the pages to watch, when each was last reviewed, and which expectations it shaped. It also holds candidate sources waiting for review, and the channels where new ones tend to appear.
-- **`scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that have changed, and records reviews and new candidates.
+- **`scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that changed and shows what changed, searches arXiv and GitHub for new work, and records reviews, candidates, and dismissals.
 - **`MAINTAINING.md`** is the procedure, for a person or an agent: review what is due, find new sources, turn a lesson into an expectation, and release.
 - **A scheduled GitHub Actions workflow** runs the checks every Monday on GitHub's machines, with no server to run. It records page hashes and keeps one maintenance issue listing what needs attention, closing it when nothing does. Start it by hand from the Actions tab at any time.
 - **`CHANGELOG.md`** records what changed in each version.
@@ -298,7 +298,8 @@ machines-that-learn/
 ├── ASSESSMENT.md        step-by-step assessment procedure
 ├── REPORT_TEMPLATE.md   the report an assessment produces
 ├── MAINTAINING.md       how to update the kit from its sources and find new ones
-├── sources.json         registry of sources, watched pages, reviews, and candidates
+├── sources.json         registry of sources, watched pages, reviews, candidates, and discovery
+├── snapshots/           text of each watched page, so changes can be shown as diffs
 ├── CHANGELOG.md         what changed in each version
 ├── scripts/
 │   └── kit_check.py     consistency checks, source tracking, and maintenance reports
