@@ -271,8 +271,8 @@
         {
           "url": "https://arxiv.org/abs/2604.19049",
           "what": "Abstract page (stable between visits; the HTML version changed between identical runs)",
-          "sha256": null,
-          "checked": null
+          "sha256": "9eff86dbe8c1ae6396668bb405fec956ec16ca3c2e13e1713151dba1d8f272d0",
+          "checked": "2026-12-12"
         }
       ]
     },
