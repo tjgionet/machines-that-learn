@@ -63,7 +63,8 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 
 **E1. Goals are provable.**
 - Pick three outcomes. Check that each is broken into jobs with acceptance criteria, and that each job links to at least one test.
-- pass: all three. partial: some. fail: none, or requirements exist only in prose.
+- For one of those jobs, list what a user would expect beyond the main path, such as errors, edge cases, and limits. Check whether each is covered by a criterion, and whether a review step looks for missing criteria before tests are locked.
+- pass: all three are linked, and criteria are reviewed for gaps before tests are locked. partial: linked, but criteria are not reviewed for gaps. fail: none linked, or requirements exist only in prose.
 
 **E2. Planning adapts to every result.**
 - Trace one recent run. For five consecutive results, check whether the next dispatch was chosen after that result and reflected it.
@@ -128,6 +129,7 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 - Find the rule that marks a task or change done. Confirm it is computed from check results.
 - Trace one recent "done". Find the evidence the worker supplied, and the code that checked it.
 - Check how jobs whose criteria no code can check are handled, and whether they are reported separately.
+- For one passing test, check that it asserts the effect the job is meant to have, such as stored data or a returned value, not only a status code, a log line, or a success message.
 - pass: done is computed from evidence checked by code, and human-verified jobs are labeled. partial: evidence is checked, but some jobs are closed by a model's judgment. fail: completion depends on a checkbox, an agent's report, or a model's opinion.
 
 **V2. Tests are locked against the implementation.**

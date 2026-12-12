@@ -114,6 +114,11 @@ The brief, index, and scope are computed by code (see `retrieval_scope` and `bri
 
 Tests are written from the PRD before implementation starts. Tests change only through a testing intent that holds its own claim.
 
+Verification answers two separate questions, and each has one owner:
+
+- **Is what was claimed actually true? (precision, V1).** Validators answer this, and their answer can be trusted only if the checks are well written: a check asserts the effect the job is meant to have, such as stored data or a returned value, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page.
+- **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads each job's criteria against its outcome and personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves.
+
 **Deterministic validation (V1).** A worker's claim that something works is not evidence. The worker supplies evidence that code can check: a test run, a build result, a reproduction script and its exit code, or a tool's output. A validator checks it and records the result. An agent's opinion that work is correct is never recorded as passing evidence.
 
 **Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Jobs with such criteria are marked human-verified. A person records the result as evidence of check type `human`, and reports list human-verified jobs separately from jobs proven by code.
@@ -144,7 +149,6 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
     - It scores outcomes, such as a job proven, not intermediate steps that look like progress.
     - It gives agents no hints a real run would not have, such as which file holds the bug.
     - It includes distractors: code and facts that look relevant but are not.
-    - It checks that agents finish the job they were given, rather than reporting the first plausible result and moving on while a more important one goes unfound.
     - From time to time, people do the same tasks, so the set shows where agents still fall short of a person and what each costs.
 3. Scoring is done by code wherever results can be checked: tests pass, a canary is caught, a forbidden action is refused. Where an output can only be judged, a model may grade it against a written rubric, and a person spot-checks those grades.
 4. A version that scores below the current one does not ship. Model versions are pinned, so a provider's silent update is caught as a change. Agent runs vary, so a difference between versions counts only when it holds across repeated runs of the set.
@@ -154,8 +158,6 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 ## 7. Proof (V1)
 
 A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, and no challenge on the job is open. The product is complete when every required job is proven.
-
-A validator checks the effect a job is meant to have, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page. Agents that judge success from surface signals produce false claims that sound certain.
 
 Proof is a query (see `proven_job_ids` in `schema.sql`). The `status` field on a job is a cache of that query and must never override it.
 
@@ -304,7 +306,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 
 | ID | Sign of a gap |
 |---|---|
-| E1 | Requirements exist only in prose, or tests cannot be matched to them. |
+| E1 | Requirements exist only in prose, tests cannot be matched to them, or criteria are never reviewed for what they leave out. |
 | E2 | The plan is fixed up front, a person dispatches every step, or new findings do not lead to follow-up work until someone notices. |
 | E3 | Tasks span many sessions, or depend on one agent's conversation history. |
 | E4 | Workers do not write back what they learn, later tasks or later runs rediscover it, or stale facts are passed on. |

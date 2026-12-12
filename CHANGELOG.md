@@ -6,8 +6,8 @@ ARTEMIS reviewed from the full paper rather than its abstract.
 
 **Changed**
 
-- **V1:** a validator checks the effect a job is meant to have, not a signal that usually comes with it. Agents in the study read surface signals, such as a redirect's success status, as proof.
-- **V7:** the model and its harness are versioned and evaluated as one unit, since the same model scored very differently in different harnesses. A difference between versions counts only when it holds across repeated runs. The evaluation set checks that agents finish the job rather than reporting the first plausible result and moving on.
+- **Verification now separates precision from completeness.** V1 owns whether a claim is true: checks assert the effect a job is meant to have, not a surface signal, since agents in the study read a redirect's success status as proof. E1 owns whether everything that matters is checked: criteria are reviewed for missing behaviors before tests are locked. In the study, agents reported early findings and moved on; in a factory a job stays unproven until its checks pass, so the remaining risk is incomplete criteria, not worker effort.
+- **V7:** the model and its harness are versioned and evaluated as one unit, since the same model scored very differently in different harnesses. A difference between versions counts only when it holds across repeated runs.
 - **WO5:** cost per proven job is also split by role where usage is tagged, since workers usually cost the most.
 - The ARTEMIS lesson in the README now reflects the full study.
 
