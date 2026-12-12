@@ -240,14 +240,14 @@
       "name": "ARTEMIS (Stanford Trinity)",
       "kind": "Research multi-agent penetration testing framework and study",
       "status": "active",
-      "last_reviewed": "2026-12-11",
+      "last_reviewed": "2026-12-12",
       "review_every_days": 30,
       "shaped": [
         "V1",
         "V7",
         "WO5"
       ],
-      "lessons": "Agents compared with professional penetration testers on a live network: strong on systematic enumeration, parallel work, and cost; weaker on false positives.",
+      "lessons": "Agents compared with professional penetration testers on a live network. The best setup beat most people at a fraction of the cost, using parallel sub-agents, a pre-built task list, per-task prompts, and staged triage (relevance, reproduction, severity). Weak spots: surface signals read as success, early findings reported instead of going deeper, and large score differences from the harness alone.",
       "notes": "",
       "watch": [
         {
@@ -269,6 +269,10 @@
         {
           "date": "2026-12-11",
           "note": "Abstract only; the full paper was not reachable. Sharpened V7 (compare with people from time to time) and WO5 (cost compared with people). Read the full paper at the next review."
+        },
+        {
+          "date": "2026-12-12",
+          "note": "Read the full paper (v2, ICLR 2026). Sharpened V1 (validators check the effect, not a surface signal), V7 (model and harness evaluated as one unit; differences must hold over repeated runs; the set checks agents finish the job rather than stopping at the first plausible result), and WO5 (split cost by role). Confirmed the earlier V7 and WO5 points."
         }
       ]
     }

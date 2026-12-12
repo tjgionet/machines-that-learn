@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0, 2026-12-12
+
+ARTEMIS reviewed from the full paper rather than its abstract.
+
+**Changed**
+
+- **V1:** a validator checks the effect a job is meant to have, not a signal that usually comes with it. Agents in the study read surface signals, such as a redirect's success status, as proof.
+- **V7:** the model and its harness are versioned and evaluated as one unit, since the same model scored very differently in different harnesses. A difference between versions counts only when it holds across repeated runs. The evaluation set checks that agents finish the job rather than reporting the first plausible result and moving on.
+- **WO5:** cost per proven job is also split by role where usage is tagged, since workers usually cost the most.
+- The ARTEMIS lesson in the README now reflects the full study.
+
+**Added**
+
+- `maintenance/ROADMAP.md`, the list of open work for the kit and its machinery. The ARTEMIS item is now done.
+- The Kit release workflow can be started from the Actions tab with a version number.
+
 ## 0.8.0, 2026-12-12
 
 The kit and the machinery that maintains it are now separate parts of the repository.

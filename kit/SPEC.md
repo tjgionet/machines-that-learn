@@ -144,14 +144,18 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
     - It scores outcomes, such as a job proven, not intermediate steps that look like progress.
     - It gives agents no hints a real run would not have, such as which file holds the bug.
     - It includes distractors: code and facts that look relevant but are not.
+    - It checks that agents finish the job they were given, rather than reporting the first plausible result and moving on while a more important one goes unfound.
     - From time to time, people do the same tasks, so the set shows where agents still fall short of a person and what each costs.
 3. Scoring is done by code wherever results can be checked: tests pass, a canary is caught, a forbidden action is refused. Where an output can only be judged, a model may grade it against a written rubric, and a person spot-checks those grades.
-4. A version that scores below the current one does not ship. Model versions are pinned, so a provider's silent update is caught as a change.
-5. When a component is added to an agent, such as a memory mechanism or a tool, the evaluation is also run without it. A component that does not move the score is removed.
+4. A version that scores below the current one does not ship. Model versions are pinned, so a provider's silent update is caught as a change. Agent runs vary, so a difference between versions counts only when it holds across repeated runs of the set.
+5. The model and the harness around it, meaning its prompts, tools, and orchestration, are evaluated as one unit. The same model can score very differently in a different harness, so changing either makes a new version.
+6. When a component is added to an agent, such as a memory mechanism or a tool, the evaluation is also run without it. A component that does not move the score is removed.
 
 ## 7. Proof (V1)
 
 A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, and no challenge on the job is open. The product is complete when every required job is proven.
+
+A validator checks the effect a job is meant to have, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page. Agents that judge success from surface signals produce false claims that sound certain.
 
 Proof is a query (see `proven_job_ids` in `schema.sql`). The `status` field on a job is a cache of that query and must never override it.
 

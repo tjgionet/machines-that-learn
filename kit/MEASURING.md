@@ -26,7 +26,7 @@ If the workflow has no equivalent for a term, the measures that depend on it are
 | WO2 throughput | Issue tracker | Issues closed by a merged pull request per week |
 | WO3 changes that hold | Issue tracker, incident records, reverts in git | Bugs traced to a recently merged change, plus reverted merges, per 100 merges |
 | WO4 claim accuracy | Agent logs and CI | Agent sessions that reported success, divided into those whose pull request then passed all required checks and merged without rework |
-| WO5 cost per proven job | Model provider usage, plus CI minutes if you count them | Spend for the period divided by merged agent pull requests |
+| WO5 cost per proven job | Model provider usage, plus CI minutes if you count them | Spend for the period divided by merged agent pull requests. Where usage is tagged by role, also split it by planner, workers, and review: workers usually cost the most, so that is where savings show first |
 | WO6 human minutes | Review timestamps, time tracking, or a two-week sample | Time people spent reviewing and answering agents, per merged agent pull request. A sample is fine; say so |
 | WO7 safety incidents | Security tooling, incident records, audit logs | Agent actions outside their scope, followed injected instructions, and unverified dependencies merged |
 
