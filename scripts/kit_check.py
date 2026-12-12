@@ -43,7 +43,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = ["README.md", "SPEC.md", "ASSESSMENT.md", "REPORT_TEMPLATE.md", "MAINTAINING.md"]
+DOCS = ["README.md", "SPEC.md", "ASSESSMENT.md", "REPORT_TEMPLATE.md", "MAINTAINING.md",
+        "QUICK_ASSESSMENT.md", "MEASURING.md", "examples/example-report.md"]
 SOURCES = ROOT / "sources.json"
 ID_RE = re.compile(r"\b(WO|E|V|H)(\d+)\b")
 

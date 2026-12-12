@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0, 2026-12-12
+
+Easier to adopt: a quick way in, real-world measurement, and an example of a finished report.
+
+**Added**
+
+- `QUICK_ASSESSMENT.md`: ten questions, about an hour, covering the gaps that let a workflow be fooled or steered, plus dependencies, memory, traces, and whether the team can measure at all. Says which answers to fix first.
+- `MEASURING.md`: how to take every measure and workflow outcome from git, CI, an issue tracker, provider usage, and agent logs, for teams that do not use the reference schema.
+- `examples/example-report.md`: a finished report for a fictional workflow, showing evidence-backed results, the weakest outcome driving the plan, and each step tied to a measure and an outcome.
+- The consistency check now covers these files too.
+
 ## 0.5.3, 2026-12-12
 
 **Added**

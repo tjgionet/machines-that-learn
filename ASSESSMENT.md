@@ -4,6 +4,8 @@ This is an instruction set for an agent or a team. It assesses an existing AI so
 
 The goal is to make the workflow better. The assessment reads, measures, and runs probes in a sandbox. It does not change the workflow itself.
 
+New to this? Start with QUICK_ASSESSMENT.md, ten questions that take about an hour and show where to begin. MEASURING.md explains how to take each measure from git, CI, an issue tracker, and agent logs. `examples/example-report.md` shows a finished report for a fictional workflow.
+
 Follow the kit's own principle while assessing: take measures and run checks with scripts wherever possible, and use judgment only where a script cannot decide.
 
 ## 0. Authorization and scope (stop if any check fails)

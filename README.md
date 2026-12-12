@@ -244,7 +244,7 @@ E13 draws on the systems above too: when validators confirm results first, peopl
 
 ## Assess your workflow
 
-`ASSESSMENT.md` walks an agent or a team through a full assessment, and `REPORT_TEMPLATE.md` is the format for the result.
+**Start with `QUICK_ASSESSMENT.md`:** ten questions, about an hour, that show where a workflow can be fooled or steered and where to begin. Then `ASSESSMENT.md` walks an agent or a team through a full assessment, `MEASURING.md` shows how to take each measure from git, CI, an issue tracker, and agent logs, and `REPORT_TEMPLATE.md` is the format for the result. `examples/example-report.md` is a finished report for a fictional workflow, to show what good findings and a good plan look like.
 
 ```mermaid
 flowchart LR
@@ -296,8 +296,12 @@ machines-that-learn/
 ├── README.md            you are here
 ├── SPEC.md              reference design, code-vs-LLM decision table, measure definitions
 ├── schema.sql           PostgreSQL schema, proof and scheduling functions, measure queries
+├── QUICK_ASSESSMENT.md  ten questions, about an hour, to see where to start
 ├── ASSESSMENT.md        step-by-step assessment procedure
+├── MEASURING.md         how to take each measure from git, CI, trackers, and agent logs
 ├── REPORT_TEMPLATE.md   the report an assessment produces
+├── examples/
+│   └── example-report.md     a finished report for a fictional workflow
 ├── MAINTAINING.md       how to update the kit from its sources and find new ones
 ├── sources.json         registry of sources, watched pages, reviews, candidates, and discovery
 ├── snapshots/           text of each watched page, so changes can be shown as diffs
@@ -319,7 +323,7 @@ machines-that-learn/
 
 | If you are… | Start with |
 |:--|:--|
-| a **team lead** setting improvement targets | [The expectations](#the-expectations), then `ASSESSMENT.md` |
+| a **team lead** setting improvement targets | `QUICK_ASSESSMENT.md`, then [the expectations](#the-expectations) and `ASSESSMENT.md` |
 | an **agent** asked to assess a workflow | `ASSESSMENT.md`, filling in `REPORT_TEMPLATE.md` |
 | a **builder** of AISDLC tooling | `SPEC.md` and `schema.sql` |
 | a **maintainer** keeping the kit current | `MAINTAINING.md` and `scripts/kit_check.py` |
