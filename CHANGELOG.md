@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1, 2026-12-11
+
+**Added**
+
+- A weekly GitHub Actions workflow, `kit-maintenance.yml`, that runs the maintenance checks on GitHub's machines with no server: consistency check, watched-page hashes committed to `sources.json`, and one maintenance issue kept up to date and closed when nothing needs attention.
+- `kit_check.py report`, which turns the check, due, and links results into that issue's Markdown and decides whether anything needs attention. Tested on first-run, changed-page, and quiet cases.
+
 ## 0.3.0, 2026-12-11
 
 First maintenance cycle, run with `MAINTAINING.md`.

@@ -1,0 +1,71 @@
+# Weekly maintenance for this kit, run on GitHub's machines: no server needed.
+# It checks the kit, fetches watched source pages, records their hashes, and keeps one
+# maintenance issue up to date with what needs a person's attention (see MAINTAINING.md).
+name: Kit maintenance
+
+on:
+  schedule:
+    - cron: "17 11 * * 1"   # Mondays 11:17 UTC
+  workflow_dispatch:        # run by hand from the Actions tab
+
+permissions:
+  contents: write           # commit recorded page hashes to sources.json
+  issues: write             # open, update, or close the maintenance issue
+
+concurrency:
+  group: kit-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Consistency check
+        run: python3 scripts/kit_check.py check --json > check.json || true
+
+      - name: Fetch watched pages and record hashes
+        run: python3 scripts/kit_check.py links --record --json > links.json
+
+      - name: Sources due and candidates waiting
+        run: python3 scripts/kit_check.py due --json > due.json
+
+      - name: Write report
+        id: report
+        run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --out report.md
+
+      - name: Commit recorded hashes
+        run: |
+          if ! git diff --quiet -- sources.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sources.json
+            git commit -m "Record watched-page hashes ($(date -u +%F))"
+            git push
+          fi
+
+      - name: Update the maintenance issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ steps.report.outputs.needs_attention }}
+        run: |
+          gh label create kit-maintenance --color 6f42c1 --description "Automated maintenance report" 2>/dev/null || true
+          num=$(gh issue list --label kit-maintenance --state open --json number --jq '.[0].number // empty')
+          if [ "$NEEDS" = "true" ]; then
+            if [ -n "$num" ]; then
+              gh issue edit "$num" --body-file report.md
+              gh issue comment "$num" --body "Report updated by the maintenance run on $(date -u +%F)."
+            else
+              gh issue create --title "Kit maintenance: items to review" --label kit-maintenance --body-file report.md
+            fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "Nothing needs attention as of $(date -u +%F)."
+          fi
+
+      - name: Fail the run if the kit is inconsistent
+        run: python3 scripts/kit_check.py check

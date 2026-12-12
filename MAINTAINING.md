@@ -12,6 +12,12 @@ The kit follows its own rule here. `scripts/kit_check.py` computes what code can
 4. Never reuse an ID. A retired expectation keeps its ID, marked retired in `CHANGELOG.md`.
 5. Run `python3 scripts/kit_check.py check` before and after every change. It must pass before release.
 
+## Automatic weekly run
+
+A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mechanical part of this procedure every Monday on GitHub's machines, so no server is needed. It runs the consistency check, fetches every watched page, commits the recorded hashes to `sources.json`, and keeps one open issue, labeled `kit-maintenance`, listing what needs attention: consistency problems, changed pages, sources due, and candidates waiting. When nothing needs attention, it closes the issue. To run it now, open the Actions tab, choose "Kit maintenance", and select "Run workflow".
+
+The issue is the starting point for sections 2 to 4 below. Its first run records a baseline, so changed pages appear from the second run on.
+
 ## 1. Check the kit
 
 ```bash

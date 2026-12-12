@@ -277,6 +277,7 @@ Agentic systems change monthly, so the kit has a maintenance loop of its own, bu
 - **`sources.json`** lists every system studied, the pages to watch, when each was last reviewed, and which expectations it shaped. It also holds candidate sources waiting for review, and the channels where new ones tend to appear.
 - **`scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that have changed, and records reviews and new candidates.
 - **`MAINTAINING.md`** is the procedure, for a person or an agent: review what is due, find new sources, turn a lesson into an expectation, and release.
+- **A scheduled GitHub Actions workflow** runs the checks every Monday on GitHub's machines, with no server to run. It records page hashes and keeps one maintenance issue listing what needs attention, closing it when nothing does. Start it by hand from the Actions tab at any time.
 - **`CHANGELOG.md`** records what changed in each version.
 
 ```bash
@@ -300,7 +301,9 @@ machines-that-learn/
 ├── sources.json         registry of sources, watched pages, reviews, and candidates
 ├── CHANGELOG.md         what changed in each version
 ├── scripts/
-│   └── kit_check.py     consistency checks and source tracking
+│   └── kit_check.py     consistency checks, source tracking, and maintenance reports
+├── .github/workflows/
+│   └── kit-maintenance.yml   weekly maintenance run on GitHub Actions
 └── assets/              banner images
 ```
 
