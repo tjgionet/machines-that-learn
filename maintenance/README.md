@@ -1,6 +1,6 @@
 # Maintaining the Kit
 
-This folder is the machinery that keeps the kit in `kit/` current. You do not need any of it to use the kit. Commands below run from the repository root.
+This folder is the machinery that keeps the kit in `kit/` current. You do not need any of it to use the kit. Commands below run from the repository root. Open work for the kit and this machinery is tracked in `ROADMAP.md` in this folder.
 
 This is an instruction set for a maintainer, person or agent. It keeps the kit current: re-reading the systems it learned from, finding new ones, turning lessons into expectations, and releasing changes. Terms are defined in the README glossary.
 
