@@ -9,8 +9,9 @@ on:
   workflow_dispatch:        # run by hand from the Actions tab
 
 permissions:
-  contents: write           # commit recorded page hashes to sources.json
+  contents: write           # commit recorded pages, discoveries, and agent changes
   issues: write             # open, update, or close the maintenance issue
+  pull-requests: write      # open a pull request for changes the agent may not apply alone
   actions: write            # re-enable this workflow, so GitHub's 60-day inactivity rule never switches it off
 
 concurrency:
@@ -20,6 +21,13 @@ concurrency:
 jobs:
   maintain:
     runs-on: ubuntu-latest
+    env:
+      # The review agent runs only when this secret is set. See MAINTAINING.md.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      KIT_AUTONOMY: ${{ vars.KIT_AUTONOMY || 'auto' }}
+      KIT_PROPOSER_MODEL: ${{ vars.KIT_PROPOSER_MODEL }}
+      KIT_REVIEWER_MODEL: ${{ vars.KIT_REVIEWER_MODEL }}
+      KIT_MAX_CALLS: ${{ vars.KIT_MAX_CALLS }}
     steps:
       - uses: actions/checkout@v4
 
@@ -48,19 +56,52 @@ jobs:
       - name: Sources due and candidates waiting
         run: python3 scripts/kit_check.py due --json > due.json
 
+      - name: Review agent
+        id: agent
+        run: python3 scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
+
+      - name: Refresh after the agent
+        run: |
+          python3 scripts/kit_check.py check --json > check.json || true
+          python3 scripts/kit_check.py due --json > due.json
+
       - name: Write report
         id: report
         run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
 
-      - name: Commit recorded pages and discoveries
+      - name: Commit recorded pages, discoveries, and agent changes
         run: |
-          git add sources.json snapshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources.json snapshots logs CHANGELOG.md README.md SPEC.md ASSESSMENT.md REPORT_TEMPLATE.md
           if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Record watched pages and discoveries ($(date -u +%F))"
+            if [ "${{ steps.agent.outputs.agent_action }}" = "commit" ] || [ "${{ steps.agent.outputs.agent_action }}" = "pr" ]; then
+              msg="Automated maintenance: recorded pages, discoveries, and reviewed changes ($(date -u +%F))"
+            else
+              msg="Record watched pages and discoveries ($(date -u +%F))"
+            fi
+            git commit -m "$msg"
             git push
           fi
+
+      - name: Open a pull request for held changes
+        if: steps.agent.outputs.agent_action == 'pr'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="kit-agent/$(date -u +%Y%m%d-%H%M)"
+          git checkout -b "$branch"
+          python3 scripts/kit_agent.py apply-held --status agent-status.json
+          gh label create kit-agent --color 0e8a16 --description "Changes proposed by the review agent" 2>/dev/null || true
+          git add README.md SPEC.md ASSESSMENT.md REPORT_TEMPLATE.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Review agent: changes held for a person to review ($(date -u +%F))"
+            git push -u origin "$branch"
+            gh pr create --title "Review agent: changes held for review ($(date -u +%F))" --body-file agent-pr.md --label kit-agent
+          else
+            gh issue create --title "Review agent: proposals held for review ($(date -u +%F))" --body-file agent-pr.md --label kit-agent
+          fi
+          git checkout main
 
       - name: Update the maintenance issue
         env:

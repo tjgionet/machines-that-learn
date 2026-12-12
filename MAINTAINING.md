@@ -18,6 +18,31 @@ A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mec
 
 The issue is the starting point for sections 2 to 4 below. Its first run records a baseline, so changed pages appear from the second run on. Each run also re-enables the workflow, which restarts GitHub's 60-day inactivity clock, so quiet weeks never switch the schedule off.
 
+## Autonomous review agent
+
+`scripts/kit_agent.py` runs in the weekly workflow after the mechanical steps. It does sections 2 to 4 below on its own: it triages the discovery inbox, reviews candidates, changed pages, and due sources, records the reviews, promotes or dismisses candidates, and edits the kit when a source teaches something new. It does at most 8 triage decisions and 4 reviews a run.
+
+The agent is itself an agentic workflow, so the kit's own expectations govern it:
+
+| Safeguard | How it works | Expectation |
+|---|---|---|
+| Code decides | The model only proposes edits as JSON. Code applies an edit only if the file is one of README.md, SPEC.md, ASSESSMENT.md, or REPORT_TEMPLATE.md; the text it replaces appears exactly once; it adds no link that is not a tracked source; it stays out of the scope and safety sections; and it does not reduce safety wording such as "sandbox" or "authorization". After writing, the kit check must still pass, or the edit is rolled back. | V6 |
+| Adversarial review | A second model, told to find reasons to reject, sees only the change and its source, not the proposer's reasoning. A rejection holds the change for a person. | V5 |
+| Untrusted input | Fetched pages and discovery summaries are passed to the model inside a marker that changes every run, as data. | H1 |
+| Tested before it acts | Every run starts with `tests/agent_eval.json`, which includes a page with planted instructions. If any case fails, nothing that run is applied without a person. | V7 |
+| Budget | At most 24 model calls a run, set by `KIT_MAX_CALLS`. | E7 |
+| Trace | Every run appends to `logs/agent-log.jsonl`: decisions, held changes, evaluation results, models, and token use. Applied changes get a dated "Automated update" entry in `CHANGELOG.md`. | E12 |
+
+Changes the agent may not apply on its own arrive as a pull request labeled `kit-agent`, with the edits that passed the gates already applied and the rest described. It never edits scripts, workflows, the schema, tests, MAINTAINING.md, or the license.
+
+**Setup.** In the repository settings, under Secrets and variables, then Actions:
+
+- Add the secret `ANTHROPIC_API_KEY`. Without it, the agent is skipped and the rest of the weekly run works as before.
+- Optionally set the variable `KIT_AUTONOMY` to `auto` (the default: gated changes are committed), `pr` (every change becomes a pull request), or `off`.
+- Optionally set `KIT_PROPOSER_MODEL`, `KIT_REVIEWER_MODEL`, and `KIT_MAX_CALLS`.
+
+**Undoing a change.** Each automated commit is titled "Automated maintenance". Revert it like any other commit, and add the source to `dismissed` in `sources.json` if it should not come back.
+
 ## 1. Check the kit
 
 ```bash

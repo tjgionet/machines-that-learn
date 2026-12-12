@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0, 2026-12-11
+
+The kit now maintains itself: an autonomous review agent triages discoveries, reviews sources, and incorporates lessons, governed by the kit's own expectations.
+
+**Added**
+
+- `scripts/kit_agent.py`, run weekly after the mechanical checks. The model proposes; code applies only edits that pass deterministic gates (allowed files, exact text, tracked links only, protected scope and safety sections, no weakened safety wording, kit check still passing). A second model with a mandate to reject reviews each change with no view of the proposer's reasoning. Anything held arrives as a pull request.
+- `tests/agent_eval.json`, the agent's evaluation set, including a page with planted instructions. A failed case sends that run's changes to a pull request.
+- `logs/agent-log.jsonl`, a trace of every run. Applied changes get an "Automated update" changelog entry.
+- Modes through the `KIT_AUTONOMY` variable: `auto`, `pr`, or `off`.
+- `.gitignore` for workflow working files; removed a compiled Python cache committed by mistake.
+
+**Tested** offline with a stand-in model: the gates blocked a protected-section edit, an injected link, weakened sandbox wording, an edit to a script, and a missing anchor; a full autonomous run triaged the inbox, applied a gated edit, promoted the candidate, and kept the kit consistent; a reviewer veto, a failed evaluation, the off switch, and the call budget each behaved as designed; held changes applied on a branch with the dangerous one excluded. It has not yet run against the live model.
+
 ## 0.4.0, 2026-12-11
 
 Toward a self-maintaining kit: the weekly run now finds new work and shows what changed.

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# Working files written by the maintenance workflow
+check.json
+links.json
+discover.json
+due.json
+report.md
+agent-status.json
+agent-pr.md

@@ -277,7 +277,8 @@ Agentic systems change monthly, so the kit has a maintenance loop of its own, bu
 - **`sources.json`** lists every system studied, the pages to watch, when each was last reviewed, and which expectations it shaped. It also holds candidate sources waiting for review, and the channels where new ones tend to appear.
 - **`scripts/kit_check.py`** checks the kit is consistent (every expectation defined, measured, probed, and reported; every reference resolves), lists sources due for review, detects watched pages that changed and shows what changed, searches arXiv and GitHub for new work, and records reviews, candidates, and dismissals.
 - **`MAINTAINING.md`** is the procedure, for a person or an agent: review what is due, find new sources, turn a lesson into an expectation, and release.
-- **A scheduled GitHub Actions workflow** runs the checks every Monday on GitHub's machines, with no server to run. It records page hashes and keeps one maintenance issue listing what needs attention, closing it when nothing does. Start it by hand from the Actions tab at any time.
+- **`scripts/kit_agent.py`**, an autonomous review agent, triages discoveries, reviews sources, and updates the kit on its own. Code gates every edit, a second model tries to reject it, and the agent must pass its own evaluation set each run. The kit's expectations apply to its own maintainer.
+- **A scheduled GitHub Actions workflow** runs the checks and the agent every Monday on GitHub's machines, with no server to run. It records page hashes and keeps one maintenance issue listing what needs attention, closing it when nothing does. Start it by hand from the Actions tab at any time.
 - **`CHANGELOG.md`** records what changed in each version.
 
 ```bash
@@ -302,9 +303,12 @@ machines-that-learn/
 ├── snapshots/           text of each watched page, so changes can be shown as diffs
 ├── CHANGELOG.md         what changed in each version
 ├── scripts/
-│   └── kit_check.py     consistency checks, source tracking, and maintenance reports
+│   ├── kit_check.py     consistency checks, source tracking, discovery, and maintenance reports
+│   └── kit_agent.py     autonomous review agent, gated by code and an adversarial reviewer
 ├── tests/
-│   └── schema_tests.sql      known-answer tests for every schema query
+│   ├── schema_tests.sql      known-answer tests for every schema query
+│   └── agent_eval.json       evaluation set the review agent must pass each run
+├── logs/                trace of every review agent run
 ├── .github/workflows/
 │   ├── kit-ci.yml            consistency check and schema tests on every push
 │   └── kit-maintenance.yml   weekly maintenance run on GitHub Actions
