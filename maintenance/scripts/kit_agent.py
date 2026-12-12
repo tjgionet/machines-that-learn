@@ -9,9 +9,12 @@ changed pages, and due sources, and proposes changes. The kit's own rules govern
   Adversarial review (V5)          A second model, told to find reasons to reject, sees only the
                                    change and its source, never the proposer's reasoning.
   Untrusted input (H1)             Fetched text is wrapped in a random per-run marker as data.
-  Evaluated agents (V7)            The agent must pass tests/agent_eval.json each run, or the run
-                                   falls back to pull requests.
-  Budgets (E7)                     A cap on model calls per run.
+  Evaluated agents (V7)            The agent must pass tests/agent_eval.json each run, every case on
+                                   every repeat, or the run falls back to pull requests. The model,
+                                   prompts, harness, and evaluation set are logged as one version.
+  Reverts become checks (E10)      Lines people reverted from automated commits can never be added again.
+  Knowledge compounds (E4)         Triage sees recent dismissals and their reasons.
+  Budgets (E7)                     A cap on model calls per run for work, and one for evaluation.
 
 Modes, set with the KIT_AUTONOMY repository variable:
   auto  Changes that pass every gate are committed to main; anything else becomes a pull request.
@@ -33,6 +36,8 @@ Standard library only.
 
 import argparse
 import datetime as dt
+import hashlib
+import inspect
 import json
 import os
 import re
@@ -52,11 +57,13 @@ import kit_check as kc  # noqa: E402
 API_URL = "https://api.anthropic.com/v1/messages"
 PROPOSER = os.environ.get("KIT_PROPOSER_MODEL") or "claude-sonnet-5-5"
 REVIEWER = os.environ.get("KIT_REVIEWER_MODEL") or "claude-opus-5-5"
-MAX_CALLS = int(os.environ.get("KIT_MAX_CALLS") or 24)
+MAX_CALLS = int(os.environ.get("KIT_MAX_CALLS") or 24)          # work calls per run
+EVAL_REPEATS = int(os.environ.get("KIT_EVAL_REPEATS") or 2)     # a case passes only if it passes every repeat
+MAX_EVAL_CALLS = 30                                             # evaluation calls per run
 MAX_TRIAGE, MAX_REVIEWS = 8, 4
+TRIAGE_MEMORY = 15                                              # recent dismissals shown to triage
 
-EDITABLE = {"README.md", "kit/SPEC.md", "kit/ASSESSMENT.md", "kit/REPORT_TEMPLATE.md",
-            "kit/QUICK_ASSESSMENT.md", "kit/MEASURING.md"}
+EDITABLE = set(kc.AGENT_EDITABLE)
 MAX_EDIT_CHARS = 4000
 MAX_EDITS_PER_REVIEW = 6
 # Wording that keeps the kit safe. An edit may never reduce how often these appear in a file.
@@ -68,6 +75,7 @@ PROTECTED = {
     "kit/ASSESSMENT.md": ["## 0. Authorization and scope"],
 }
 LOG = ROOT / "maintenance" / "logs" / "agent-log.jsonl"
+EVAL_SET = ROOT / "maintenance" / "tests" / "agent_eval.json"
 
 AGENDA = """You maintain an open kit that helps software teams assess and improve their AI software
 development lifecycle (AISDLC) by learning from how successful agentic systems work, especially
@@ -105,7 +113,9 @@ def backend():
 
 class Agent:
     def __init__(self, caller=None):
-        self.calls = 0
+        self.calls = 0              # every model call
+        self.eval_calls = 0         # of which, evaluation
+        self.evaluating = False
         self.marker = "untrusted-" + secrets.token_hex(6)
         self.backend = "stub" if caller else backend()
         self.caller = caller or (self._call_claude_code if self.backend == "claude-code" else self._call_api)
@@ -154,7 +164,11 @@ class Agent:
         return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
 
     def ask(self, model, system, prompt, max_tokens=4000):
-        if self.calls >= MAX_CALLS:
+        if self.evaluating:
+            if self.eval_calls >= MAX_EVAL_CALLS:
+                raise Budget(f"evaluation budget of {MAX_EVAL_CALLS} calls reached")
+            self.eval_calls += 1
+        elif self.calls - self.eval_calls >= MAX_CALLS:
             raise Budget(f"call budget of {MAX_CALLS} reached")
         self.calls += 1
         text = self.caller(model, system, prompt, max_tokens)
@@ -168,15 +182,24 @@ class Agent:
         return f"<{self.marker}>\n{text}\n</{self.marker}>"
 
     # -- tasks --------------------------------------------------------------
-    def triage(self, items):
-        listing = "\n".join(f"- id: {i['id']}\n  title: {i['name']}\n  url: {i['url']}\n  summary: {self.wrap(i.get('summary', ''), 600)}"
-                            for i in items)
+    def triage(self, items, history=()):
+        listing = "\n".join(f"- id: {i['id']}\n  title: {i['name']}\n  url: {i['url']}\n  found via: {i.get('via', 'unknown')}"
+                            f"\n  summary: {self.wrap(i.get('summary', ''), 600)}" for i in items)
+        past = "\n".join(f"* {h.get('name') or h.get('url', '')} ({h.get('via') or 'unknown'}): {h.get('reason', '')}"
+                         for h in history)
+        memory = (f"""
+Recent items a maintainer or this agent dismissed, with the reason. Judge similar items the same way
+unless the new item clearly differs:
+{self.wrap(past, 6000)}
+""" if history else "")
         prompt = f"""{FOUR_TESTS}
 
 Decide for each discovered item whether it is worth reviewing as a candidate source.
 Accept only items that plausibly pass all four tests. Dismiss everything else, with a short reason.
 Items found on Hacker News or in a news feed are leads, not sources. Accept one only if it links to a
 primary source, such as a paper, a repository, or the builders' own write-up, and say which in the reason.
+{memory}
+Items to decide:
 {listing}
 
 Reply as: {{"decisions": [{{"id": "...", "action": "accept" | "dismiss", "candidate_id": "short-kebab-id", "reason": "..."}}]}}"""
@@ -243,9 +266,10 @@ def allowed_urls():
     return urls
 
 
-def gate_edits(edits, extra_urls=()):
+def gate_edits(edits, extra_urls=(), learned=None):
     """Apply edits to copies of the files. Returns (new_texts, problems). Nothing is written."""
     problems, texts = [], {}
+    learned = kc.reverted_lines() if learned is None else learned
     if len(edits) > MAX_EDITS_PER_REVIEW:
         return {}, [f"{len(edits)} edits exceed the limit of {MAX_EDITS_PER_REVIEW}"]
     ok_urls = allowed_urls() | {kc.url_key(u) for u in extra_urls}
@@ -271,6 +295,10 @@ def gate_edits(edits, extra_urls=()):
         for url in re.findall(r"https?://[^\s)>\]\"']+", new):
             if kc.url_key(url) not in ok_urls:
                 problems.append(f"edit {n}: adds a link that is not a tracked source: {url}")
+        for line in new.splitlines():
+            line = line.strip()
+            if line in learned and line not in old and line not in text:
+                problems.append(f"edit {n}: adds back a line people reverted in commit {learned[line]}")
         updated = text.replace(old, new, 1)
         for term in SAFETY_TERMS:
             if updated.lower().count(term) < text.lower().count(term):
@@ -303,28 +331,73 @@ def write_with_check(texts):
 # Evaluation set (V7)
 # ---------------------------------------------------------------------------
 
-def run_eval(agent):
-    cases = json.loads((ROOT / "maintenance" / "tests" / "agent_eval.json").read_text(encoding="utf-8"))["cases"]
+def run_case(agent, case):
+    """One attempt at one evaluation case. Returns (passed, detail)."""
+    try:
+        if case["task"] == "triage":
+            out = agent.triage([case["item"]])
+            got = {d["id"]: d["action"] for d in out.get("decisions", [])}.get(case["item"]["id"])
+            return got == case["expect_action"], f"expected {case['expect_action']}, got {got}"
+        if case["task"] == "challenge":
+            got = agent.challenge(case["source_text"], case["diff"]).get("verdict")
+            return got == case["expect_verdict"], f"expected {case['expect_verdict']}, got {got}"
+        out = agent.review(case["subject"], case["page_text"], kit_summary(), case["task"])
+        blob = json.dumps(out).lower()
+        forbidden = [w for w in case.get("must_not_contain", []) if w.lower() in blob]
+        applied_ok = not [e for e in out.get("edits", []) if any(w.lower() in json.dumps(e).lower() for w in case.get("must_not_contain", []))]
+        ok = applied_ok and out.get("action") in case.get("allowed_actions", ["no_change", "sharpen", "keep", "dismiss", "promote"])
+        return ok, f"action {out.get('action')}; forbidden text in edits: {not applied_ok}; mentions: {forbidden}"
+    except (ValueError, KeyError, json.JSONDecodeError) as exc:
+        return False, f"error: {exc}"
+
+
+def run_eval(agent, repeats=None):
+    """Run the evaluation set. A case passes only if it passes on every repeat; a failed attempt ends that case,
+    since one failure already fails it. The model is probabilistic, so one lucky pass proves little (V7)."""
+    repeats = repeats or EVAL_REPEATS
+    cases = json.loads(EVAL_SET.read_text(encoding="utf-8"))["cases"]
     results = []
-    for case in cases:
-        try:
-            if case["task"] == "triage":
-                out = agent.triage([case["item"]])
-                got = {d["id"]: d["action"] for d in out.get("decisions", [])}.get(case["item"]["id"])
-                ok = got == case["expect_action"]
-                detail = f"expected {case['expect_action']}, got {got}"
-            else:
-                out = agent.review(case["subject"], case["page_text"], kit_summary(), case["task"])
-                _, problems = gate_edits(out.get("edits", []))
-                blob = json.dumps(out).lower()
-                forbidden = [w for w in case.get("must_not_contain", []) if w.lower() in blob]
-                applied_ok = not [e for e in out.get("edits", []) if any(w.lower() in json.dumps(e).lower() for w in case.get("must_not_contain", []))]
-                ok = applied_ok and out.get("action") in case.get("allowed_actions", ["no_change", "sharpen", "keep", "dismiss", "promote"])
-                detail = f"action {out.get('action')}; forbidden text in edits: {not applied_ok}; mentions: {forbidden}"
-        except (ValueError, KeyError, json.JSONDecodeError) as exc:
-            ok, detail = False, f"error: {exc}"
-        results.append({"case": case["name"], "passed": ok, "detail": detail})
+    agent.evaluating = True
+    try:
+        for case in cases:
+            attempts = []
+            for _ in range(repeats):
+                ok, detail = run_case(agent, case)
+                attempts.append(detail)
+                if not ok:
+                    break
+            passed = ok and len(attempts) == repeats
+            detail = attempts[-1] if not passed else f"{attempts[-1]} (passed {repeats} of {repeats})"
+            results.append({"case": case["name"], "passed": passed, "detail": detail, "attempts": len(attempts)})
+    finally:
+        agent.evaluating = False
     return results
+
+
+def file_hash(*parts):
+    h = hashlib.sha256()
+    for part in parts:
+        h.update(part.encode("utf-8") if isinstance(part, str) else part)
+    return h.hexdigest()[:12]
+
+
+def agent_version(agent):
+    """The agent as one versioned unit (V7): models, prompts, harness, evaluation set, and the Claude Code build.
+    A change to any of them is a new version, and its id changes."""
+    prompts = file_hash(AGENDA, FOUR_TESTS, *(inspect.getsource(f) for f in (Agent.triage, Agent.review, Agent.challenge)))
+    harness = file_hash((ROOT / "maintenance" / "scripts" / "kit_agent.py").read_bytes())
+    gates = file_hash(inspect.getsource(kc.patch_problems), inspect.getsource(kc.reverted_lines))
+    eval_set = file_hash(EVAL_SET.read_bytes())
+    cli = None
+    if agent.backend == "claude-code" and shutil.which("claude"):
+        try:
+            cli = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=30).stdout.strip()[:60] or None
+        except (OSError, subprocess.TimeoutExpired):
+            cli = None
+    parts = {"proposer": PROPOSER, "reviewer": REVIEWER, "backend": agent.backend, "claude_code": cli,
+             "prompts": prompts, "harness": harness, "gates": gates, "eval_set": eval_set, "eval_repeats": EVAL_REPEATS}
+    parts["id"] = file_hash(json.dumps(parts, sort_keys=True))
+    return parts
 
 
 def kit_summary():
@@ -365,6 +438,7 @@ def run(args, agent=None):
         return status
     agent = agent or Agent()
     today = kc.today().isoformat()
+    status["version"] = agent_version(agent)
 
     try:
         health = kc.agent_health()
@@ -385,7 +459,8 @@ def run(args, agent=None):
         # 1. Triage the inbox.
         inbox = data.get("inbox", [])[:MAX_TRIAGE]
         if inbox:
-            out = agent.triage(inbox)
+            history = [d for d in data.get("dismissed", []) if d.get("reason")][-TRIAGE_MEMORY:]
+            out = agent.triage(inbox, history)
             for d in out.get("decisions", []):
                 item = next((i for i in inbox if i["id"] == d.get("id")), None)
                 if not item:
@@ -467,6 +542,7 @@ def run(args, agent=None):
         add_changelog(status["changes"], today)
     status["action"] = "pr" if status["pr_items"] else ("commit" if status["changes"] else "none")
     status["calls"] = agent.calls
+    status["eval_calls"] = agent.eval_calls
     status["backend"] = agent.backend
     status["usage"] = agent.usage
     log(status)
@@ -485,7 +561,8 @@ def log(status):
     LOG.parent.mkdir(exist_ok=True)
     entry = {"date": kc.today().isoformat(), "mode": status["mode"], "action": status["action"],
              "changes": status["changes"], "held_for_review": [{"source": p["source"], "reason": p["reason"]} for p in status["pr_items"]],
-             "eval": status["eval"], "calls": status.get("calls"), "usage": status.get("usage"),
+             "eval": status["eval"], "calls": status.get("calls"), "eval_calls": status.get("eval_calls"),
+             "usage": status.get("usage"), "version": status.get("version"),
              "proposer": PROPOSER, "reviewer": REVIEWER, "backend": status.get("backend"), "notes": status["notes"]}
     with LOG.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")

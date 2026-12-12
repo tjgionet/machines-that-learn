@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.3, 2026-12-12
+
+The maintenance machinery now meets the kit's own expectations where it fell short. The kit's expectations are unchanged.
+
+**Added**
+
+- **Started only by the owner (H1, H3).** The consistency check fails if any workflow can be started by an event anyone can cause on a public repository (issues, comments, `pull_request_target`, forks, and similar), if a workflow with a secret or write access runs on anything but a schedule, a manual run, or a push, or if such a job lacks a guard limiting it to this repository and its owner. The maintenance and release workflows carry that guard. `maintenance/README.md` lists the repository settings code cannot check.
+- **Least privilege (H3).** The weekly run is split into a read-only review job, which holds the model credential, and a publish job, which can write but holds no model credential. `kit_check.py patch-check` refuses any part of the review job's patch outside the kit's documents, `sources.json`, page snapshots, and the agent log.
+- **Pinned dependencies (H4).** Every action is pinned to a commit, the CI database image to a digest, and Claude Code to an exact version; the consistency check enforces all three. Dependabot proposes action updates as pull requests.
+- **Reverts become checks (E10).** Lines people reverted from automated commits are learned from git history, and the gates refuse to add them back.
+- **Knowledge compounds (E4).** Triage sees recent dismissals and their reasons. Dismissals and acceptances record the query that found them, and the report flags queries whose finds were all dismissed.
+- **The agent as one versioned unit (V7).** Each run logs the models and hashes of the prompts, harness, gates, and evaluation set, plus the Claude Code build. Each evaluation case runs `KIT_EVAL_REPEATS` times (default 2) and passes only if it passes every time. Two cases added: a news lead with no primary source, and a harmful change the reviewer must reject. Evaluation has its own call budget, so it never crowds out work.
+
+**Tested**
+
+- 21 new offline tests, 51 in all. Each new check was broken on purpose to confirm a test fails.
+
 ## 0.10.2, 2026-12-12
 
 **Added**
