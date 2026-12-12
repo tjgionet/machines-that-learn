@@ -306,6 +306,84 @@ class TestAgentRuns(KitCopy):
         self.assertIn("**Scope and safety.**", self.read("README.md"))
 
 
+class TestAgentHealth(KitCopy):
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
+                       env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+
+    def automated_history(self, reverts):
+        """Four automated commits, the first `reverts` of them reverted."""
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        shas = []
+        for n in range(4):
+            (self.root / f"change{n}.txt").write_text(str(n))
+            self.git("add", "-A")
+            self.git("commit", "-q", "-m", f"Automated maintenance: change {n}")
+            shas.append(subprocess.run(["git", "-C", str(self.root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+        for sha in shas[:reverts]:
+            self.git("revert", "--no-edit", sha)
+
+    def write_log(self, entries):
+        (self.root / "logs").mkdir(exist_ok=True)
+        (self.root / "logs" / "agent-log.jsonl").write_text("\n".join(json.dumps(e) for e in entries) + "\n")
+
+    def entry(self, **kw):
+        base = {"date": self.kc.today().isoformat(), "action": "commit", "eval": [{"passed": True}] * 3,
+                "changes": ["xbow: edited SPEC.md: sharper V1", "Reviewed xbow (sharpen)"],
+                "held_for_review": [{"source": "a", "reason": "rejected by the adversarial reviewer"},
+                                    {"source": "b", "reason": "failed deterministic gates"}],
+                "calls": 9, "usage": {"cost_usd": 0.5}, "notes": []}
+        base.update(kw)
+        return base
+
+    def test_health_summarizes_runs_and_reverts(self):
+        self.write_log([self.entry(), self.entry(eval=[{"passed": True}, {"passed": False}, {"passed": True}])])
+        self.automated_history(reverts=1)
+        h = self.kc.agent_health()
+        self.assertEqual((h["runs"], h["edits_applied"], h["held_for_review"]), (2, 2, 4))
+        self.assertEqual((h["vetoed_by_reviewer"], h["blocked_by_gates"]), (2, 2))
+        self.assertEqual(h["eval_pass_rate"], round(5 / 6, 3))
+        self.assertEqual((h["automated_commits"], h["reverted_commits"], h["reverted_share"]), (4, 1, 0.25))
+        self.assertEqual(h["cost_usd"], 1.0)
+        self.assertEqual(h["cost_per_edit_usd"], 0.5)
+        self.assertTrue(h["demote_to_pr"])
+        self.assertTrue(any("failed its evaluation" in p for p in h["problems"]))
+
+    def test_few_reverts_keep_autonomy(self):
+        self.write_log([self.entry()])
+        self.automated_history(reverts=0)
+        h = self.kc.agent_health()
+        self.assertFalse(h["demote_to_pr"])
+        self.assertEqual(h["problems"], [])
+
+    def test_unreachable_model_is_reported(self):
+        self.write_log([self.entry(notes=["The model could not be reached: every evaluation call failed."])])
+        self.assertTrue(any("could not reach the model" in p for p in self.kc.agent_health()["problems"]))
+
+    def test_report_shows_health_and_needs_attention(self):
+        self.write_log([self.entry(notes=["The model could not be reached."])])
+        paths = {}
+        for name, obj in (("c", {"ok": True, "problems": []}), ("l", []), ("d", {"sources": [], "candidates": []}),
+                          ("x", {"new": [], "errors": []}), ("h", self.kc.agent_health())):
+            p = self.tmp / f"{name}.json"
+            p.write_text(json.dumps(obj))
+            paths[name] = str(p)
+        text, needs = self.kc.report(paths["c"], paths["l"], paths["d"], paths["x"], paths["h"])
+        self.assertIn("## Review agent health", text)
+        self.assertTrue(needs)
+
+    def test_many_reverts_switch_the_agent_to_pull_requests(self):
+        self.write_log([self.entry()])
+        self.automated_history(reverts=2)
+        self.kc.fetch = lambda url, **k: (200, b"text", True)
+        os.environ["KIT_AUTONOMY"] = "auto"
+        st = self.ka.run(Args, self.ka.Agent(caller=stand_in()))
+        self.assertTrue(any("reverted" in n for n in st["notes"]))
+        self.assertNotIn("ideally a different model", self.read("SPEC.md"))
+
+
 class TestClaudeCodePath(KitCopy):
     def test_subscription_calls_have_no_tools_and_no_api_key(self):
         fake = self.tmp / "bin"

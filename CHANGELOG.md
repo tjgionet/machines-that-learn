@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0, 2026-12-12
+
+The kit now measures its own maintainer with its own outcomes.
+
+**Added**
+
+- `kit_check.py agent-health`: runs, unreachable runs, evaluation pass rate, edits applied, changes held, vetoed, and blocked, model cost per applied edit, and the share of automated commits people reverted, over the last 56 days.
+- A "Review agent health" section in the weekly maintenance issue, flagged when the model was unreachable, the evaluation failed, or reverts are high.
+- Self-correction by code: if people revert more than 20% of the agent's automated commits (at least three in the window), it sends every change to a pull request until the share falls.
+- The maintenance workflow checks out full history so reverts can be counted.
+- Five new offline tests, using a scratch git history with reverted commits. 28 tests in all.
+
 ## 0.6.0, 2026-12-12
 
 Easier to adopt: a quick way in, real-world measurement, and an example of a finished report.

@@ -20,6 +20,9 @@ Usage:
                                                   Move an inbox item into the candidates.
   python3 scripts/kit_check.py dismiss ID --reason TEXT
                                                   Drop an inbox item or candidate, and never suggest it again.
+  python3 scripts/kit_check.py agent-health [--days 56]
+                                                  How the review agent has been doing: runs, evaluation, edits
+                                                  applied and held, gate blocks, cost, and reverted changes.
   python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
                                                   Write a Markdown maintenance report from the JSON outputs
                                                   of check, links, and due. Used by the scheduled workflow.
@@ -35,6 +38,7 @@ import hashlib
 import html.parser
 import json
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -547,10 +551,94 @@ def promote(sid, shaped):
 
 
 # ---------------------------------------------------------------------------
+# agent health
+# ---------------------------------------------------------------------------
+
+AGENT_LOG = ROOT / "logs" / "agent-log.jsonl"
+AUTOMATED_PREFIX = "Automated maintenance:"
+REVERT_LIMIT = 0.2          # above this share of reverted automated commits, the agent drops to pull requests
+REVERT_MIN_COMMITS = 3      # ... once it has at least this many automated commits in the window
+
+
+def _automated_commits_and_reverts(since):
+    """Automated commits since a date, and which of them were later reverted, from git history."""
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "log", f"--since={since}", "--format=%H%x1f%s%x1f%b%x1e"],
+                             capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None
+    if out.returncode != 0:
+        return None, None
+    automated, reverted_ids = set(), set()
+    for record in out.stdout.split("\x1e"):
+        parts = record.strip("\n").split("\x1f")
+        if len(parts) < 3:
+            continue
+        sha, subject, body = parts
+        if subject.startswith(AUTOMATED_PREFIX):
+            automated.add(sha)
+        reverted_ids.update(re.findall(r"This reverts commit ([0-9a-f]{7,40})", body))
+    reverted = {a for a in automated if any(a.startswith(r) or r.startswith(a) for r in reverted_ids)}
+    return automated, reverted
+
+
+def agent_health(days=56):
+    """The kit's own outcomes, applied to its review agent."""
+    since = (today() - dt.timedelta(days=days)).isoformat()
+    runs = []
+    if AGENT_LOG.exists():
+        for line in AGENT_LOG.read_text(encoding="utf-8").splitlines():
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if entry.get("date", "") >= since:
+                runs.append(entry)
+    held = [h for r in runs for h in r.get("held_for_review", [])]
+    cases = [c for r in runs for c in r.get("eval", [])]
+    edits = [c for r in runs for c in r.get("changes", []) if ": edited " in c]
+    unreachable = [r for r in runs if any("could not be reached" in n for n in r.get("notes", []))]
+    automated, reverted = _automated_commits_and_reverts(since)
+    last = runs[-1] if runs else None
+    health = {
+        "window_days": days,
+        "runs": len(runs),
+        "unreachable_runs": len(unreachable),
+        "eval_cases": len(cases),
+        "eval_pass_rate": round(sum(c.get("passed", False) for c in cases) / len(cases), 3) if cases else None,
+        "edits_applied": len(edits),
+        "held_for_review": len(held),
+        "vetoed_by_reviewer": sum(h.get("reason") == "rejected by the adversarial reviewer" for h in held),
+        "blocked_by_gates": sum(h.get("reason") == "failed deterministic gates" for h in held),
+        "cost_usd": round(sum((r.get("usage") or {}).get("cost_usd", 0) or 0 for r in runs), 2),
+        "model_calls": sum(r.get("calls") or 0 for r in runs),
+        "automated_commits": len(automated) if automated is not None else None,
+        "reverted_commits": len(reverted) if reverted is not None else None,
+        "reverted_share": (round(len(reverted) / len(automated), 3) if automated else None) if automated is not None else None,
+        "last_run": {"date": last.get("date"), "action": last.get("action"),
+                     "eval_passed": all(c.get("passed") for c in last.get("eval", [])) if last.get("eval") else None,
+                     "unreachable": last in unreachable} if last else None,
+    }
+    health["cost_per_edit_usd"] = round(health["cost_usd"] / len(edits), 2) if edits else None
+    health["demote_to_pr"] = bool(health["automated_commits"] and health["automated_commits"] >= REVERT_MIN_COMMITS
+                                  and (health["reverted_share"] or 0) > REVERT_LIMIT)
+    problems = []
+    if last and health["last_run"]["unreachable"]:
+        problems.append("The last run could not reach the model. Check the CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret.")
+    elif last and health["last_run"]["eval_passed"] is False:
+        problems.append("The agent failed its evaluation set on the last run, so its changes went to a pull request.")
+    if health["demote_to_pr"]:
+        problems.append(f"People reverted {health['reverted_commits']} of {health['automated_commits']} automated commits, "
+                        f"more than {int(REVERT_LIMIT * 100)}%. The agent now sends every change to a pull request until that improves.")
+    health["problems"] = problems
+    return health
+
+
+# ---------------------------------------------------------------------------
 # report
 # ---------------------------------------------------------------------------
 
-def report(check_path, links_path, due_path, discover_path=None):
+def report(check_path, links_path, due_path, discover_path=None, health_path=None):
     """Build a Markdown report and decide whether anything needs a person's attention."""
     def load(path, default):
         try:
@@ -562,6 +650,7 @@ def report(check_path, links_path, due_path, discover_path=None):
     lnk = load(links_path, [])
     du = load(due_path, {"sources": [], "candidates": []})
     disc = load(discover_path, {"new": [], "errors": []})
+    health = load(health_path, None)
 
     changed = [r for r in lnk if r.get("state") == "changed"]
     unreachable = [r for r in lnk if str(r.get("state", "")).startswith("error")]
@@ -615,6 +704,21 @@ def report(check_path, links_path, due_path, discover_path=None):
         lines += ["", "Discovery queries that failed: " + "; ".join(disc["errors"])]
     lines += [""]
 
+    if health and health.get("runs"):
+        h = health
+        lines += ["## Review agent health", "", f"Last {h['window_days']} days, from `logs/agent-log.jsonl` and git history.", ""]
+        lines += [f"- [ ] {p}" for p in h.get("problems", [])]
+        if h.get("problems"):
+            lines += [""]
+        pct = lambda v: "n/a" if v is None else f"{v:.0%}"
+        lines += ["| Measure | Value | Kit outcome |", "|---|---|---|",
+                  f"| Runs (could not reach the model) | {h['runs']} ({h['unreachable_runs']}) | E7 |",
+                  f"| Evaluation pass rate | {pct(h['eval_pass_rate'])} | V7 |",
+                  f"| Edits applied | {h['edits_applied']} | WO2 |",
+                  f"| Held for review (vetoed by the reviewer, blocked by gates) | {h['held_for_review']} ({h['vetoed_by_reviewer']}, {h['blocked_by_gates']}) | WO6, H1 |",
+                  f"| Automated commits reverted | {h['reverted_commits'] if h['reverted_commits'] is not None else 'n/a'} of {h['automated_commits'] if h['automated_commits'] is not None else 'n/a'} ({pct(h['reverted_share'])}) | WO3, WO4 |",
+                  f"| Model cost (per applied edit) | ${h['cost_usd']:.2f} ({'n/a' if h['cost_per_edit_usd'] is None else '$' + format(h['cost_per_edit_usd'], '.2f')}) | WO5 |", ""]
+
     if failing:
         lines += [f"## Pages failing {FAILING_AFTER} or more runs in a row", ""]
         lines += [f"- [ ] **{r['id']}**: {r['url']} ({r['failures']} runs). Replace it in `sources.json`." for r in failing]
@@ -628,7 +732,8 @@ def report(check_path, links_path, due_path, discover_path=None):
     text = "\n".join(lines)
     if len(text) > 60000:
         text = text[:60000] + "\n\n(Report truncated to fit a GitHub issue.)"
-    needs = bool(chk.get("problems") or changed or overdue or waiting or discovered or failing)
+    needs = bool(chk.get("problems") or changed or overdue or waiting or discovered or failing
+                 or (health and health.get("problems")))
     return text, needs
 
 
@@ -658,7 +763,11 @@ def main():
     p = sub.add_parser("dismiss")
     p.add_argument("item")
     p.add_argument("--reason", required=True)
+    p = sub.add_parser("agent-health")
+    p.add_argument("--days", type=int, default=56)
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("report")
+    p.add_argument("--health")
     p.add_argument("--discover")
     p.add_argument("--check")
     p.add_argument("--links")
@@ -715,13 +824,25 @@ def main():
         return
 
     if cmd == "report":
-        text, needs = report(args.check, args.links, args.due, args.discover)
+        text, needs = report(args.check, args.links, args.due, args.discover, args.health)
         Path(args.out).write_text(text, encoding="utf-8")
         print(f"Wrote {args.out}; needs attention: {'yes' if needs else 'no'}")
         out = __import__("os").environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as fh:
                 fh.write(f"needs_attention={'true' if needs else 'false'}\n")
+        return
+
+    if cmd == "agent-health":
+        h = agent_health(args.days)
+        if args.json:
+            print(json.dumps(h, indent=2))
+            return
+        for k, v in h.items():
+            if k not in ("problems", "last_run"):
+                print(f"  {k:<20} {v}")
+        for p_ in h["problems"]:
+            print(f"  PROBLEM: {p_}")
         return
 
     if cmd == "discover":

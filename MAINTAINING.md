@@ -46,6 +46,8 @@ Changes the agent may not apply on its own arrive as a pull request labeled `kit
 
 **Undoing a change.** Each automated commit is titled "Automated maintenance". Revert it like any other commit, and add the source to `dismissed` in `sources.json` if it should not come back.
 
+**Health.** The weekly issue has a "Review agent health" section, built by `python3 scripts/kit_check.py agent-health` from the agent's log and git history. It applies the kit's own outcomes to the agent: runs and whether it reached the model (E7), evaluation pass rate (V7), edits applied (WO2), changes held, vetoed, or blocked by the gates (WO6, H1), the share of its automated commits that people reverted (WO3, WO4), and model cost per applied edit (WO5). Reverting is the signal: if people revert more than 20% of its automated commits in the last 56 days, once it has made at least three, the agent sends every change to a pull request until the share falls. Code makes that decision, not the agent.
+
 ## 1. Check the kit
 
 ```bash

@@ -364,6 +364,11 @@ def run(args, agent=None):
     today = kc.today().isoformat()
 
     try:
+        health = kc.agent_health()
+        if mode == "auto" and health["demote_to_pr"]:
+            status["notes"].append(f"People reverted {health['reverted_commits']} of {health['automated_commits']} recent automated "
+                                   "commits, so every change this run goes to a pull request.")
+            mode = "pr"
         status["eval"] = run_eval(agent)
         if status["eval"] and all(r["detail"].startswith("error:") for r in status["eval"]):
             status["notes"].append("The model could not be reached: every evaluation call failed "

@@ -31,6 +31,8 @@ jobs:
       KIT_MAX_CALLS: ${{ vars.KIT_MAX_CALLS }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # full history, so the agent health check can find reverted automated commits
 
       - name: Keep the weekly schedule enabled
         # GitHub disables scheduled workflows after 60 days without repository activity.
@@ -72,9 +74,12 @@ jobs:
           python3 scripts/kit_check.py check --json > check.json || true
           python3 scripts/kit_check.py due --json > due.json
 
+      - name: Review agent health
+        run: python3 scripts/kit_check.py agent-health --json > health.json
+
       - name: Write report
         id: report
-        run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --out report.md
+        run: python3 scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --health health.json --out report.md
 
       - name: Commit recorded pages, discoveries, and agent changes
         run: |
