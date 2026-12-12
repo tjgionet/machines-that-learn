@@ -10,12 +10,36 @@
       "status": "active",
       "last_reviewed": "2026-12-05",
       "review_every_days": 60,
-      "shaped": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E12", "V1", "H1", "H2", "H3"],
+      "shaped": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5",
+        "E6",
+        "E7",
+        "E8",
+        "E12",
+        "V1",
+        "H1",
+        "H2",
+        "H3"
+      ],
       "lessons": "Planner over a shared exploration graph; short-lived workers claim one intent each; results anchored to evidence; goals closed only on proof. Cautionary: consoles exposed to the internet, safety controls off by default.",
       "notes": "The original repository was deleted by its author in October 2026 because of abuse; forks remain. Study published analyses, not forks.",
       "watch": [
-        {"url": "https://darkreading.com/cyberattacks-data-breaches/artex-ai-pen-test-tool-hackers-weapon", "what": "Misuse and internet exposure reporting", "sha256": null, "checked": null},
-        {"url": "https://pasqualepillitteri.it/en/news/36347/artex-guide-autonomous-ai-penetration-testing", "what": "Architecture walkthrough", "sha256": null, "checked": null}
+        {
+          "url": "https://darkreading.com/cyberattacks-data-breaches/artex-ai-pen-test-tool-hackers-weapon",
+          "what": "Misuse and internet exposure reporting",
+          "sha256": null,
+          "checked": null
+        },
+        {
+          "url": "https://pasqualepillitteri.it/en/news/36347/artex-guide-autonomous-ai-penetration-testing",
+          "what": "Architecture walkthrough",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
     },
@@ -26,12 +50,28 @@
       "status": "active",
       "last_reviewed": "2026-12-09",
       "review_every_days": 90,
-      "shaped": ["V1", "V5", "V6", "E12", "E13"],
+      "shaped": [
+        "V1",
+        "V5",
+        "V6",
+        "E12",
+        "E13"
+      ],
       "lessons": "Agents produce evidence and deterministic, non-AI validators confirm it. Findings ship with steps to reproduce. Fixes are retested.",
       "notes": "",
       "watch": [
-        {"url": "https://www.xbow.com/", "what": "Product claims and published results", "sha256": null, "checked": null},
-        {"url": "https://i.blackhat.com/BH-USA-25/Presentations/US-25-Dolan-Gavitt-AI-Agents-for-Offsec-with-Zero-False-Positives-Thursday.pdf", "what": "Black Hat USA 2025 talk on zero-false-positive validation", "sha256": null, "checked": null}
+        {
+          "url": "https://www.xbow.com/",
+          "what": "Product claims and published results",
+          "sha256": null,
+          "checked": null
+        },
+        {
+          "url": "https://i.blackhat.com/BH-USA-25/Presentations/US-25-Dolan-Gavitt-AI-Agents-for-Offsec-with-Zero-False-Positives-Thursday.pdf",
+          "what": "Black Hat USA 2025 talk on zero-false-positive validation",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
     },
@@ -42,12 +82,25 @@
       "status": "active",
       "last_reviewed": "2026-12-09",
       "review_every_days": 180,
-      "shaped": ["E9", "E7"],
+      "shaped": [
+        "E9",
+        "E7"
+      ],
       "lessons": "Several independent systems with deliberately different strategies, for coverage and fault tolerance. Each challenge isolated, with its own compute and LLM budget.",
       "notes": "",
       "watch": [
-        {"url": "https://team-atlanta.github.io/blog/post-afc", "what": "Final results and overview", "sha256": null, "checked": null},
-        {"url": "https://team-atlanta.github.io/blog/post-atl-infra/", "what": "Infrastructure, isolation, and budgets", "sha256": null, "checked": null}
+        {
+          "url": "https://team-atlanta.github.io/blog/post-afc",
+          "what": "Final results and overview",
+          "sha256": null,
+          "checked": null
+        },
+        {
+          "url": "https://team-atlanta.github.io/blog/post-atl-infra/",
+          "what": "Infrastructure, isolation, and budgets",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
     },
@@ -58,11 +111,20 @@
       "status": "active",
       "last_reviewed": "2026-12-09",
       "review_every_days": 180,
-      "shaped": ["V1", "V4", "E7"],
+      "shaped": [
+        "V1",
+        "V4",
+        "E7"
+      ],
       "lessons": "Conventional analysis and fuzzing paired with LLMs; each bug proven and each fix verified before reporting; low cost per result.",
       "notes": "",
       "watch": [
-        {"url": "https://www.trailofbits.com/buttercup/", "what": "Project page, talks, and blog series", "sha256": null, "checked": null}
+        {
+          "url": "https://www.trailofbits.com/buttercup/",
+          "what": "Project page, talks, and blog series",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
     },
@@ -73,11 +135,18 @@
       "status": "active",
       "last_reviewed": "2026-12-09",
       "review_every_days": 180,
-      "shaped": ["E10"],
+      "shaped": [
+        "E10"
+      ],
       "lessons": "Variant analysis: start from a known, fixed defect and search for its variants elsewhere.",
       "notes": "",
       "watch": [
-        {"url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html", "what": "From Naptime to Big Sleep", "sha256": null, "checked": null}
+        {
+          "url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html",
+          "what": "From Naptime to Big Sleep",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
     },
@@ -88,11 +157,19 @@
       "status": "active",
       "last_reviewed": "2026-12-09",
       "review_every_days": 90,
-      "shaped": ["E2", "E4"],
+      "shaped": [
+        "E2",
+        "E4"
+      ],
       "lessons": "Agents share discoveries so one finding triggers related checks; operators can steer a live run.",
       "notes": "Study the published design and documentation; do not run it against systems you do not own.",
       "watch": [
-        {"url": "https://github.com/usestrix/strix", "what": "Repository README and docs", "sha256": null, "checked": null}
+        {
+          "url": "https://github.com/usestrix/strix",
+          "what": "Repository README and docs",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
     },
@@ -103,34 +180,130 @@
       "status": "active",
       "last_reviewed": "2026-12-09",
       "review_every_days": 90,
-      "shaped": ["E4"],
+      "shaped": [
+        "E4"
+      ],
       "lessons": "Layered memory: long-term store, working context, and episodic history.",
       "notes": "Reported as misused by threat actors. Study the published design only.",
       "watch": [
-        {"url": "https://github.com/vxcontrol/pentagi", "what": "Repository README and docs", "sha256": null, "checked": null}
+        {
+          "url": "https://github.com/vxcontrol/pentagi",
+          "what": "Repository README and docs",
+          "sha256": null,
+          "checked": null
+        }
       ],
       "reviews": []
-    }
-  ],
-  "candidates": [
-    {
-      "id": "artemis",
-      "name": "ARTEMIS (Stanford Trinity)",
-      "why": "A study comparing AI agents with professional penetration testers on a real network. May sharpen V7 (evaluating agents on realistic tasks) and the workflow outcomes.",
-      "added": "2026-12-11",
-      "status": "candidate",
-      "watch": [
-        {"url": "https://arxiv.org/abs/2512.09882", "what": "Paper", "sha256": null, "checked": null}
-      ]
     },
     {
       "id": "termibench",
       "name": "TermiBench and memory-activated pentest agents",
-      "why": "A benchmark that scores agents on full system control rather than flag finding, plus an agent design using memory. May sharpen V7 and E4.",
+      "kind": "Research benchmark and agent design (TermiAgent)",
+      "status": "active",
+      "last_reviewed": "2026-12-11",
+      "review_every_days": 90,
+      "shaped": [
+        "V7",
+        "E4",
+        "E11"
+      ],
+      "lessons": "Realistic evaluation: full system control, distractor services, no leaked hints. Memory as a tree, compressed to the level each role needs; ablation showed memory mattered most.",
+      "notes": "",
+      "watch": [
+        {
+          "url": "https://arxiv.org/html/2509.09207v2",
+          "what": "Paper",
+          "sha256": null,
+          "checked": null
+        }
+      ],
+      "reviews": [
+        {
+          "date": "2026-12-11",
+          "note": "Read the full paper (HTML). Sharpened V7: evaluation sets score outcomes, give no hints, include distractors, and ablate components. Sharpened E11: detail fits the decision; exact identifiers before similarity."
+        }
+      ]
+    },
+    {
+      "id": "artemis",
+      "name": "ARTEMIS (Stanford Trinity)",
+      "kind": "Research multi-agent penetration testing framework and study",
+      "status": "active",
+      "last_reviewed": "2026-12-11",
+      "review_every_days": 30,
+      "shaped": [
+        "V1",
+        "V7",
+        "WO5"
+      ],
+      "lessons": "Agents compared with professional penetration testers on a live network: strong on systematic enumeration, parallel work, and cost; weaker on false positives.",
+      "notes": "",
+      "watch": [
+        {
+          "url": "https://arxiv.org/abs/2512.09882",
+          "what": "Paper",
+          "sha256": null,
+          "checked": null
+        },
+        {
+          "url": "https://arxiv.org/pdf/2512.09882v2",
+          "what": "Full paper",
+          "sha256": null,
+          "checked": null
+        }
+      ],
+      "reviews": [
+        {
+          "date": "2026-12-11",
+          "note": "Abstract only; the full paper was not reachable. Sharpened V7 (compare with people from time to time) and WO5 (cost compared with people). Read the full paper at the next review."
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "refute-or-promote",
+      "name": "Refute-or-Promote",
+      "why": "Adversarial stage-gated multi-agent review: kill mandates, context asymmetry, a critic from a different model, and empirical validation. May sharpen V5 and V1.",
       "added": "2026-12-11",
       "status": "candidate",
       "watch": [
-        {"url": "https://arxiv.org/html/2509.09207v2", "what": "Paper", "sha256": null, "checked": null}
+        {
+          "url": "https://arxiv.org/html/2604.19049v1",
+          "what": "Primary source",
+          "sha256": null,
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "fuzzingbrain-v2",
+      "name": "FuzzingBrain V2",
+      "why": "Multi-agent vulnerability discovery where every reported finding must be reproducible by a fuzzer. May sharpen V1 and E12.",
+      "added": "2026-12-11",
+      "status": "candidate",
+      "watch": [
+        {
+          "url": "https://arxiv.org/abs/2605.21779",
+          "what": "Primary source",
+          "sha256": null,
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "vulagent",
+      "name": "VulAgent",
+      "why": "Hypothesis-then-validation multi-agent design that separates discovery from validation to cut false positives. May sharpen V1 and V5.",
+      "added": "2026-12-11",
+      "status": "candidate",
+      "watch": [
+        {
+          "url": "https://aclanthology.org/2026.findings-acl.928.pdf",
+          "what": "Primary source",
+          "sha256": null,
+          "checked": null
+        }
       ]
     }
   ],

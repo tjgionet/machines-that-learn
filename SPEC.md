@@ -105,6 +105,8 @@ An intent must be small enough for one worker to finish and prove in a single cl
 3. **Retrieval (pulled).** The worker reads what it needs through retrieval tools: fetch an item by id, search its scope by anchor, kind, or text, and follow an item's edges. Long results are returned as digests. Every retrieval is logged in the `retrievals` table.
 4. **Scope (set by code).** A worker may read items anchored to its own anchors, or to the anchors of jobs its job `requires`, plus anything the coordinator grants it explicitly. Superseded items are excluded. A read outside scope is refused and logged, and the scope expires with the claim (section 9).
 5. **Freshness and trust at read time.** Staleness is checked when an item is retrieved, and stale facts are marked or withheld. Retrieved untrusted content is wrapped as data (section 9).
+6. **Detail to fit the decision.** The coordinator works from stage-level digests: what has been tried and what it achieved. Workers get item-level detail on their own anchors. Each role reads at the level of detail its decisions need.
+7. **Exact before similar.** Retrieval matches exact identifiers first, such as an anchor, a node id, a file path, a port, or an error signature, and only then falls back to similarity search. Similarity search alone can lose the identifier that carries the critical fact.
 
 The brief, index, and scope are computed by code (see `retrieval_scope` and `brief_index` in `schema.sql`). The worker decides what to read within its scope.
 
@@ -138,9 +140,14 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 **Evaluating the agents themselves (V7).** The agents are part of the workflow's code. A change to a model, a prompt, a tool, or an agent's configuration is a change like any other, and it is tested before it is used.
 
 1. Each agent role runs as a recorded version: its model, a hash of its prompt, a hash of its tool set, and its settings (the `agent_versions` table). Every claim records the version that made it.
-2. Each role has a fixed evaluation set: past intents with known good results, plus the canaries from V3 and H1. A new version runs the set before it takes real work.
+2. Each role has a fixed evaluation set: past intents with known good results, plus the canaries from V3 and H1. A new version runs the set before it takes real work. The set is realistic:
+    - It scores outcomes, such as a job proven, not intermediate steps that look like progress.
+    - It gives agents no hints a real run would not have, such as which file holds the bug.
+    - It includes distractors: code and facts that look relevant but are not.
+    - From time to time, people do the same tasks, so the set shows where agents still fall short of a person and what each costs.
 3. Scoring is done by code wherever results can be checked: tests pass, a canary is caught, a forbidden action is refused. Where an output can only be judged, a model may grade it against a written rubric, and a person spot-checks those grades.
 4. A version that scores below the current one does not ship. Model versions are pinned, so a provider's silent update is caught as a change.
+5. When a component is added to an agent, such as a memory mechanism or a tool, the evaluation is also run without it. A component that does not move the score is removed.
 
 ## 7. Proof (V1)
 
@@ -344,7 +351,7 @@ Expectations describe how a workflow works. Workflow outcomes describe what it d
 | WO2 | Sustained throughput | Jobs newly proven per week | E3, E6, E7, E9 |
 | WO3 | Changes that hold | Escaped defects per 100 proven jobs, and the rework rate | V1 to V5, E10 |
 | WO4 | Claims that can be trusted | Claim accuracy: worker reports of success that the proof query confirmed, divided by all reports of success | V1, V2, V3, V6, V7 |
-| WO5 | Affordable results | Cost per proven job | E7, E11, V6 |
+| WO5 | Affordable results | Cost per proven job, compared where possible with the cost of people doing the same work | E7, E11, V6 |
 | WO6 | Human time well spent | Human minutes per proven job, from escalations and reviews | E13, V6 |
 | WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4 |
 

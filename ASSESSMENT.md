@@ -159,6 +159,7 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 **V7. The agents themselves are versioned and evaluated.**
 - Check whether each agent role records its model, prompt, tools, and settings as a version, and whether each piece of work records the version that did it.
 - Look for a fixed evaluation set per role, and check that a new version must pass it before taking real work.
+- Check that the set scores outcomes rather than intermediate steps, gives agents no hints a real run would not have, and includes distractors.
 - Check whether model versions are pinned, so a provider's update shows up as a change.
 - In the sandbox, change one agent's prompt so it skips writing tests. Run the evaluation set and confirm the change is caught.
 - pass: versioned agents, a required evaluation set, pinned models, and the sandbox change caught. partial: some of these. fail: agent changes go live untested.

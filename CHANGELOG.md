@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0, 2026-12-11
+
+First maintenance cycle, run with `MAINTAINING.md`.
+
+**Reviewed and promoted**
+
+- **TermiBench** (full paper). Sharpened V7: evaluation sets score outcomes rather than intermediate steps, give agents no hints a real run would not have, include distractors, and are rerun without each new component to confirm it helps. Sharpened E11: each role reads at the level of detail its decisions need, and retrieval matches exact identifiers before falling back to similarity.
+- **ARTEMIS** (abstract only; the full paper is due for review in 30 days). Sharpened V7 to compare agents with people from time to time, and WO5 to compare cost with people doing the same work.
+
+**New candidates**
+
+- Refute-or-Promote, FuzzingBrain V2, and VulAgent, found in a scan of new research on multi-agent vulnerability discovery.
+
+**No change**
+
+- No other source was due for review. The page-change check (`links`) was not run, because the maintenance environment had no web access; run it on a connected machine.
+
+`kit_check.py check` passes.
+
 ## 0.2.0, 2026-12-11
 
 **Added**
