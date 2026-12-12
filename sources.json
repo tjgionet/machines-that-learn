@@ -63,14 +63,14 @@
         {
           "url": "https://www.xbow.com/",
           "what": "Product claims and published results",
-          "sha256": "a821d429d3af551e657e16d8f78fb091b52fcc4eb61fb247a55abbcec65d06c1",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         },
         {
           "url": "https://i.blackhat.com/BH-USA-25/Presentations/US-25-Dolan-Gavitt-AI-Agents-for-Offsec-with-Zero-False-Positives-Thursday.pdf",
           "what": "Black Hat USA 2025 talk on zero-false-positive validation",
-          "sha256": "3f3039a975382a3c1da147372a210d52cec4d4db3b3a7b06814027d20e0d122b",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": []
@@ -92,14 +92,14 @@
         {
           "url": "https://team-atlanta.github.io/blog/post-afc",
           "what": "Final results and overview",
-          "sha256": "835f7fb865bce2fd560419178b331403e51377fb77e9070775ee06e2eddc26ea",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         },
         {
           "url": "https://team-atlanta.github.io/blog/post-atl-infra/",
           "what": "Infrastructure, isolation, and budgets",
-          "sha256": "f016f67444f8cabe9bf16a8ad5aa0a9d0ab8db2104274cc65a0557b1120864f0",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": []
@@ -122,8 +122,8 @@
         {
           "url": "https://www.trailofbits.com/buttercup/",
           "what": "Project page, talks, and blog series",
-          "sha256": "b41e01f9e8814121de252c473cebf3958578a6e708673f935333aca284e4b41c",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": []
@@ -144,8 +144,8 @@
         {
           "url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html",
           "what": "From Naptime to Big Sleep",
-          "sha256": "32a8cbc95bf7e10cc4f176ddacdc3416ac6140331d45f9061ca28262bdb89847",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": []
@@ -165,10 +165,10 @@
       "notes": "Study the published design and documentation; do not run it against systems you do not own.",
       "watch": [
         {
-          "url": "https://github.com/usestrix/strix",
-          "what": "Repository README and docs",
-          "sha256": "876d8eb83d8d692a519926a44625a800798b89f615c93e277ae51ad8b4cac1e1",
-          "checked": "2026-12-12"
+          "url": "https://raw.githubusercontent.com/usestrix/strix/HEAD/README.md",
+          "what": "Repository README (raw file, stable between visits)",
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": []
@@ -187,10 +187,10 @@
       "notes": "Reported as misused by threat actors. Study the published design only.",
       "watch": [
         {
-          "url": "https://github.com/vxcontrol/pentagi",
-          "what": "Repository README and docs",
-          "sha256": "b56c535348c91caffdcd62cbb94e0e3b32f49d817eae2f6ff298ac82928f2535",
-          "checked": "2026-12-12"
+          "url": "https://raw.githubusercontent.com/vxcontrol/pentagi/HEAD/README.md",
+          "what": "Repository README (raw file, stable between visits)",
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": []
@@ -213,8 +213,8 @@
         {
           "url": "https://arxiv.org/html/2509.09207v2",
           "what": "Paper",
-          "sha256": "f39e0c11aa41783d5dc23daa0e1b7e4f1ff1ac914453f5db6459d4da72a3bf40",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": [
@@ -242,14 +242,14 @@
         {
           "url": "https://arxiv.org/abs/2512.09882",
           "what": "Paper",
-          "sha256": "e92b39dd892957b29a7044256415f9a864f425b995b9e68e99c8b875d0be787d",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         },
         {
           "url": "https://arxiv.org/pdf/2512.09882v2",
           "what": "Full paper",
-          "sha256": "e83eb9c7e3f92f02bafdc819e79f7c14a3df26d801eaf89e265592cd21759659",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ],
       "reviews": [
@@ -271,8 +271,8 @@
         {
           "url": "https://arxiv.org/html/2604.19049v1",
           "what": "Primary source",
-          "sha256": "13487dab9b184efb3a1c2b9fd332a890556f1409da45a9b48dd8084270f0faba",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ]
     },
@@ -286,8 +286,8 @@
         {
           "url": "https://arxiv.org/abs/2605.21779",
           "what": "Primary source",
-          "sha256": "40338ef6dce4a8562dff6ee827acaa7f11c0a0d450a30fb0b72d10c66dc5bd10",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ]
     },
@@ -301,8 +301,8 @@
         {
           "url": "https://aclanthology.org/2026.findings-acl.928.pdf",
           "what": "Primary source",
-          "sha256": "14ced17008096d6a78edaabf0378b45810ddba1dc3adb7647502034dd54e3bd4",
-          "checked": "2026-12-12"
+          "sha256": null,
+          "checked": null
         }
       ]
     }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.2, 2026-12-11
+
+**Fixed**
+
+- The first maintenance runs showed three pages "changed" minutes apart, from session tokens and script nonces in the HTML. `links` now hashes only a page's readable text, collapsing whitespace, so markup churn no longer counts as a change. PDFs and other binary files are still hashed as-is.
+- Strix and PentAGI are now watched through their raw README files, which do not change between visits, instead of their GitHub web pages.
+- Stored hashes were cleared, so the next run records a new baseline under the new method.
+
+**Known issue**
+
+- Both ARTEX pages could not be fetched by the workflow, likely because those sites block automated requests. They appear in the maintenance issue under "Pages that could not be fetched".
+
 ## 0.3.1, 2026-12-11
 
 **Added**

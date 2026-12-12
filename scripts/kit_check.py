@@ -26,6 +26,7 @@ Standard library only. Python 3.9 or later.
 import argparse
 import datetime as dt
 import hashlib
+import html.parser
 import json
 import re
 import sys
@@ -231,10 +232,44 @@ def due():
 # links
 # ---------------------------------------------------------------------------
 
+class _TextOnly(html.parser.HTMLParser):
+    """Collects the readable text of an HTML page, skipping scripts, styles, and markup."""
+    SKIP = {"script", "style", "noscript", "svg", "template", "head"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth, self.parts = 0, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP and self.depth:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if not self.depth:
+            self.parts.append(data)
+
+
+def normalize(body, content_type):
+    """What a reader sees, so tokens, nonces, and markup churn do not count as changes."""
+    if "html" in content_type.lower() or body.lstrip()[:15].lower().startswith((b"<!doctype", b"<html")):
+        parser = _TextOnly()
+        parser.feed(body.decode("utf-8", errors="replace"))
+        text = " ".join(parser.parts)
+    else:
+        text = body.decode("utf-8", errors="replace") if b"\0" not in body[:1024] else None
+    if text is None:
+        return body
+    return re.sub(r"\s+", " ", text).strip().encode("utf-8")
+
+
 def fetch(url, timeout=20, limit=5_000_000):
     req = urllib.request.Request(url, headers={"User-Agent": "machines-that-learn-kit-check/1"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.status, resp.read(limit)
+        return resp.status, normalize(resp.read(limit), resp.headers.get("Content-Type", ""))
 
 
 def links(record):
