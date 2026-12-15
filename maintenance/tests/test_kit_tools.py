@@ -39,6 +39,18 @@ class KitCopy(unittest.TestCase):
         self.kc = self._load("kit_check")
         sys.modules["kit_check"] = self.kc
         self.ka = self._load("kit_agent")
+        self._clear_recorded_state()
+
+    def _clear_recorded_state(self):
+        """Empty what the weekly run records, in this copy only, so results never depend on past runs."""
+        data = self.kc.load_sources()
+        data["inbox"], data["dismissed"] = [], []
+        for group in ("sources", "candidates"):
+            for entry in data[group]:
+                for page in entry.get("watch", []):
+                    page.update(sha256=None, checked=None, failures=0)
+        self.kc.save_sources(data)
+        shutil.rmtree(self.kc.SNAPSHOTS, ignore_errors=True)
 
     def tearDown(self):
         sys.path.remove(str(self.root / "maintenance" / "scripts"))
@@ -270,6 +282,12 @@ class TestAgentRuns(KitCopy):
         super().setUp()
         self.kc.fetch = lambda url, **k: (200, b"Paper text about cross-model critics.", True)
         data = self.kc.load_sources()
+        # A fixed candidate, so these tests still hold after the real one is promoted or dismissed.
+        data["sources"] = [s for s in data["sources"] if s["id"] != "refute-or-promote"]
+        data["candidates"] = [{"id": "refute-or-promote", "name": "Refute-or-Promote", "why": "Cross-model critics",
+                               "added": "2026-12-11", "status": "candidate",
+                               "watch": [{"url": "https://arxiv.org/abs/2604.19049", "what": "Paper",
+                                          "sha256": None, "checked": None, "failures": 0}]}]
         data["inbox"] = [
             {"id": "inbox-agent-paper", "name": "Validator agent paper", "url": "https://arxiv.org/abs/2612.00001", "found": "2099-01-01", "published": "", "via": "t", "summary": "s"},
             {"id": "inbox-css", "name": "css-buttons", "url": "https://github.com/x/css", "found": "2099-01-01", "published": "", "via": "t", "summary": "s"}]
