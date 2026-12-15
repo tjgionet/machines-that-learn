@@ -285,6 +285,7 @@ class TestAgentRuns(KitCopy):
         # A fixed candidate, so these tests still hold after the real one is promoted or dismissed.
         data["sources"] = [s for s in data["sources"] if s["id"] != "refute-or-promote"]
         data["candidates"] = [{"id": "refute-or-promote", "name": "Refute-or-Promote", "why": "Cross-model critics",
+                               "added": "2026-12-11", "status": "candidate",
                                "watch": [{"url": "https://arxiv.org/abs/2604.19049", "what": "Paper",
                                           "sha256": None, "checked": None, "failures": 0}]}]
         data["inbox"] = [
