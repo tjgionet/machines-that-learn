@@ -282,6 +282,11 @@ class TestAgentRuns(KitCopy):
         super().setUp()
         self.kc.fetch = lambda url, **k: (200, b"Paper text about cross-model critics.", True)
         data = self.kc.load_sources()
+        # A fixed candidate, so these tests still hold after the real one is promoted or dismissed.
+        data["sources"] = [s for s in data["sources"] if s["id"] != "refute-or-promote"]
+        data["candidates"] = [{"id": "refute-or-promote", "name": "Refute-or-Promote", "why": "Cross-model critics",
+                               "watch": [{"url": "https://arxiv.org/abs/2604.19049", "what": "Paper",
+                                          "sha256": None, "checked": None, "failures": 0}]}]
         data["inbox"] = [
             {"id": "inbox-agent-paper", "name": "Validator agent paper", "url": "https://arxiv.org/abs/2612.00001", "found": "2099-01-01", "published": "", "via": "t", "summary": "s"},
             {"id": "inbox-css", "name": "css-buttons", "url": "https://github.com/x/css", "found": "2099-01-01", "published": "", "via": "t", "summary": "s"}]
