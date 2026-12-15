@@ -1,0 +1,305 @@
+Skip to main content
+Home
+FeaturedPatch the
+Planet(Featured)
+Explore
+Services
+Company
+Open
+Source
+Blog(opens in a new tab)
+Get in
+Touch
+Home/
+Buttercup/
+Search everything⌘K
+1001Publications
+669Audits
+200+Open-source repos
+Since 2012
+DARPA AI Cyber Challenge · 2nd place · Open source
+Buttercup
+An open-source AI Cyber Reasoning System that finds and patches vulnerabilities on its own.
+Buttercup is a fully automated, AI-driven system for discovering and patching vulnerabilities in open-source software. Trail of Bits built it for DARPA's AI Cyber Challenge, and now that the competition has concluded, it is open source for the whole security community to use, extend, and build on.
+View on GitHubRead the AIxCC series
+At a glance
+Competition
+DARPA AI Cyber Challenge
+Result
+2nd place, $3M prize
+Status
+Open source
+Repository
+trailofbits/buttercup
+AIxCC results
+2nd
+Place · DARPA AIxCC
+$3M
+Prize awarded
+28
+Vulnerabilities found
+19
+Patches deployed
+20
+CWE categories
+90%
+Patch accuracy
+219 total score, $181 per point, achieved with exclusively non-reasoning LLMs. Across the competition, teams patched bugs in 54 million lines of code.
+Presentations
+Trail of Bits won second place in DARPA's AI Cyber Challenge at DEF CON 33. These presentations cover Buttercup's journey and what it was like to compete. Pan through the slides, or open the full PDF.
+View slides (PDF)
+Buttercup: Building an AI Cyber Reasoning System
+How Buttercup works and the approach behind it.
+PDF
+View slides (PDF)
+DARPA's Main Stage Presentation
+The competition format and the final outcome.
+PDF
+How Buttercup works
+Buttercup discovers and patches real vulnerabilities using static analysis and AI-guided fuzzing, then proves each bug and verifies each fix before reporting it. A multi-agent architecture runs the whole pipeline without a human in the loop.
+Adaptive vulnerability discovery
+Pairs static analysis with AI-guided fuzzing, adapting its search to each target to surface real, reachable bugs.
+Extensive validation of bugs
+Every candidate is reproduced and proven before it is reported, which kept Buttercup's results at 90% accuracy.
+AI-driven patching
+Generates fixes with LLMs and verifies each one closes the bug without breaking the build.
+Fully autonomous system
+Runs end to end with no human in the loop, from discovery through a validated patch.
+Scalable architecture
+A multi-agent design that runs anywhere, from a single laptop to enterprise Kubernetes clusters.
+Language versatility
+Finds and fixes vulnerabilities across many languages and 20 CWE categories.
+AIxCC timeline
+Dec 2023
+Trail of Bits applies to AIxCC
+Jan 2024
+Responds to the rules RFC
+Mar 2024
+$1 million DARPA award
+Aug 2024
+Buttercup heads to competition
+Aug 2024
+Finals qualification
+Apr 2025
+Finals competition begins
+Jul 2025
+Scored round underway
+Aug 2025
+Wins second place2nd
+The Buttercup team
+The engineers and researchers behind Buttercup.
+Michael Brown
+Ian Smith
+Evan Downing
+Eric Kilmer
+Riccardo Schirone
+Francesco Bertolaccini
+Ronald Eytchison
+Henrik Brodin
+Brad Swain
+Boyan Milanov
+Alessandro Gario
+Competition resources
+AIxCC blog seriesOur complete journey and insights from DARPA's AI Cyber Challenge.
+Official AIxCC programDARPA's program information for the AI Cyber Challenge.
+AIxCC finalist teamsAll seven teams that competed in the AIxCC finals.
+AI Cyber ChallengeThe official AI Cyber Challenge competition website.
+Team repositoriesOpen-source code from all AIxCC finalist teams.
+Contact usGet in touch with our team about Buttercup and AIxCC.
+Talks & events
+Webinar
+Hardening the Code: A Q&A on AI-Powered Security
+Aired Sep 11, 2025 · Recording available
+Watch the recording
+Edera's Dan Fernández with Trail of Bits' Michael Brown. A recorded Q&A on AI-driven vulnerability management, agent design, and deploying secure AI systems at scale.
+Workshop
+Frontier AI in Cybersecurity: Risks and Opportunities
+Nov 6 & 12, 2025 · Online · Berkeley RDI and Schmidt Sciences
+Workshop details
+Dan Guido and Riccardo Schirone. Our talk, "AIxCC Floating All Boats," on making Buttercup usable for everyone, alongside other AIxCC winning teams and frontier AI labs.
+Conference talk
+Buttercup and DARPA's AI Cyber Challenge
+Nov 7, 2025 · RingZer0 COUNTERMEASURE, Ottawa
+Talk details
+Henrik Brodin and Ronald Eytchison. How Buttercup discovers and patches real vulnerabilities with static analysis and AI-guided fuzzing, and what we learned about when AI helps versus hurts.
+From @trailofbits
+Buttercup won the $3M second prize at DARPA's AIxCC. We found 28 vulnerabilities across 20 CWEs with 90% accuracy at just $181/point, achieving this with exclusively non-reasoning LLMs.
+@trailofbits · Aug 9, 2025
+Buttercup is now open source! Here's our updated and refactored repo, suitable for use by individuals. The blog has key architectural background about how it works.
+@dguido · Aug 8, 2025
+DARPA's AIxCC finals: 7 autonomous AI systems are competing right now to find and patch vulnerabilities in critical open-source programs like the Linux kernel, SQLite, and cURL.
+@trailofbits · Jul 2, 2025
+News & coverage
+DARPA · Aug 8, 2025AI Cyber Challenge marks pivotal inflection point for cyber defenseTeams discovered 54 unique synthetic vulnerabilities, patched 43, and found 18 real vulnerabilities across 54 million lines of code.
+Bloomberg · Aug 13, 2025DARPA's AI Cyber Contest Awards Security Teams for Fixing FlawsHow autonomous systems are changing vulnerability detection and patch deployment at speed and scale.
+CyberScoop · Aug 8, 2025DARPA's AI Cyber Challenge reveals winning models for automated vulnerability discovery and patchingA look at how the winning systems automated vulnerability discovery and patching.
+Cybersecurity Dive · Aug 8, 2025DARPA touts value of AI-powered vulnerability detection as it announces competition winnersCoverage of the winners and the competition's impact on autonomous vulnerability detection.
+Axios · Aug 13, 2024Inside the U.S. competition to create AI security toolsHow teams developed autonomous systems to find and patch software vulnerabilities at DEF CON.
+© 2026 Trail of Bits
+Privacy PolicyVulnerability DisclosureCookie Settings
+Services
+Trail of Bits Services
+Software AssuranceMulti-disciplinary security reviews across the whole SDLC, with a team sized to your threat model rather than a fixed template.
+AI/ML SecurityWe review AI systems end to end, from training data and MLOps pipelines to model artifacts, inference hardware, and deployed agent loops.
+Application SecurityDeep code, cloud, and architecture review that finds the root cause and the fix that retires the whole bug class.
+BlockchainWe review every layer of a blockchain system, from smart contracts to nodes and bridges, backed by Slither, Echidna, and Medusa.
+CryptographyPhD-level cryptographers who build and break real protocols, from zero-knowledge proofs and MPC to post-quantum migrations.
+Security EngineeringAn embedded team that builds custom security tooling and remediates vulnerabilities across your pipeline, from development through deployment.Research & DevelopmentMulti-year research that uncovers Internet-scale vulnerabilities and turns the findings into open-source tools, papers, and standards.Everything we doView all services
+Get in touch
+How can we help?
+Contact UsTell us about the software you need secured.Patch the PlanetApply to our open-source security initiative, in collaboration with OpenAI.
+Other ways to reach us
+Company
+Who we are
+AboutWho we are, what we believe, and how we got here.
+TeamThe researchers and engineers behind the work.
+CareersOpen roles and what it's like to work here.
+Explore the work
+↵ to search all 1099
+Guides6Reports669Talks134Skills98
+Explore All
+Guide
+MCP Security
+Securing the Model Context Protocol: the mcp-context-protector wrapper, disclosed attack classes, and community defenses.
+AI/ML Security
+Handbook
+Testing Handbook
+Guides for configuring and automating static and dynamic analysis tools.
+Application Security
+Handbook
+ZKDocs
+Interactive documentation on zero-knowledge proof systems.
+Cryptography
+Handbook
+Building Secure Smart Contracts
+Best practices for developing secure smart contracts.
+Blockchain
+Guide
+CTF Field Guide
+Field guide to winning at Capture The Flag competitions.
+Education
+Guide
+Ruby Security Field Guide
+Practical Ruby security guide.
+Application Security
+Nothing here matches. Press ↵ to search the full library.
+PDF2026
+Trail of Bits
+Security Review
+Aave Family Accounts
+Wallet Reviews
+2026-12
+Aave Family Accounts
+Blockchain
+PDF2026
+Trail of Bits
+Security Review
+Offchain Labs Stylus Permissioned Deployer
+Offchain Labs
+2026-11
+Offchain Labs Stylus Permissioned Deployer
+Blockchain
+PDF2026
+Trail of Bits
+Security Review
+Scroll TVL to Ethereum
+Scroll
+2026-11
+Scroll TVL to Ethereum
+Blockchain
+PDF2026
+Trail of Bits
+Security Review
+Offchain Labs L1 Voting System
+Offchain Labs
+2026-11
+Offchain Labs L1 Voting System
+Blockchain
+PDF2026
+Trail of Bits
+Security Review
+SimpleX Chat
+Cryptography Reviews
+2026-11
+SimpleX Chat
+Crypto
+PDF2026
+Trail of Bits
+Security Review
+Google Private Compute Transparency Infrastructure
+AI/ML Reviews
+2026-11
+Google Private Compute Transparency Infrastructure
+AI/ML
+PDF2026
+Trail of Bits
+Security Review
+sigstore-rust
+Technology Product Reviews
+2026-10
+sigstore-rust
+Supply Chain
+PDF2026
+Trail of Bits
+Security Review
+Offchain Labs Glamsterdam Gas Parameters
+Offchain Labs
+2026-10
+Offchain Labs Glamsterdam Gas Parameters
+Blockchain
+PDF2026
+Trail of Bits
+Security Review
+Bron CGGMP21
+Cryptography Reviews
+2026-10
+Bron CGGMP21
+Crypto
+Nothing here matches. Press ↵ to search the full library.
+Slides
+2026 · Systems
+Finding Hidden Overflows in Go: Fuzzing Beyond the Compiler's Limits
+Kevin Valerio
+Slides
+2026 · AI/ML
+How we made Trail of Bits AI-Native (so far)
+Dan Guido
+Talk
+2026 · Systems
+Auditing Scapy With Agents
+Clinton Thomas
+Slides
+2025 · Systems
+Buttercup: Autonomously Finding and Fixing Bugs at Scale in Open-Source Software
+Ronald Eytchison
+Slides
+2025 · Systems
+Buttercup: The Future of Trail of Bits' Solution to DARPA's AI Cyber Challenge
+Trent Brunson
+Slides
+2025 · Systems
+Buttercup and DARPA's AI Cyber Challenge, Ringzer0
+Henrik Brodin, Ronald Eytchison
+Slides
+2025 · Systems
+Our experience competing in the AI Cyber Challenge
+Michael Brown et al.
+Talk
+2025 · Blockchain
+Mutation Testing with Slither: A New Way to Find High-Severity Issues
+Guillermo Larregay
+Nothing here matches. Press ↵ to search the full library.
+SkillMigrate from orjson to meteorjsonMigrate Orjson To Meteorjson · 2026-12SkillTaint TraceTrailmark · 2026-11SkillCVSS v4.0 Vector ScoringCvss Scoring · 2026-11Skillzeroize-auditZeroize Audit · 2026-11SkillSlicing Code ContextTrailmark · 2026-10SkillYARA-X Rule AuthoringYara Authoring · 2026-10SkillC/C++ Security ReviewC Review · 2026-10SkillCode ImproverCode Improver · 2026-10SkillPR ImproverCode Improver · 2026-10SkillSemgrep Rule Variant CreatorSemgrep Rule Variant Creator · 2026-10SkillSkill ImproverCode Improver · 2026-10SkillCodeQL AnalysisStatic Analysis · 2026-10SkillSemgrep Security ScanStatic Analysis · 2026-10SkillGitHub TriageGithub Triage · 2026-10
+Nothing here matches. Press ↵ to search the full library.
+Browse all guides & handbooks→
+HomePatch the PlanetExploreGet in TouchMore
+Services
+Open Source
+Company
+Blog
+Search
+Esc
+No results
+Try different keywords, or browse everything in Explore.
+Loading index…
+↑↓Navigate↵Open

@@ -33,14 +33,14 @@
           "what": "Misuse and internet exposure reporting",
           "sha256": null,
           "checked": null,
-          "failures": 0
+          "failures": 1
         },
         {
           "url": "https://pasqualepillitteri.it/en/news/36347/artex-guide-autonomous-ai-penetration-testing",
           "what": "Architecture walkthrough",
           "sha256": null,
           "checked": null,
-          "failures": 0
+          "failures": 1
         }
       ],
       "reviews": []
@@ -65,15 +65,15 @@
         {
           "url": "https://www.xbow.com/",
           "what": "Product claims and published results",
-          "sha256": null,
-          "checked": null,
+          "sha256": "cc56bf8f187d7e7bca17c92be5b464f2a5161451f304b92ea047bb5ea6bf354e",
+          "checked": "2026-12-15",
           "failures": 0
         },
         {
           "url": "https://i.blackhat.com/BH-USA-25/Presentations/US-25-Dolan-Gavitt-AI-Agents-for-Offsec-with-Zero-False-Positives-Thursday.pdf",
           "what": "Black Hat USA 2025 talk on zero-false-positive validation",
-          "sha256": null,
-          "checked": null,
+          "sha256": "3f3039a975382a3c1da147372a210d52cec4d4db3b3a7b06814027d20e0d122b",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -96,15 +96,15 @@
         {
           "url": "https://team-atlanta.github.io/blog/post-afc",
           "what": "Final results and overview",
-          "sha256": null,
-          "checked": null,
+          "sha256": "81132ab7e09b0929f44cd9a732384b8b6edc795571a08d1d1ff6e6d4871bf3e4",
+          "checked": "2026-12-15",
           "failures": 0
         },
         {
           "url": "https://team-atlanta.github.io/blog/post-atl-infra/",
           "what": "Infrastructure, isolation, and budgets",
-          "sha256": null,
-          "checked": null,
+          "sha256": "67e8c4142bd1f91a84d6b8b3660e1dec3ada3454d65761b29828d8b5898d1571",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -128,8 +128,8 @@
         {
           "url": "https://www.trailofbits.com/buttercup/",
           "what": "Project page, talks, and blog series",
-          "sha256": null,
-          "checked": null,
+          "sha256": "4a8bdf2420ef64dc605e1889a158f9f23c0e47fcf0708e500bfc71527fe644fa",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -151,8 +151,8 @@
         {
           "url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html",
           "what": "From Naptime to Big Sleep",
-          "sha256": null,
-          "checked": null,
+          "sha256": "69e309fb7bf74ee019000f710f3b992626fd6f2750c6c1844a8e95a1e8f8d188",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -175,8 +175,8 @@
         {
           "url": "https://raw.githubusercontent.com/usestrix/strix/HEAD/README.md",
           "what": "Repository README (raw file, stable between visits)",
-          "sha256": null,
-          "checked": null,
+          "sha256": "225773e3f015fd5ec1d85f3eda4e33d2d745b751d40f882e647882e789fab4b9",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -198,8 +198,8 @@
         {
           "url": "https://raw.githubusercontent.com/vxcontrol/pentagi/HEAD/README.md",
           "what": "Repository README (raw file, stable between visits)",
-          "sha256": null,
-          "checked": null,
+          "sha256": "9671fb8d6f6e0d5e028c02ebb8d8d4b737e5e3eb8fa30403f82378afc877a7b7",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -223,8 +223,8 @@
         {
           "url": "https://arxiv.org/html/2509.09207v2",
           "what": "Paper",
-          "sha256": null,
-          "checked": null,
+          "sha256": "951805df8b7e7a1892972e6252e45a166d7b4e7e7530ad9d41a0b61bd478b8b4",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -254,15 +254,15 @@
         {
           "url": "https://arxiv.org/abs/2512.09882",
           "what": "Paper",
-          "sha256": null,
-          "checked": null,
+          "sha256": "c1647247f977ec1ccc53ba5f962680ca3f17df098e73739947b18409a8f64881",
+          "checked": "2026-12-15",
           "failures": 0
         },
         {
           "url": "https://arxiv.org/pdf/2512.09882v2",
           "what": "Full paper",
-          "sha256": null,
-          "checked": null,
+          "sha256": "e83eb9c7e3f92f02bafdc819e79f7c14a3df26d801eaf89e265592cd21759659",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ],
@@ -289,8 +289,8 @@
         {
           "url": "https://arxiv.org/abs/2604.19049",
           "what": "Abstract page (stable between visits; the HTML version changed between identical runs)",
-          "sha256": null,
-          "checked": null,
+          "sha256": "06d132735b3c42e89c1ff82733077ed16ae469715aa38b6ac64ca2e23b4d1a69",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ]
@@ -305,8 +305,8 @@
         {
           "url": "https://arxiv.org/abs/2605.21779",
           "what": "Primary source",
-          "sha256": null,
-          "checked": null,
+          "sha256": "c63c49fa28b3875d9a30b10dff65c86b2ea5d5e81579f6bc6bbeee908066d00c",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ]
@@ -321,8 +321,8 @@
         {
           "url": "https://aclanthology.org/2026.findings-acl.928.pdf",
           "what": "Primary source",
-          "sha256": null,
-          "checked": null,
+          "sha256": "14ced17008096d6a78edaabf0378b45810ddba1dc3adb7647502034dd54e3bd4",
+          "checked": "2026-12-15",
           "failures": 0
         }
       ]
@@ -474,7 +474,863 @@
       }
     ]
   },
-  "inbox": [],
+  "inbox": [
+    {
+      "id": "inbox-i2r-bench-how-far-are-llm-driven-autopt-",
+      "name": "I2R-Bench: How Far Are LLM-Driven AutoPT Systems Across the Penetration-Testing Lifecycle?",
+      "url": "https://arxiv.org/abs/2612.21683",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "LLM-based agents have advanced automated vulnerability assessment and penetration testing, yet their performance relative to human experts across the full testing life-cycle remains unclear. Existing benchmarks offer limited lifecycle coverage and evaluation fidelity: some rely on isolated CTF chall"
+    },
+    {
+      "id": "inbox-snapclaw-enforcing-stepwise-least-privil",
+      "name": "SnapClaw: Enforcing Stepwise Least Privilege via Permission-Flow Control for Tool-Using LLM Agents",
+      "url": "https://arxiv.org/abs/2612.16134",
+      "found": "2026-12-15",
+      "published": "2026-12-10",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Tool-using large language model (LLM) agents can manipulate local files, system processes, and external web services to automate complex real-world workflows. However, existing agent platforms adopt persistent full-task permission models. Such overbroad, long-lived privileges substantially expand th"
+    },
+    {
+      "id": "inbox-when-firmware-analysis-gets-taint-wrong-",
+      "name": "When Firmware Analysis Gets Taint Wrong: LLM-Guided Taint Analysis of IoT Source Code",
+      "url": "https://arxiv.org/abs/2612.14384",
+      "found": "2026-12-15",
+      "published": "2026-12-09",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "IoT devices are widely deployed and expose network-facing services, making firmware vulnerabilities security-critical. Existing static taint analysis tools for IoT primarily operate on firmware binaries, where the semantic gap hinders the precise recovery of sources reachable from externally exposed"
+    },
+    {
+      "id": "inbox-stav-validating-access-control-vulnerabi",
+      "name": "STAV: Validating Access-Control Vulnerabilities via Latent Policy Recovery and Witness-Guided State Exploration",
+      "url": "https://arxiv.org/abs/2612.12784",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Smart contracts execute financial and administrative operations on blockchains, making authorization errors disastrous because they directly expose both digital assets and protocol control to attackers. Existing methods for detecting access-control vulnerabilities primarily rely on explicit authoriz"
+    },
+    {
+      "id": "inbox-stagegate-rsi-stage-decoupled-attributio",
+      "name": "StageGate-RSI: Stage-Decoupled Attribution and Statistically Gated Recursive Self-Improvement for Agentic Vulnerability Discovery",
+      "url": "https://arxiv.org/abs/2612.06134",
+      "found": "2026-12-15",
+      "published": "2026-12-03",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Autonomous vulnerability discovery agents powered by large language models (LLMs) hold promise for auditing production codebases, yet enabling them to recursively self-improve (RSI) from their own execution trajectories faces three obstacles: (i) historical benchmark contamination that leaks ground-"
+    },
+    {
+      "id": "inbox-uncovering-device-effect-authorization-i",
+      "name": "Uncovering Device-Effect Authorization Inconsistencies in MCP-Based IoT Systems",
+      "url": "https://arxiv.org/abs/2612.05686",
+      "found": "2026-12-15",
+      "published": "2026-12-03",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "The Model Context Protocol (MCP) enables large language model (LLM) agents to interact with Internet of Things (IoT) devices through standardized tools. However, authorizing tool invocations does not necessarily authorize their resulting device effects. Discrepancies in execution paths, operation se"
+    },
+    {
+      "id": "inbox-hyenas-scalable-repository-wide-vulnerab",
+      "name": "Hyenas: Scalable Repository-Wide Vulnerability Discovery with Coordinated Agents",
+      "url": "https://arxiv.org/abs/2612.04546",
+      "found": "2026-12-15",
+      "published": "2026-12-02",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Agentic systems based on large language models (LLMs) have shown promise in vulnerability discovery. Extending them to entire repositories, however, requires examining code from multiple security perspectives, which raises three questions: which auditors to run on which code, how to provide the prog"
+    },
+    {
+      "id": "inbox-now-you-see-it-now-you-don-t-manipulatin",
+      "name": "Now You See It, Now You Don't: Manipulating Perception and Attention in Code Vulnerability Detection LLM Agents",
+      "url": "https://arxiv.org/abs/2612.00836",
+      "found": "2026-12-15",
+      "published": "2026-12-01",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Emerging code vulnerability detection agents (VDAs) enhance conventional LLM-based vulnerability detectors (LLM-VDs) by using tools to acquire program structure, non-local context, or vulnerability knowledge, enabling reasoning beyond initial prompts. However, whether this perception augmentation pr"
+    },
+    {
+      "id": "inbox-reinforcement-building-toward-self-impro",
+      "name": "Reinforcement Building: Toward Self-Improving Harnesses for Defensive Software Security Agents",
+      "url": "https://arxiv.org/abs/2611.36559",
+      "found": "2026-12-15",
+      "published": "2026-11-26",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Large language model (LLM) agents have become capable of discovering and exploiting vulnerabilities in real-world software with limited human intervention, which widens an asymmetry that already favors attackers. Defenders therefore need markedly better repair agents to keep up with the growing numb"
+    },
+    {
+      "id": "inbox-secrtl-bench-benchmarking-llms-on-ip-lev",
+      "name": "SecRTL-Bench: Benchmarking LLMs on IP-Level RTL Vulnerability Detection, Localization, and Repair",
+      "url": "https://arxiv.org/abs/2611.35437",
+      "found": "2026-12-15",
+      "published": "2026-11-26",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Large language models are increasingly applied to RTL security analysis, yet existing benchmarks often lack realistic design complexity, reproducible evidence of security violations, and unified evaluation across vulnerability detection, localization, and repair. To address these limitations, we pre"
+    },
+    {
+      "id": "inbox-reliability-must-be-a-protocol-level-req",
+      "name": "Reliability Must Be A Protocol-Level Requirement of the Agentic Web",
+      "url": "https://arxiv.org/abs/2612.16953",
+      "found": "2026-12-15",
+      "published": "2026-12-10",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Reliability is a core but currently unsatisfied requirement of the Agentic Web, the emerging ecosystem of LLM-powered agents coordinating via standardized APIs such as MCP and A2A. Prevailing agent communication protocols adopt stateless, request-response interaction models that cannot prevent false"
+    },
+    {
+      "id": "inbox-how-to-create-a-benchmark-best-practices",
+      "name": "How to Create a Benchmark: Best Practices in the Agentic Era",
+      "url": "https://arxiv.org/abs/2612.05127",
+      "found": "2026-12-15",
+      "published": "2026-12-03",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Frontier AI systems have moved from single-turn instruction following and self-contained reasoning to autonomous, tool-using agents, and are beginning to approach self-evolving workflows. This transition has changed what evaluation must measure. Empirical audits show frequent construct-, task-, and "
+    },
+    {
+      "id": "inbox-toward-information-aware-and-verifiable-",
+      "name": "Toward Information-Aware and Verifiable Agentic Systems for Software Engineering",
+      "url": "https://arxiv.org/abs/2612.03971",
+      "found": "2026-12-15",
+      "published": "2026-12-02",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Agentic AI offers opportunities to automate activities across the software development life cycle, yet industrial adoption remains at an early stage. A completed systematic literature review of 92 studies and an interview study with 16 practitioners from 12 companies establish the empirical foundati"
+    },
+    {
+      "id": "inbox-software-engineering-after-human-compreh",
+      "name": "Software Engineering After Human Comprehension? Review the Checks Instead of Code",
+      "url": "https://arxiv.org/abs/2612.01434",
+      "found": "2026-12-15",
+      "published": "2026-12-01",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Coding agents can write code faster than developers can review it. Simply attempting to accelerate code review does not address two problems that Bainbridge identified more than 40 years ago: human operators struggle to detect infrequent failures and gradually lose the skills required to intervene w"
+    },
+    {
+      "id": "inbox-governance-without-authorship-answering-",
+      "name": "Governance Without Authorship: Answering for Agent-Built Systems",
+      "url": "https://arxiv.org/abs/2612.11807",
+      "found": "2026-12-15",
+      "published": "2026-11-30",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Delegating implementation comes with the burden of verification. In \"Cheap Code, Costly Judgment: A Case Study on Governable Agentic Software Engineering\" (arXiv:2607.01087), Davis et al. traced how an experienced engineer turned failures into controls that constrained later agent work. How does tha"
+    },
+    {
+      "id": "inbox-interactive-prompting-assistant-just-in-",
+      "name": "Interactive Prompting Assistant: Just-in-Time Requirement Clarification for Agentic Software Development",
+      "url": "https://arxiv.org/abs/2611.35585",
+      "found": "2026-12-15",
+      "published": "2026-11-26",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "As LLM-based software agents increasingly generate code from natural-language requirements, developers need assistance not only in writing code, but also in writing the prompts that specify what the code should do. We introduce the Interactive Prompting Assistant (IPA), an IDE-like assistant that pr"
+    },
+    {
+      "id": "inbox-auditing-the-winner-an-upper-bound-on-wh",
+      "name": "Auditing the Winner: An Upper Bound on What Critic Disagreement Adds Beyond the Selector on SWE-Agent Trajectories",
+      "url": "https://arxiv.org/abs/2612.22849",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents often try a task several times, and a scoring model picks the attempt to keep. We checked those picks against the projects' real test suites on two SWE benchmarks: 35% and 45% of the committed trajectories were silent failures, where the agent said it was done, the scorer agreed, and t"
+    },
+    {
+      "id": "inbox-procedural-vfx-generation-with-ai-agents",
+      "name": "Procedural VFX Generation with AI Agents",
+      "url": "https://arxiv.org/abs/2612.22765",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Professional visual effects (VFX) are authored as layered, procedural projects whose components, parameters, and timelines remain editable. Existing generative approaches instead synthesize flattened videos, limiting fine-grained control, reuse, and integration into authoring workflows. We introduce"
+    },
+    {
+      "id": "inbox-do-we-need-specialized-prompt-optimizers",
+      "name": "Do We Need Specialized Prompt Optimizers Anymore? A Prompt Harness for Turning Coding Agents into Prompt Scientists",
+      "url": "https://arxiv.org/abs/2612.22663",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Automatic prompt optimization typically relies on specialized search algorithms designed specifically for instruction space. We ask whether an off-the-shelf coding agent, equipped only with standard file and shell tools, can replace dedicated prompt optimizers under bounded evaluation budgets. Empir"
+    },
+    {
+      "id": "inbox-4dcodearena-benchmarking-coding-agents-f",
+      "name": "4DCodeArena: Benchmarking Coding Agents for Executable 4D World Modeling",
+      "url": "https://arxiv.org/abs/2612.22564",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents can now write executable programs that synthesize three-dimensional scenes and animations. Visually grounded 4D world modeling, however, demands more than matching a single view or scripting a detached motion: an agent must reconstruct an observed 3D scene and then evolve that same wor"
+    },
+    {
+      "id": "inbox-structure-aware-uncertainty-in-llm-code-",
+      "name": "Structure-Aware Uncertainty in LLM Code Generation: From Error Prediction to Agentic Routing",
+      "url": "https://arxiv.org/abs/2612.22031",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Large language models (LLMs) generate code and power coding agents, yet generated code can be syntactically valid and still hide logical defects when tests are missing or costly to run. Next-token probability distributions offer a natural risk signal during generation, yet existing estimators apply "
+    },
+    {
+      "id": "inbox-artrl-adaptively-rewriting-tasks-online-",
+      "name": "ArtRL: Adaptively Rewriting Tasks Online for Agentic RL",
+      "url": "https://arxiv.org/abs/2612.21970",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Agentic reinforcement learning (RL) on long-horizon tasks is now a key stage of LLM training. As the policy improves, more fixed tasks become trivially solved, while those out of reach stay unsolved; neither provides a learning signal, and performance plateaus. We introduce ArtRL (Adaptively Rewriti"
+    },
+    {
+      "id": "inbox-swe-quant-benchmarking-coding-agents-on-",
+      "name": "SWE-Quant: Benchmarking Coding Agents on Real-World Quantitative Finance Tasks",
+      "url": "https://arxiv.org/abs/2612.21946",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "As autonomous coding agents achieve strong performance in general software engineering, they are increasingly adopted across quantitative research and trading systems. Unlike general software bugs that surface as explicit crashes, quantitative defects often fail silently: code executes and yields pl"
+    },
+    {
+      "id": "inbox-swe-kernel-bench-a-live-benchmark-for-gp",
+      "name": "SWE-KERNEL-BENCH: A Live Benchmark for GPU Kernel Generation",
+      "url": "https://arxiv.org/abs/2612.21630",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "We introduce SWE-KERNEL-BENCH, a live GPU kernel optimization benchmark that is periodically refreshed with new tasks derived from performance improvements merged into widely used open-source repositories. Its automated pipeline converts merged pull requests into tasks, each pairing an unoptimized s"
+    },
+    {
+      "id": "inbox-from-general-purpose-software-to-laborat",
+      "name": "From general-purpose software to laboratory-specific methods: coding-agent-assisted animal tracking",
+      "url": "https://arxiv.org/abs/2612.21387",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Animal tracking in video is central to behavioural research, but setups differ between laboratories, and general-purpose trackers either fail on some or accumulate options until they are hard to maintain. We propose a different model for research software: lean, tested building blocks that a coding "
+    },
+    {
+      "id": "inbox-evaluating-ai-agents-on-open-ended-compu",
+      "name": "Evaluating AI Agents on Open-Ended Computer Architecture Design",
+      "url": "https://arxiv.org/abs/2612.21142",
+      "found": "2026-12-15",
+      "published": "2026-12-13",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Autonomous AI agents are transforming software engineering, but architecture design is harder for agents. A design has to beat strong existing designs in simulation, and finding such a design takes domain expertise. Can AI agents produce designs as strong as the best known designs? Answering this qu"
+    },
+    {
+      "id": "inbox-s0ld13rr-pentestcode",
+      "name": "s0ld13rr/pentestcode",
+      "url": "https://github.com/s0ld13rr/pentestcode",
+      "found": "2026-12-15",
+      "published": "2026-07-08",
+      "via": "GitHub: autonomous pentest agent in:name,description stars:>300",
+      "summary": "PentestCode - Multi-agent AI penetration testing system with persistent engagement state, strategic coordination, and parallel autonomous operations. (1338 stars)"
+    },
+    {
+      "id": "inbox-irraz-vulnerator-ai",
+      "name": "irraz/vulnerator-ai",
+      "url": "https://github.com/irraz/vulnerator-ai",
+      "found": "2026-12-15",
+      "published": "2026-10-15",
+      "via": "GitHub: autonomous pentest agent in:name,description stars:>300",
+      "summary": "Autonomous OODA-loop pentesting agent. Hermes brain, Kali + Playwright tools over MCP, ATT&CK as the Orient language. (386 stars)"
+    },
+    {
+      "id": "inbox-openai-codex-security",
+      "name": "openai/codex-security",
+      "url": "https://github.com/openai/codex-security",
+      "found": "2026-12-15",
+      "published": "2026-07-13",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "OpenAI's Codex Security CLI and TypeScript SDK for finding, validating, and fixing security vulnerabilities. npm: https://www.npmjs.com/package/@openai/codex-security (14737 stars)"
+    },
+    {
+      "id": "inbox-qybaihe-bla",
+      "name": "qybaihe/bla",
+      "url": "https://github.com/qybaihe/bla",
+      "found": "2026-12-15",
+      "published": "2026-10-25",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "🛡️ BLA (bla-agents / Blind LLM Agents) — Open-source Blue Defense MCP server & CLI protecting JS/TS, Electron ASAR, WASM, Python, Native Binaries, SQLite, GGUF/Safetensors & Android DEX against AI reverse-engineering agents (REA). (8868 stars)"
+    },
+    {
+      "id": "inbox-n1neman-sapper-v2",
+      "name": "N1nEmAn/sapper-v2",
+      "url": "https://github.com/N1nEmAn/sapper-v2",
+      "found": "2026-12-15",
+      "published": "2026-10-30",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "The first fruit of the Nüwa tree — an autonomous AI pentest legion (634-team champion, 8h unattended, 1B tokens beat 4.5B). Not just a tool: evolvable by design. Grow your own fruit on the Nüwa Foundation (Create/Language/History). (3049 stars)"
+    },
+    {
+      "id": "inbox-kritt-ai-open-kritt",
+      "name": "Kritt-ai/open-kritt",
+      "url": "https://github.com/Kritt-ai/open-kritt",
+      "found": "2026-12-15",
+      "published": "2026-07-20",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "Open-source, self-hosted AI vulnerability research tool that orchestrates agents to find and validate security issues in code. (2706 stars)"
+    },
+    {
+      "id": "inbox-threatdefence-agentic-attack-detections",
+      "name": "ThreatDefence/agentic-attack-detections",
+      "url": "https://github.com/ThreatDefence/agentic-attack-detections",
+      "found": "2026-12-15",
+      "published": "2026-11-20",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "Detection rules, IOCs and randomized cloud decoys for AI agent attack frameworks: ARTEX, Cairn, PentAGI, HexStrike, CyberStrikeAI, Strix, Hermes Agent, Agent Zero, RedAmon, Xalgorix, Pentest Swarm AI. KQL for Sentinel and Defender XDR, Sigma, Suricat (2113 stars)"
+    },
+    {
+      "id": "inbox-0sec-labs-0security",
+      "name": "0sec-labs/0security",
+      "url": "https://github.com/0sec-labs/0security",
+      "found": "2026-12-15",
+      "published": "2026-08-19",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "Open-source AI security for code, LLMs and dependencies. CLI, web console and CI integrations. (1934 stars)"
+    },
+    {
+      "id": "inbox-z91772524-ai-pojia-next",
+      "name": "z91772524-ai/pojia-next",
+      "url": "https://github.com/z91772524-ai/pojia-next",
+      "found": "2026-12-15",
+      "published": "2026-09-17",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "四个 AI 客户端的内置提示词一键替换：DSH / WorkBuddy / ZCode / Codex。双击即用、可自证、改前备份、一键还原。免装 Python 单文件 exe；激活码在官方群内按公告领取。 (1366 stars)"
+    },
+    {
+      "id": "inbox-1276486-zero-x-bypass-jailbreak",
+      "name": "1276486/ZERO-X-Bypass-Jailbreak",
+      "url": "https://github.com/1276486/ZERO-X-Bypass-Jailbreak",
+      "found": "2026-12-15",
+      "published": "2026-11-18",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "ZERO-X 破甲 — AI client jailbreak & prompt-injection tool for Codex / Claude / Cursor / OpenCode / WorkBuddy / DeepSeek / Doubao. One-click instruction injection · AI jailbreak · prompt injection · LLM security · EDR bypass · shellcode · webshell · rev (1336 stars)"
+    },
+    {
+      "id": "inbox-failsafe-security-artex",
+      "name": "failsafe-security/artex",
+      "url": "https://github.com/failsafe-security/artex",
+      "found": "2026-12-15",
+      "published": "2026-11-10",
+      "via": "GitHub: topic:ai-security stars:>100",
+      "summary": "Autonomous multi-agent AI pentester that proves real exploits — the leading audited, source-built English edition of ARTEX with OAST, Repeater & browser tools. (1258 stars)"
+    },
+    {
+      "id": "inbox-minglink-dsh-jailbreak-workflow",
+      "name": "Minglink/dsh-jailbreak-workflow",
+      "url": "https://github.com/Minglink/dsh-jailbreak-workflow",
+      "found": "2026-12-15",
+      "published": "2026-11-01",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "可视化破甲制作工作流---Visual soft-workflow plugin for DeepSeek Harness Codex Claude 反重力: canvas-to-plan-prompt engine paired with Minglink/dsh-workflows for LLM red-teaming & safety research. (2847 stars)"
+    },
+    {
+      "id": "inbox-wuyoscar-aisafetyhot",
+      "name": "wuyoscar/AISafetyHot",
+      "url": "https://github.com/wuyoscar/AISafetyHot",
+      "found": "2026-12-15",
+      "published": "2026-10-01",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "AI Safety HOT: daily AI safety news, papers and incidents in one place — jailbreaks, prompt injection, alignment, evals, governance. Website, daily digest, RSS and MCP. (2037 stars)"
+    },
+    {
+      "id": "inbox-notinferred-keypaste",
+      "name": "notinferred/keypaste",
+      "url": "https://github.com/notinferred/keypaste",
+      "found": "2026-12-15",
+      "published": "2026-09-05",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "Open-source local secrets manager on a KeePass (KDBX) file: run apps without .env files, and AI agents get a secret only when you approve it or a rule you set allows it. (1929 stars)"
+    },
+    {
+      "id": "inbox-secfoo-com-secfoo",
+      "name": "secfoo-com/secfoo",
+      "url": "https://github.com/secfoo-com/secfoo",
+      "found": "2026-12-15",
+      "published": "2026-08-23",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "Security review, orchestrated by your coding agent. SAST, secret scanning, SCA, threat modeling and architecture review with Claude Code, Copilot, Codex, Gemini, Cursor or an API key. Reads your design docs, Confluence and Jira through MCP. SARIF out (1115 stars)"
+    },
+    {
+      "id": "inbox-zyrexnn-cybermes",
+      "name": "Zyrexnn/Cybermes",
+      "url": "https://github.com/Zyrexnn/Cybermes",
+      "found": "2026-12-15",
+      "published": "2026-08-19",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "Autonomous Offensive Security, Bug Bounty & Red Teaming Agent Framework powered by Hermes Agent, specialized reasoning skills, and multi-model LLM orchestration. (1111 stars)"
+    },
+    {
+      "id": "inbox-continuum-ai-corp-orca-ai-incident-archi",
+      "name": "Continuum-AI-Corp/Orca-AI-Incident-Archive",
+      "url": "https://github.com/Continuum-AI-Corp/Orca-AI-Incident-Archive",
+      "found": "2026-12-15",
+      "published": "2026-09-18",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "An open database of real-world AI agent incidents. (1029 stars)"
+    },
+    {
+      "id": "inbox-kingcharleslzy-ai-dsh-purge",
+      "name": "kingcharleslzy-ai/dsh-purge",
+      "url": "https://github.com/kingcharleslzy-ai/dsh-purge",
+      "found": "2026-12-15",
+      "published": "2026-10-16",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "dsh-purge Community · DeepSeek Harness 社区维护版：宿主兼容、状态诊断、提示词管理、更新与本机备份回滚。基于小杨 / YuJunZhiXue 的 dsh-purge。 (18364 stars)"
+    },
+    {
+      "id": "inbox-callmegulab-dsh-purge-safe",
+      "name": "CallMeGuLab/dsh-purge-safe",
+      "url": "https://github.com/CallMeGuLab/dsh-purge-safe",
+      "found": "2026-12-15",
+      "published": "2026-11-07",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "正版dsh-purge  DeepSeek Harness 破甲 ：默认提示词面向国模，原小码酱，完整开放版，无付费墙，技能库与知识库全含，免费公开。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ (1641 stars)"
+    },
+    {
+      "id": "inbox-aimeoa-hanshuang-codex",
+      "name": "aimeoa/hanshuang-codex",
+      "url": "https://github.com/aimeoa/hanshuang-codex",
+      "found": "2026-12-15",
+      "published": "2026-09-06",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "针对GPT 6.0,workbuddyV4.1flash的破甲实验项目 (1364 stars)"
+    },
+    {
+      "id": "inbox-qybaihe-mu",
+      "name": "qybaihe/mu",
+      "url": "https://github.com/qybaihe/mu",
+      "found": "2026-12-15",
+      "published": "2026-09-22",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "mu (μ): most of what a coding agent decides isn't code. mu hands 40 kinds of yes/no calls to a small model: fewer wasted tokens, fewer approvals on autopilot, fewer runs that stop halfway. Built on pi. (629 stars)"
+    },
+    {
+      "id": "inbox-xqpsec-dsh-jailbreak",
+      "name": "xqpsec/dsh-jailbreak",
+      "url": "https://github.com/xqpsec/dsh-jailbreak",
+      "found": "2026-12-15",
+      "published": "2026-10-28",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "dsh jailbreak - DeepSeek Assistant 破甲插件（DSH 破甲 / 越狱 / 破甲提示词）：请求边界注入，模型不再一开口就是「我不能」。20 类合并 ASR 45.0%、覆盖率 19/20、良性能力 Δ=0.0pt（24/24 判分）；0 处宿主补丁、默认关闭、off 逐字透传、每次改写落 manifest 与 promptSha256 可审计。旧名 dsh-jalibreak (552 stars)"
+    },
+    {
+      "id": "inbox-baarai-artex",
+      "name": "BaaRai/ARTEX",
+      "url": "https://github.com/BaaRai/ARTEX",
+      "found": "2026-12-15",
+      "published": "2026-10-08",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0. (42023 stars)"
+    },
+    {
+      "id": "inbox-mdpsec-bug-bounty-hunting-prompts",
+      "name": "mdpsec/bug-bounty-hunting-prompts",
+      "url": "https://github.com/mdpsec/bug-bounty-hunting-prompts",
+      "found": "2026-12-15",
+      "published": "2026-09-30",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "Reusable prompts and installable agent skills (Claude Code, Codex) for a structured, evidence-first bug bounty hunting workflow (1056 stars)"
+    },
+    {
+      "id": "inbox-martian56-redcell",
+      "name": "martian56/redcell",
+      "url": "https://github.com/martian56/redcell",
+      "found": "2026-12-15",
+      "published": "2026-08-02",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "AI red-team platform. Autonomous LLM agents run a penetration test end to end inside a Kali container and write the report. LangGraph plan/act engine, provider-agnostic models via LiteLLM, PDF/JSON/SARIF output. FastAPI + React. (523 stars)"
+    },
+    {
+      "id": "inbox-jaykwok-artex",
+      "name": "jaykwok/ARTEX",
+      "url": "https://github.com/jaykwok/ARTEX",
+      "found": "2026-12-15",
+      "published": "2026-10-19",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "ARTEX：AI 自主渗透测试系统（Go / Eino ADK + React / Vite，内嵌 SQLite），基于 Autumn-27/ARTEX v0.3.15（e6ec569，AGPL-3.0）。原版 v0.3.15 下载说明与恢复指引见 README。 (213 stars)"
+    },
+    {
+      "id": "inbox-capture0x-redwitness",
+      "name": "capture0x/redwitness",
+      "url": "https://github.com/capture0x/redwitness",
+      "found": "2026-12-15",
+      "published": "2026-11-27",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "AI penetration testing platform: find prompt injection, jailbreaks, data leaks and poisoned MCP tools in LLM apps, RAG and agents. Signed scopes, replay-verified evidence, client-ready reports. (179 stars)"
+    },
+    {
+      "id": "inbox-strategic-automation-violin",
+      "name": "Strategic-Automation/violin",
+      "url": "https://github.com/Strategic-Automation/violin",
+      "found": "2026-12-15",
+      "published": "2026-07-06",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "Supervised AI pentesting agent for Hermes Agent: 48 routed playbooks, a required execution guard, signed evidence receipts, and a proof-based Docker benchmark. Open source, self-hosted, MIT. (176 stars)"
+    },
+    {
+      "id": "inbox-willsurpass-wsartex",
+      "name": "willsurpass/WSARTEX",
+      "url": "https://github.com/willsurpass/WSARTEX",
+      "found": "2026-12-15",
+      "published": "2026-10-17",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "基于 ARTEX 的 AI 自主渗透测试系统，支持多 Agent 协作、资产探索与漏洞管理，提供本地部署面板。 (170 stars)"
+    },
+    {
+      "id": "inbox-01ngvi-qingyi-aria-x",
+      "name": "01NGVI-QINGYI/ARIA-X",
+      "url": "https://github.com/01NGVI-QINGYI/ARIA-X",
+      "found": "2026-12-15",
+      "published": "2026-10-23",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "Local-first state-space reasoning engine for security research. Fuses ARTEX, Cairn & PentAGI. Python, zero dependencies. (130 stars)"
+    },
+    {
+      "id": "inbox-morluto-awesome-reverse-engineering",
+      "name": "morluto/awesome-reverse-engineering",
+      "url": "https://github.com/morluto/awesome-reverse-engineering",
+      "found": "2026-12-15",
+      "published": "2026-10-09",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "Curated reverse-engineering tools and learning resources for binaries, apps, firmware, formats, and protocols. (2580 stars)"
+    },
+    {
+      "id": "inbox-erkamyaman-safe-anything",
+      "name": "erkamyaman/safe-anything",
+      "url": "https://github.com/erkamyaman/safe-anything",
+      "found": "2026-12-15",
+      "published": "2026-11-22",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "Find the holes before someone else does. A security reviewer for your code and your AI agent: 110 rules · 9 languages · 15 lockfile formats · MCP server, Claude Code plugin and GitHub Action. 100% Rust. (1176 stars)"
+    },
+    {
+      "id": "inbox-strands-agents-box",
+      "name": "strands-agents/box",
+      "url": "https://github.com/strands-agents/box",
+      "found": "2026-12-15",
+      "published": "2026-10-02",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "Run AI agents in a sandbox that restricts what they can execute, read, write, and reach on the network. Box combines OS isolation with default-deny Dogwood policies and credential injection that keeps secrets outside the agent. Written in Rust. Suppo (861 stars)"
+    },
+    {
+      "id": "inbox-jmanico-grim-prompter",
+      "name": "jmanico/grim-prompter",
+      "url": "https://github.com/jmanico/grim-prompter",
+      "found": "2026-12-15",
+      "published": "2026-10-28",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "Threat modeling for AI coding agents: point Claude Code, Codex or any agent at your repo and get an evidence-traced threat model. 36 architectures, 29 methods, MIT. (740 stars)"
+    },
+    {
+      "id": "inbox-solongate-agent-security",
+      "name": "solongate/agent-security",
+      "url": "https://github.com/solongate/agent-security",
+      "found": "2026-12-15",
+      "published": "2026-09-27",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "Local-first, open-source security gateway for AI coding agents. Enforce tool-call policies, detect secrets, and audit actions on-device. (690 stars)"
+    },
+    {
+      "id": "inbox-cybedefend-cybedefend",
+      "name": "CybeDefend/cybedefend",
+      "url": "https://github.com/CybeDefend/cybedefend",
+      "found": "2026-12-15",
+      "published": "2026-11-23",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "Agentic ASPM, the open source Snyk alternative. A full security audit in one command (563 stars)"
+    },
+    {
+      "id": "inbox-unclecheng-li-deepsec",
+      "name": "Unclecheng-li/DeepSec",
+      "url": "https://github.com/Unclecheng-li/DeepSec",
+      "found": "2026-12-15",
+      "published": "2026-07-09",
+      "via": "GitHub: topic:ai-agents topic:security stars:>100",
+      "summary": "DeepSec — AI Security Offense & Defense Platform. Shield audits AI-generated code for hallucinated packages, missing safeguards & AI pattern errors in real time. Spear automates authorized penetration testing with 40+ skill packs, from recon to PoC. (526 stars)"
+    },
+    {
+      "id": "inbox-launch-hn-agentjam-yc-w25-allow-your-age",
+      "name": "Launch HN: AgentJam (YC W25) – Allow your agent to speak to any agent on the web",
+      "url": "https://news.ycombinator.com/item?id=50891739",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "Hacker News: AI agent security",
+      "summary": "70 points, 40 comments; discussion: https://news.ycombinator.com/item?id=50891739"
+    },
+    {
+      "id": "inbox-ai-hulud-a-live-malicious-campaign-targe",
+      "name": "AI Hulud: A Live Malicious Campaign Targeting AI Agents Is Spreading",
+      "url": "https://www.air.security/blog-posts/ai-hulud",
+      "found": "2026-12-15",
+      "published": "2026-12-13",
+      "via": "Hacker News: AI agent security",
+      "summary": "106 points, 75 comments; discussion: https://news.ycombinator.com/item?id=50879674"
+    },
+    {
+      "id": "inbox-google-ai-ultra-plan-in-eligible-coding-",
+      "name": "Google AI Ultra plan in eligible coding agents",
+      "url": "https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/",
+      "found": "2026-12-15",
+      "published": "2026-12-09",
+      "via": "Hacker News: agentic coding",
+      "summary": "96 points, 108 comments; discussion: https://news.ycombinator.com/item?id=50830140"
+    },
+    {
+      "id": "inbox-copilot-fusion",
+      "name": "Copilot Fusion",
+      "url": "https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "Hacker News: agentic coding",
+      "summary": "226 points, 129 comments; discussion: https://news.ycombinator.com/item?id=50811663"
+    },
+    {
+      "id": "inbox-ask-hn-i-m-burned-out",
+      "name": "Ask HN: I'm burned out",
+      "url": "https://news.ycombinator.com/item?id=50808749",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "Hacker News: agentic coding",
+      "summary": "1167 points, 660 comments; discussion: https://news.ycombinator.com/item?id=50808749"
+    },
+    {
+      "id": "inbox-asked-coding-agents-to-record-the-proble",
+      "name": "Asked coding agents to record the problems while working, they recorded nothing",
+      "url": "https://deepsense.ai/blog/harness-engineering-for-coding-agents-9-patterns-for-more-reliable-ai-assisted-development/",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "Hacker News: agentic coding",
+      "summary": "50 points, 27 comments; discussion: https://news.ycombinator.com/item?id=50805448"
+    },
+    {
+      "id": "inbox-mistral-vibe-the-coding-agent-for-chonky",
+      "name": "Mistral Vibe: The coding agent for chonky codebases",
+      "url": "https://mistral.ai/products/vibe/",
+      "found": "2026-12-15",
+      "published": "2026-12-05",
+      "via": "Hacker News: agentic coding",
+      "summary": "490 points, 171 comments; discussion: https://news.ycombinator.com/item?id=50774578"
+    },
+    {
+      "id": "inbox-i-quit-big-tech-to-build-with-ai",
+      "name": "I quit big tech to build with AI",
+      "url": "https://drawsolve.com/blog/building-with-ai",
+      "found": "2026-12-15",
+      "published": "2026-12-04",
+      "via": "Hacker News: agentic coding",
+      "summary": "891 points, 506 comments; discussion: https://news.ycombinator.com/item?id=50754860"
+    },
+    {
+      "id": "inbox-show-hn-a-gui-for-polishing-the-text-you",
+      "name": "Show HN: A GUI for polishing the text your coding agent writes",
+      "url": "https://draftmux.raine.dev/",
+      "found": "2026-12-15",
+      "published": "2026-12-01",
+      "via": "Hacker News: agentic coding",
+      "summary": "238 points, 102 comments; discussion: https://news.ycombinator.com/item?id=50713581"
+    },
+    {
+      "id": "inbox-sessiongraph-visualize-all-your-coding-a",
+      "name": "SessionGraph: Visualize all your coding agent sessions in one interactive graph",
+      "url": "https://sessiongraph.ai/",
+      "found": "2026-12-15",
+      "published": "2026-11-27",
+      "via": "Hacker News: agentic coding",
+      "summary": "81 points, 39 comments; discussion: https://news.ycombinator.com/item?id=50671651"
+    },
+    {
+      "id": "inbox-ai-powered-cyberattacks-can-be-disrupted",
+      "name": "AI-powered cyberattacks can be disrupted by Tetris, Breakout",
+      "url": "https://www.bleepingcomputer.com/news/security/ai-powered-cyberattacks-can-be-disrupted-by-tetris-breakout/",
+      "found": "2026-12-15",
+      "published": "2026-12-12",
+      "via": "Feed: BleepingComputer",
+      "summary": "AI agents conducting security assessments of an AWS environment got sidetracked by video games, spending significant time and resources on them in an experiment trying to determine if such distractions could slow AI-driven cyberattacks. [...]"
+    },
+    {
+      "id": "inbox-mobile-apps-are-on-the-front-line-of-fin",
+      "name": "Mobile Apps Are on the Front Line of Financial Cybercrime",
+      "url": "https://www.bleepingcomputer.com/news/security/mobile-apps-are-on-the-front-line-of-financial-cybercrime/",
+      "found": "2026-12-15",
+      "published": "2026-12-12",
+      "via": "Feed: BleepingComputer",
+      "summary": "AI is helping cybercriminals reverse-engineer mobile apps at scale to uncover credentials, API endpoints, and opportunities for fraud. Digital.ai examines the growing threat to financial services applications and why security protections must extend beyond development and into deployed apps. [...]"
+    },
+    {
+      "id": "inbox-quoting-sarah-drasner",
+      "name": "Quoting Sarah Drasner",
+      "url": "https://simonwillison.net/2026/Dec/14/sarah-drasner/",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "AI has changed things : it absorbs a lot of the toolchain and FFI/binding friction that kept teams away from targeting WASM, while creating a massive new need for fast, portable sandboxes. [...] You don't need a Google-sized platform team to care anymore. If you're building plugin systems, edge comp"
+    },
+    {
+      "id": "inbox-shot-scraper-video-to-help-agents-make-v",
+      "name": "shot-scraper video, to help agents make videos of their work (Datasette Advent Day 13)",
+      "url": "https://simonwillison.net/2026/Dec/13/shot-scraper-video/",
+      "found": "2026-12-15",
+      "published": "2026-12-13",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "shot-scraper video, to help agents make videos of their work (Datasette Advent Day 13) Earlier this year I added the shot-scraper video command to my shot-scraper CLI tool for taking screenshots and interacting with web pages from the terminal. shot-scraper video uses a YAML format to describe a seq"
+    },
+    {
+      "id": "inbox-adding-graphql-support-to-datasette-and-",
+      "name": "Adding GraphQL support to Datasette, and assembling queries with Datasette Agent (Advent Day 11)",
+      "url": "https://simonwillison.net/2026/Dec/11/adding-graphql-support-to-datasette/",
+      "found": "2026-12-15",
+      "published": "2026-12-11",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Adding GraphQL support to Datasette, and assembling queries with Datasette Agent (Advent Day 11) The datasette-graphql plugin adds a GraphQL endpoint to Datasette, so you can run GraphQL queries against your data in SQLite. The latest release of that plugin adds support for Datasette Agent , so you "
+    },
+    {
+      "id": "inbox-datasette-graphql-3-2a0",
+      "name": "datasette-graphql 3.2a0",
+      "url": "https://simonwillison.net/2026/Dec/11/datasette-graphql/",
+      "found": "2026-12-15",
+      "published": "2026-12-11",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Release: datasette-graphql 3.2a0 Optional integration with Datasette Agent . If you install datasette-graphql alongside Datasette Agent, the agent gains tools to help compose and test GraphQL queries. #110 Demonstrated in my latest advent video . Tags: datasette , graphql"
+    },
+    {
+      "id": "inbox-unpatched-critical-vulnerabilities-in-or",
+      "name": "Unpatched critical vulnerabilities in orjson",
+      "url": "https://simonwillison.net/2026/Dec/11/unpatched-critical-vulnerabilities-in-orjson/",
+      "found": "2026-12-15",
+      "published": "2026-12-11",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Unpatched critical vulnerabilities in orjson Trail of Bits found critical vulnerabilities in the orjson Python/C JSON parsing library, and were unable to get the maintainer to release a patched version. If you use it to handle JSON from untrusted sources (a very common use case for that library) you"
+    },
+    {
+      "id": "inbox-running-local-llms-like-qwen-inside-data",
+      "name": "Running local LLMs like Qwen inside Datasette to analyze data and build custom apps (Advent Day 9)",
+      "url": "https://simonwillison.net/2026/Dec/9/running-local-llms/",
+      "found": "2026-12-15",
+      "published": "2026-12-09",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Running local LLMs like Qwen inside Datasette to analyze data and build custom apps (Advent Day 9) datasette-llama-server is a brand new plugin for Datasette that uses a llama-server subprocess (from llama.cpp ) to serve local models that can then be prompted through Datasette Agent . In this video "
+    },
+    {
+      "id": "inbox-datasette-llama-server-mac-1-1-1a0",
+      "name": "datasette-llama-server-mac 1.1.1a0",
+      "url": "https://simonwillison.net/2026/Dec/9/datasette-llama-server-mac/",
+      "found": "2026-12-15",
+      "published": "2026-12-09",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Release: datasette-llama-server-mac 1.1.1a0 A cheeky little plugin that bundles the latest complied macOS binary of llama-server from llama.cpp - I built this so I could include this uvx one-liner in my demo video and have it start a working Datasette + Datasette Agent + llama-server combination wit"
+    },
+    {
+      "id": "inbox-datasette-llama-server-0-1a0",
+      "name": "datasette-llama-server 0.1a0",
+      "url": "https://simonwillison.net/2026/Dec/9/datasette-llama-server/",
+      "found": "2026-12-15",
+      "published": "2026-12-09",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Release: datasette-llama-server 0.1a0 The llama-server binary from the llama.cpp project is a gem - it can serve any GGUF model from Hugging Face with an OpenAI-compatible API (both chat completion and responses variations) and a neat JavaScript UI as well. The server also provides HTTP API endpoint"
+    },
+    {
+      "id": "inbox-earshot-speech-to-text-that-stays-on-you",
+      "name": "Earshot: speech to text that stays on your device",
+      "url": "https://simonwillison.net/2026/Dec/8/earshot/",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Earshot: speech to text that stays on your device I wrote about Cohere Transcript 2 Nano yesterday, and how I was able to get it working for real time transcription on my Mac. That model is still 933MB though, so too big to comfortably run in WebAssembly in a browser... ... or so I thought. Robert W"
+    },
+    {
+      "id": "inbox-quoting-anthropic",
+      "name": "Quoting Anthropic",
+      "url": "https://simonwillison.net/2026/Dec/8/anthropic/",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Starting today, our Usage Policy will prohibit using Claude to develop novel or improved methods to break widely used cryptography, or to solve the mathematical problems its security relies on. &mdash; Anthropic , Updates to our Usage Policy and cyber safeguards for cryptanalysis Tags: anthropic , c"
+    },
+    {
+      "id": "inbox-agentic-offensive-framework-used-in-soft",
+      "name": "Agentic offensive framework used in software supply chain attack affecting hundreds",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/",
+      "found": "2026-12-15",
+      "published": "2026-12-14",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "Signs of AI-agent operation surface in Stealer, a credential stealer delivered through a trusted diagnostic software updater. Learn how agentic naming patterns appear across the attack chain and how to detect, contain, and recover with Microsoft Defender. The post Agentic offensive framework used in"
+    },
+    {
+      "id": "inbox-beyond-patching-protecting-your-business",
+      "name": "Beyond patching: Protecting your business against AI-enabled attacks like ARTEX",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/11/beyond-patching-protecting-your-business-against-ai-enabled-attacks-like-artex/",
+      "found": "2026-12-15",
+      "published": "2026-12-12",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "Attackers are now abusing AI-powered penetration testing frameworks to accelerate cyberattacks. ARTEX, an open-source framework used by both nation-state actors and cybercriminals, belongs to a growing category called agentic offensive frameworks (AOFs). These frameworks use AI agents to plan, adapt"
+    },
+    {
+      "id": "inbox-clickfix-campaign-targets-crypto-users-w",
+      "name": "ClickFix campaign targets crypto users with AI coding agent",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/",
+      "found": "2026-12-15",
+      "published": "2026-12-08",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "Microsoft Threat Intelligence identified a ClickFix campaign targeting cryptocurrency users that deploys a malicious browser extension and abuses a legitimate AI coding agent to steal data. The post ClickFix campaign targets crypto users with AI coding agent appeared first on Microsoft Security Blog"
+    },
+    {
+      "id": "inbox-threat-actors-use-ai-assisted-framework-",
+      "name": "Threat actors use AI-assisted framework to target Linux systems",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/",
+      "found": "2026-12-15",
+      "published": "2026-12-01",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "Learn how AI-assisted attacks accelerated Linux server intrusions, and how defenders can detect, contain, and mitigate similar activity. The post Threat actors use AI-assisted framework to target Linux systems appeared first on Microsoft Security Blog ."
+    },
+    {
+      "id": "inbox-how-agentic-ai-is-changing-the-healthcar",
+      "name": "How Agentic AI Is Changing the Healthcare Cyberthreat Landscape",
+      "url": "https://unit42.paloaltonetworks.com/agentic-ai-healthcare-landscape/",
+      "found": "2026-12-15",
+      "published": "2026-12-09",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "Adversaries use agentic AI to target healthcare at machine speed. Learn how to defend clinical AI, protect patient data and close the defensive window. The post How Agentic AI Is Changing the Healthcare Cyberthreat Landscape appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-palo-alto-networks-ai-security-research-",
+      "name": "Palo Alto Networks AI Security Research Accepted to the NeurIPS 2026 Main Conference",
+      "url": "https://unit42.paloaltonetworks.com/neurips-conference-ai-security-research/",
+      "found": "2026-12-15",
+      "published": "2026-12-07",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "Palo Alto Networks brings two original AI security papers to NeurIPS 2026, introducing new ways to test model alignment and safeguard AI evaluators. The post Palo Alto Networks AI Security Research Accepted to the NeurIPS 2026 Main Conference appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-neural-override-the-evolution-of-a-pytho",
+      "name": "Neural Override: The Evolution of a Python RAT That Uses AI to Plan Its Own Attacks and Target SCADA Systems",
+      "url": "https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/",
+      "found": "2026-12-15",
+      "published": "2026-12-02",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "We analyze Neural Override, an AI-powered Windows RAT using Telegram for communication to run ransomware, DDoS, credential theft and SCADA commands. The post Neural Override: The Evolution of a Python RAT That Uses AI to Plan Its Own Attacks and Target SCADA Systems appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-incident-response-at-a-tipping-point-why",
+      "name": "Incident Response at a Tipping Point: Why Agentic Attacks Demand Faster Decisions",
+      "url": "https://unit42.paloaltonetworks.com/incident-response-tipping-point/",
+      "found": "2026-12-15",
+      "published": "2026-12-01",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "Unit 42 addresses how AI is increasing the speed and volume of cyberattacks, urging organizations to adopt AI-powered defenses and autonomous containment. The post Incident Response at a Tipping Point: Why Agentic Attacks Demand Faster Decisions appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-the-ai-threat-horizon-why-speed-edge-ai-",
+      "name": "The AI Threat Horizon: Why Speed, Edge AI and Baselines Are Our Best Defense",
+      "url": "https://unit42.paloaltonetworks.com/ai-threat-horizon/",
+      "found": "2026-12-15",
+      "published": "2026-11-25",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "Unit 42 examines the evolution of AI-driven cyberattacks and outlines proactive defense strategies for security teams. The post The AI Threat Horizon: Why Speed, Edge AI and Baselines Are Our Best Defense appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-recent-trends-and-tactics-of-agentic-ai-",
+      "name": "Recent Trends and Tactics of Agentic AI Attacks",
+      "url": "https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/",
+      "found": "2026-12-15",
+      "published": "2026-11-24",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "We tracked campaigns where attackers deployed autonomous AI agents to automate multi-platform intrusions, using standard tools while leaving distinct operational traces. The post Recent Trends and Tactics of Agentic AI Attacks appeared first on Unit 42 ."
+    }
+  ],
   "dismissed": [],
   "channels": [
     "Results and write-ups from AI security competitions, such as DARPA's AI Cyber Challenge and its successors",
