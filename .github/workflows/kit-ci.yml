@@ -8,6 +8,9 @@ on:
     branches: [main]
   pull_request:
 
+# Pull requests from forks run here with a read-only token and no secrets. Nothing in this workflow
+# calls a model, holds a credential, or writes to the repository, so a stranger's pull request can run
+# the tests and nothing more. kit_check.py check keeps it that way.
 permissions:
   contents: read
 
@@ -15,8 +18,8 @@ jobs:
   consistency:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - name: Consistency check
@@ -28,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a   # pinned to a digest (H4); the tag stays for readability
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -44,6 +47,6 @@ jobs:
       PGPASSWORD: postgres
       PGDATABASE: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Load the schema and run the tests
         run: psql -v ON_ERROR_STOP=1 -f kit/tests/schema_tests.sql

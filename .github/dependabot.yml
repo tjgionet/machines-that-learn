@@ -1,0 +1,8 @@
+# Proposes updates to the pinned action commits as pull requests, so pins stay current
+# without anyone editing a SHA by hand (H4). Each update is a pull request a person merges.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

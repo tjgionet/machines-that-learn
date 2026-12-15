@@ -1,26 +1,36 @@
 # Weekly maintenance for this kit, run on GitHub's machines: no server needed.
 # It checks the kit, fetches watched source pages, records their hashes, and keeps one
 # maintenance issue up to date with what needs a person's attention (see maintenance/README.md).
+#
+# Two jobs, so that no step holds both a model credential and write access (H3):
+#   review   Read-only. Holds the model credential, reads the web, runs the review agent, and hands
+#            its results to the next job as a patch.
+#   publish  Can write. Holds no model credential and runs no model. Code refuses any part of the
+#            patch outside the files the review job may change, then commits and files the issue.
+#
+# Only the owner can start it (schedule or the Run workflow button), and only in this repository.
+# Nothing a stranger can do on a public repository (an issue, a comment, a pull request, a fork) starts it.
+# Every action is pinned to a commit and every installed package to a version (H4).
 name: Kit maintenance
 
 on:
   schedule:
     - cron: "17 11 * * 1"   # Mondays 11:17 UTC
-  workflow_dispatch:        # run by hand from the Actions tab
+  workflow_dispatch:        # run by hand from the Actions tab (people with write access only; the jobs also require the owner)
 
 permissions:
-  contents: write           # commit recorded pages, discoveries, and agent changes
-  issues: write             # open, update, or close the maintenance issue
-  pull-requests: write      # open a pull request for changes the agent may not apply alone
-  actions: write            # re-enable this workflow, so GitHub's 60-day inactivity rule never switches it off
+  contents: read            # the default for every job; publish asks for more below
 
 concurrency:
   group: kit-maintenance
   cancel-in-progress: false
 
 jobs:
-  maintain:
+  review:
+    if: github.repository == 'tjgionet/machines-that-learn' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       # The review agent runs when one of these secrets is set; the subscription token wins. See maintenance/README.md.
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -29,19 +39,18 @@ jobs:
       KIT_PROPOSER_MODEL: ${{ vars.KIT_PROPOSER_MODEL }}
       KIT_REVIEWER_MODEL: ${{ vars.KIT_REVIEWER_MODEL }}
       KIT_MAX_CALLS: ${{ vars.KIT_MAX_CALLS }}
+      KIT_EVAL_REPEATS: ${{ vars.KIT_EVAL_REPEATS }}
+    outputs:
+      base_sha: ${{ steps.package.outputs.base_sha }}
+      agent_action: ${{ steps.agent.outputs.agent_action }}
+      needs_attention: ${{ steps.report.outputs.needs_attention }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0    # full history, so the agent health check can find reverted automated commits
+          fetch-depth: 0              # full history: agent health and the reverted-lines check read it
+          persist-credentials: false  # no git credential left on disk for later steps
 
-      - name: Keep the weekly schedule enabled
-        # GitHub disables scheduled workflows after 60 days without repository activity.
-        # Enabling the workflow through the API restarts that clock, so each run renews it.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/kit-maintenance.yml/enable"
-
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
 
@@ -53,7 +62,7 @@ jobs:
 
       - name: Search for new work
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}   # read-only here; raises the GitHub search rate limit
         run: python3 maintenance/scripts/kit_check.py discover --record --json > discover.json
 
       - name: Sources due and candidates waiting
@@ -62,11 +71,13 @@ jobs:
       - name: Install Claude Code for the subscription path
         if: env.CLAUDE_CODE_OAUTH_TOKEN != ''
         continue-on-error: true   # the mechanical steps never depend on the agent
-        run: npm install -g @anthropic-ai/claude-code
+        # Pinned (H4). To upgrade, change the version here; the new version is a new agent version (V7),
+        # so its first run is judged by the evaluation set before it may commit anything.
+        run: npm install -g @anthropic-ai/claude-code@2.1.346
 
       - name: Review agent
         id: agent
-        continue-on-error: true   # a failed agent run never stops the commit or the maintenance issue
+        continue-on-error: true   # a failed agent run never stops the report
         run: python3 maintenance/scripts/kit_agent.py run --links links.json --discover discover.json --due due.json
 
       - name: Refresh after the agent
@@ -81,53 +92,108 @@ jobs:
         id: report
         run: python3 maintenance/scripts/kit_check.py report --check check.json --links links.json --due due.json --discover discover.json --health health.json --out report.md
 
+      - name: Package the results for the publish job
+        id: package
+        run: |
+          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git add -A maintenance kit README.md CHANGELOG.md
+          git diff --cached --binary > changes.patch
+          touch agent-status.json agent-pr.md
+          mkdir results
+          cp changes.patch report.md agent-status.json agent-pr.md results/
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maintenance-results
+          path: results/
+          retention-days: 7
+
+  publish:
+    needs: review
+    if: github.repository == 'tjgionet/machines-that-learn' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write           # commit recorded pages, discoveries, and agent changes
+      issues: write             # open, update, or close the maintenance issue
+      pull-requests: write      # open a pull request for changes the agent may not apply alone
+      actions: write            # re-enable this workflow, so GitHub's 60-day inactivity rule never switches it off
+    steps:
+      - name: Keep the weekly schedule enabled
+        # GitHub disables scheduled workflows after 60 days without repository activity.
+        # Enabling the workflow through the API restarts that clock, so each run renews it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/kit-maintenance.yml/enable"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.review.outputs.base_sha }}   # the commit the review job worked from
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maintenance-results
+          path: ${{ runner.temp }}/results
+
+      - name: Refuse anything the review job may not change
+        # Code decides (V6). The review job read the web and ran a model, so its output is untrusted here:
+        # only the kit's documents, the sources registry, page snapshots, and the agent log may change.
+        run: python3 maintenance/scripts/kit_check.py patch-check "$RUNNER_TEMP/results/changes.patch"
+
       - name: Commit recorded pages, discoveries, and agent changes
+        env:
+          AGENT_ACTION: ${{ needs.review.outputs.agent_action }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A maintenance kit README.md CHANGELOG.md
-          if ! git diff --cached --quiet; then
-            if [ "${{ steps.agent.outputs.agent_action }}" = "commit" ] || [ "${{ steps.agent.outputs.agent_action }}" = "pr" ]; then
+          if [ -s "$RUNNER_TEMP/results/changes.patch" ]; then
+            git apply --index "$RUNNER_TEMP/results/changes.patch"
+            python3 maintenance/scripts/kit_check.py patch-check "$RUNNER_TEMP/results/changes.patch"
+            if [ "$AGENT_ACTION" = "commit" ] || [ "$AGENT_ACTION" = "pr" ]; then
               msg="Automated maintenance: recorded pages, discoveries, and reviewed changes ($(date -u +%F))"
             else
               msg="Record watched pages and discoveries ($(date -u +%F))"
             fi
             git commit -m "$msg"
-            git push
+            git push origin "HEAD:$DEFAULT_BRANCH"
           fi
 
       - name: Open a pull request for held changes
-        if: steps.agent.outputs.agent_action == 'pr'
+        if: needs.review.outputs.agent_action == 'pr'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           branch="kit-agent/$(date -u +%Y%m%d-%H%M)"
           git checkout -b "$branch"
-          python3 maintenance/scripts/kit_agent.py apply-held --status agent-status.json
+          python3 maintenance/scripts/kit_agent.py apply-held --status "$RUNNER_TEMP/results/agent-status.json"
           gh label create kit-agent --color 0e8a16 --description "Changes proposed by the review agent" 2>/dev/null || true
           git add README.md kit
           if ! git diff --cached --quiet; then
             git commit -m "Review agent: changes held for a person to review ($(date -u +%F))"
             git push -u origin "$branch"
-            gh pr create --title "Review agent: changes held for review ($(date -u +%F))" --body-file agent-pr.md --label kit-agent
+            gh pr create --title "Review agent: changes held for review ($(date -u +%F))" --body-file "$RUNNER_TEMP/results/agent-pr.md" --label kit-agent
           else
-            gh issue create --title "Review agent: proposals held for review ($(date -u +%F))" --body-file agent-pr.md --label kit-agent
+            gh issue create --title "Review agent: proposals held for review ($(date -u +%F))" --body-file "$RUNNER_TEMP/results/agent-pr.md" --label kit-agent
           fi
-          git checkout main
+          git checkout -
 
       - name: Update the maintenance issue
         env:
           GH_TOKEN: ${{ github.token }}
-          NEEDS: ${{ steps.report.outputs.needs_attention }}
+          NEEDS: ${{ needs.review.outputs.needs_attention }}
         run: |
           gh label create kit-maintenance --color 6f42c1 --description "Automated maintenance report" 2>/dev/null || true
           num=$(gh issue list --label kit-maintenance --state open --json number --jq '.[0].number // empty')
           if [ "$NEEDS" = "true" ]; then
             if [ -n "$num" ]; then
-              gh issue edit "$num" --body-file report.md
+              gh issue edit "$num" --body-file "$RUNNER_TEMP/results/report.md"
               gh issue comment "$num" --body "Report updated by the maintenance run on $(date -u +%F)."
             else
-              gh issue create --title "Kit maintenance: items to review" --label kit-maintenance --body-file report.md
+              gh issue create --title "Kit maintenance: items to review" --label kit-maintenance --body-file "$RUNNER_TEMP/results/report.md"
             fi
           elif [ -n "$num" ]; then
             gh issue close "$num" --comment "Nothing needs attention as of $(date -u +%F)."
