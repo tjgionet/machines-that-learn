@@ -16,7 +16,7 @@ The kit follows its own rule here. `scripts/kit_check.py` computes what code can
 
 ## Automatic weekly run
 
-A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mechanical part of this procedure every Monday on GitHub's machines, so no server is needed. It runs the consistency check, fetches every watched page, searches arXiv, GitHub, Hacker News, and news feeds for new work, commits what it recorded, and keeps one open issue, labeled `kit-maintenance`, listing what needs attention: consistency problems, changed pages with a diff of what changed, sources due, candidates waiting, new discoveries, and pages that have failed three runs in a row. When nothing needs attention, it closes the issue. To run it now, open the Actions tab, choose "Kit maintenance", and select "Run workflow".
+A GitHub Actions workflow, `.github/workflows/kit-maintenance.yml`, does the mechanical part of this procedure every Monday on GitHub's machines, so no server is needed. It runs the consistency check, fetches every watched page, searches arXiv, GitHub, Hacker News, and news feeds for new work, opens a pull request labeled `kit-maintenance-records` with what it recorded (it never pushes to main; a later run updates that pull request rather than opening another), and keeps one open issue, labeled `kit-maintenance`, listing what needs attention: consistency problems, changed pages with a diff of what changed, sources due, candidates waiting, new discoveries, and pages that have failed three runs in a row. When nothing needs attention, it closes the issue. To run it now, open the Actions tab, choose "Kit maintenance", and select "Run workflow".
 
 The issue is the starting point for sections 2 to 4 below. Its first run records a baseline, so changed pages appear from the second run on. Each run also re-enables the workflow, which restarts GitHub's 60-day inactivity clock, so quiet weeks never switch the schedule off.
 
@@ -43,7 +43,7 @@ Changes the agent may not apply on its own arrive as a pull request labeled `kit
     - `CLAUDE_CODE_OAUTH_TOKEN` runs the agent on your Claude subscription (Pro, Max, Ultra, Team, or Enterprise). Create it by running `claude setup-token` on your computer. The agent's calls count against your plan's usage limits, and the token belongs to the person who created it, so for a team-owned repository an API key is the better fit. The workflow installs Claude Code and runs each call with every tool disabled, one turn, no MCP servers, and no API key in its environment.
     - `ANTHROPIC_API_KEY` calls the Claude API directly, billed to a Claude Console account.
     - If both are set, the subscription token is used.
-- Optionally set the variable `KIT_AUTONOMY` to `auto` (the default: gated changes are committed), `pr` (every change becomes a pull request), or `off`.
+- Optionally set the variable `KIT_AUTONOMY` to `auto` (the default: gated changes go into the records pull request), `pr` (every change becomes a pull request), or `off`.
 - Optionally set `KIT_PROPOSER_MODEL`, `KIT_REVIEWER_MODEL`, and `KIT_MAX_CALLS`.
 
 **Undoing a change.** Each automated commit is titled "Automated maintenance". Revert it like any other commit, and add the source to `dismissed` in `sources.json` if it should not come back.
