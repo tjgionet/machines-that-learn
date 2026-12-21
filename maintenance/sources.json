@@ -33,14 +33,14 @@
           "what": "Misuse and internet exposure reporting",
           "sha256": null,
           "checked": null,
-          "failures": 1
+          "failures": 2
         },
         {
           "url": "https://pasqualepillitteri.it/en/news/36347/artex-guide-autonomous-ai-penetration-testing",
           "what": "Architecture walkthrough",
           "sha256": null,
           "checked": null,
-          "failures": 1
+          "failures": 2
         }
       ],
       "reviews": []
@@ -66,14 +66,14 @@
           "url": "https://www.xbow.com/",
           "what": "Product claims and published results",
           "sha256": "cc56bf8f187d7e7bca17c92be5b464f2a5161451f304b92ea047bb5ea6bf354e",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         },
         {
           "url": "https://i.blackhat.com/BH-USA-25/Presentations/US-25-Dolan-Gavitt-AI-Agents-for-Offsec-with-Zero-False-Positives-Thursday.pdf",
           "what": "Black Hat USA 2025 talk on zero-false-positive validation",
           "sha256": "3f3039a975382a3c1da147372a210d52cec4d4db3b3a7b06814027d20e0d122b",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -97,14 +97,14 @@
           "url": "https://team-atlanta.github.io/blog/post-afc",
           "what": "Final results and overview",
           "sha256": "81132ab7e09b0929f44cd9a732384b8b6edc795571a08d1d1ff6e6d4871bf3e4",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         },
         {
           "url": "https://team-atlanta.github.io/blog/post-atl-infra/",
           "what": "Infrastructure, isolation, and budgets",
           "sha256": "67e8c4142bd1f91a84d6b8b3660e1dec3ada3454d65761b29828d8b5898d1571",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -129,7 +129,7 @@
           "url": "https://www.trailofbits.com/buttercup/",
           "what": "Project page, talks, and blog series",
           "sha256": "4a8bdf2420ef64dc605e1889a158f9f23c0e47fcf0708e500bfc71527fe644fa",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -152,7 +152,7 @@
           "url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html",
           "what": "From Naptime to Big Sleep",
           "sha256": "69e309fb7bf74ee019000f710f3b992626fd6f2750c6c1844a8e95a1e8f8d188",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -176,7 +176,7 @@
           "url": "https://raw.githubusercontent.com/usestrix/strix/HEAD/README.md",
           "what": "Repository README (raw file, stable between visits)",
           "sha256": "225773e3f015fd5ec1d85f3eda4e33d2d745b751d40f882e647882e789fab4b9",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -199,7 +199,7 @@
           "url": "https://raw.githubusercontent.com/vxcontrol/pentagi/HEAD/README.md",
           "what": "Repository README (raw file, stable between visits)",
           "sha256": "9671fb8d6f6e0d5e028c02ebb8d8d4b737e5e3eb8fa30403f82378afc877a7b7",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -224,7 +224,7 @@
           "url": "https://arxiv.org/html/2509.09207v2",
           "what": "Paper",
           "sha256": "951805df8b7e7a1892972e6252e45a166d7b4e7e7530ad9d41a0b61bd478b8b4",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -255,14 +255,14 @@
           "url": "https://arxiv.org/abs/2512.09882",
           "what": "Paper",
           "sha256": "c1647247f977ec1ccc53ba5f962680ca3f17df098e73739947b18409a8f64881",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         },
         {
           "url": "https://arxiv.org/pdf/2512.09882v2",
           "what": "Full paper",
           "sha256": "e83eb9c7e3f92f02bafdc819e79f7c14a3df26d801eaf89e265592cd21759659",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ],
@@ -290,7 +290,7 @@
           "url": "https://arxiv.org/abs/2604.19049",
           "what": "Abstract page (stable between visits; the HTML version changed between identical runs)",
           "sha256": "06d132735b3c42e89c1ff82733077ed16ae469715aa38b6ac64ca2e23b4d1a69",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ]
@@ -306,7 +306,7 @@
           "url": "https://arxiv.org/abs/2605.21779",
           "what": "Primary source",
           "sha256": "c63c49fa28b3875d9a30b10dff65c86b2ea5d5e81579f6bc6bbeee908066d00c",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ]
@@ -322,7 +322,7 @@
           "url": "https://aclanthology.org/2026.findings-acl.928.pdf",
           "what": "Primary source",
           "sha256": "14ced17008096d6a78edaabf0378b45810ddba1dc3adb7647502034dd54e3bd4",
-          "checked": "2026-12-15",
+          "checked": "2026-12-21",
           "failures": 0
         }
       ]
@@ -1329,6 +1329,357 @@
       "published": "2026-11-24",
       "via": "Feed: Palo Alto Networks Unit 42",
       "summary": "We tracked campaigns where attackers deployed autonomous AI agents to automate multi-platform intrusions, using standard tools while leaving distinct operational traces. The post Recent Trends and Tactics of Agentic AI Attacks appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-synforge-agentic-ai-assisted-secured-hig",
+      "name": "SynForge: Agentic AI-assisted Secured High-Level Synthesis for Integrated Circuits",
+      "url": "https://arxiv.org/abs/2612.30548",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "AI-driven chip design is reshaping electronic design automation (EDA). As Moores Law slows and 3D stacking and chiplet architectures gain traction, AI-enabled toolchains are expected to automate more of the design flow, leaving manual input to specialized tasks. Recent advances in large language mod"
+    },
+    {
+      "id": "inbox-sok-a-claim-level-evidence-map-of-llm-as",
+      "name": "SoK: A Claim-Level Evidence Map of LLM-Assisted Vulnerability Discovery and Its Transfer Limits",
+      "url": "https://arxiv.org/abs/2612.26154",
+      "found": "2026-12-21",
+      "published": "2026-12-16",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Which reported results on LLM-assisted vulnerability discovery establish the effect of a component? Which carry over to a constrained profile with a few hours per target, a shared CPU pool and remote model access with rate limits? We identified no evaluated system under the combined short deadlines,"
+    },
+    {
+      "id": "inbox-blocked-is-not-fixed-evidence-aware-sele",
+      "name": "Blocked Is Not Fixed: Evidence-Aware Selective Acceptance of Cross-Function C/C++ Spatial Out-of-Bounds Patches",
+      "url": "https://arxiv.org/abs/2612.01207",
+      "found": "2026-12-21",
+      "published": "2026-12-01",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Continuous fuzzing and automated repair accept a security patch once the original proof of vulnerability (PoV) stops crashing. For C/C++ spatial out-of-bounds bugs this check is weak: a patch can block the PoV's path while a sibling caller or an adjacent value still reaches the same access. A non-cr"
+    },
+    {
+      "id": "inbox-agentic-neurosymbolic-ai-in-industry-a-n",
+      "name": "Agentic Neurosymbolic AI in Industry: A NeSyOps Methodology for Safe AI Deployment",
+      "url": "https://arxiv.org/abs/2612.29823",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Neurosymbolic AI brings together sound formal reasoning and fast neural-based machine learning to provide a methodology for AI design, development and deployment. Key advantages of this methodology are the principled design and formal verification of AI systems that can be safely deployed in industr"
+    },
+    {
+      "id": "inbox-ask2solve-teaching-coding-agents-to-ask-",
+      "name": "Ask2Solve: Teaching Coding Agents to Ask in Multi-Turn Conversations",
+      "url": "https://arxiv.org/abs/2612.26814",
+      "found": "2026-12-21",
+      "published": "2026-12-16",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Coding agents increasingly work on software engineering (SWE) tasks where requirements emerge through conversations with users. Yet most training data provide complete requirements upfront, offering few examples of when to ask for clarification. Existing interactive benchmarks expose this gap but th"
+    },
+    {
+      "id": "inbox-software-engineering-3-0-a-specification",
+      "name": "Software Engineering 3.0: A Specification-Driven Agentic Engineering Paradigm",
+      "url": "https://arxiv.org/abs/2612.25996",
+      "found": "2026-12-21",
+      "published": "2026-12-16",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Large language models (LLMs) and tool-using agents are changing software development from human-directed code production toward delegated, multi-step engineering execution. Yet repository-level task success does not by itself establish that an agent has understood the intended system, respected engi"
+    },
+    {
+      "id": "inbox-borsi-brain-oriented-recursive-self-impr",
+      "name": "BoRSI: Brain-Oriented Recursive Self-Improvement for Agents",
+      "url": "https://arxiv.org/abs/2612.24958",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Self-improvement enables general-purpose agents to accumulate capabilities and adapt to new tasks. Yet task-specific learning can overfit feedback and interfere with prior knowledge, limiting memory generalization. To address this problem, we design BoRSI (Brain-oriented Recursive Self-Improvement),"
+    },
+    {
+      "id": "inbox-soft-skills-in-the-ai-driven-software-de",
+      "name": "Soft Skills in the AI-Driven Software development and design",
+      "url": "https://arxiv.org/abs/2612.25273",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "As generative artificial intelligence (GenAI) and autonomous coding agents make syntax production abundant, software organizations must reconsider what separates effective engineers from interchangeable tool operators. We advance an evidence-backed position that soft skills are substantially more cr"
+    },
+    {
+      "id": "inbox-talking-in-code-a-systematic-review-of-h",
+      "name": "Talking in Code: A Systematic Review of Human-LLM Conversation in Writing and Reviewing Code",
+      "url": "https://arxiv.org/abs/2612.25272",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Natural language conversation has become a working interface to source code: developers now instruct, steer, and correct large language models in chat panels, editors, pull requests, and agent consoles. We systematically reviewed studies of how developers and large language models communicate when w"
+    },
+    {
+      "id": "inbox-still-a-gold-mine-algorithm-engineering-",
+      "name": "Still a Gold Mine: Algorithm-Engineering Case Studies and Open Questions in Computational Statistics",
+      "url": "https://arxiv.org/abs/2612.23956",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Fifty years ago, Michael Ian Shamos described statistics as a \"gold mine\" for applied computational complexity. This perspective argues that AI-assisted mathematical reasoning and agentic research-software engineering have changed how researchers can explore it: they make it practical to connect sta"
+    },
+    {
+      "id": "inbox-decentralized-agent-swarms-how-do-agents",
+      "name": "Decentralized Agent Swarms: How Do Agents Communicate and Coordinate?",
+      "url": "https://arxiv.org/abs/2612.31265",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Agent swarms promise to scale inference-time compute through parallel exploration, mutual verification, and cumulative collaboration. Yet it remains unclear when swarms outperform individual agents, and which design choices enable effective collaboration. We systematically disentangle communication,"
+    },
+    {
+      "id": "inbox-pounce-a-pure-rust-solver-for-nonlinear-",
+      "name": "POUNCE: a pure-Rust solver for nonlinear, linear, quadratic and complementarity-constrained optimization",
+      "url": "https://arxiv.org/abs/2612.31070",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "POUNCE is an open-source solver for continuous optimization, written entirely in Rust. Its nonlinear core is a port of the interior-point solver Ipopt that keeps Ipopt's algorithm, option names and console output. Around that core it adds engines for linear, convex quadratic and conic programs, poly"
+    },
+    {
+      "id": "inbox-videoahe-annotation-free-harness-evoluti",
+      "name": "VideoAHE: Annotation-Free Harness Evolution for Multi-Task Video Understanding",
+      "url": "https://arxiv.org/abs/2612.30523",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "The performance of multimodal large language model (MLLM) systems on video understanding depends on both the model and its harness. Recent work employs a coding agent to iteratively propose, evaluate, and retain harness variants. However, current methods face three limitations: overfitting to a sing"
+    },
+    {
+      "id": "inbox-patch-bench-evaluating-data-and-privileg",
+      "name": "Patch-Bench: Evaluating Data and Privilege Minimization in Skill-Using Agents",
+      "url": "https://arxiv.org/abs/2612.30302",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Agent skills encode vital domain knowledge and procedures to help agents generalize to unfamiliar tasks. As agents execute skills in real environments, these agents may access sensitive data or invoke system privileges that are unnecessary for the given task. Existing coding-agent benchmarks primari"
+    },
+    {
+      "id": "inbox-worldwalker-embodied-navigation-as-a-sub",
+      "name": "WorldWalker: Embodied Navigation as a Subtask for General-Purpose Agents",
+      "url": "https://arxiv.org/abs/2612.30215",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Recent advances in embodied AI demonstrate the navigation capabilities of vision-language models (VLMs). However, many specialized vision-and-language navigation (VLN) systems use fixed, task-specific interaction loops, limiting their ability to adapt to complex, long-horizon navigation and to gener"
+    },
+    {
+      "id": "inbox-drivemirror-benchmarking-executable-driv",
+      "name": "DriveMirror: Benchmarking Executable Driving Scene Construction from Video and Language",
+      "url": "https://arxiv.org/abs/2612.29442",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents can build 3D scenes through executable programs, but their ability to construct dynamic driving scenes from visual and textual inputs has not been systematically evaluated. Unlike static objects or rooms, driving scenes require separating ego and participant motion, preserving traffic "
+    },
+    {
+      "id": "inbox-autocv-bench-can-frontier-models-autonom",
+      "name": "AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?",
+      "url": "https://arxiv.org/abs/2612.29408",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Frontier models show strong semantic understanding, yet direct visual inference remains unreliable on precision-demanding tasks and costly at scale. Instead of using them as predictors, we study autonomous computer vision engineering, where frontier models build deployable vision systems. We introdu"
+    },
+    {
+      "id": "inbox-tail2drive-a-collaborative-benchmark-for",
+      "name": "Tail2Drive: A Collaborative Benchmark for Long-Tail Driving",
+      "url": "https://arxiv.org/abs/2612.29206",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Driving policies now score close to a privileged expert on closed-loop benchmarks, yet these scores say little about how they handle rare situations. Such situations are countless, often safety-critical, and together form the long tail of driving, which no fixed set of scenarios built by one team ca"
+    },
+    {
+      "id": "inbox-swelsp-symbol-indexed-navigation-for-eff",
+      "name": "SWELSP: Symbol-Indexed Navigation for Efficient Coding Agents",
+      "url": "https://arxiv.org/abs/2612.29124",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents spend substantial token budgets exploring repositories through text searches and code reads. These operations return line-based fragments, often prompting additional queries to identify complete definitions and follow relationships between symbols. Existing approaches reduce this overh"
+    },
+    {
+      "id": "inbox-gameevobench-evaluating-multimodal-codin",
+      "name": "GameEvoBench: Evaluating Multimodal Coding Agents under Evolving Game Requirements",
+      "url": "https://arxiv.org/abs/2612.28293",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Game development is a continual process of building interacting gameplay mechanics while keeping their program logic, runtime behavior, and visual feedback consistent. As design requirements evolve, mechanics may be added, revised, or withdrawn, so verification needs to evolve with each version rath"
+    },
+    {
+      "id": "inbox-hg552-magpie-armor",
+      "name": "hg552/magpie-armor",
+      "url": "https://github.com/hg552/magpie-armor",
+      "found": "2026-12-21",
+      "published": "2026-12-10",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "Armor: prompt-hardening, refusal retry and optional best-of-N provider plugin for magpie / OpenCode (764 stars)"
+    },
+    {
+      "id": "inbox-ask-hn-so-where-is-all-the-improvement",
+      "name": "Ask HN: So, where is all the improvement?",
+      "url": "https://news.ycombinator.com/item?id=50993690",
+      "found": "2026-12-21",
+      "published": "2026-12-21",
+      "via": "Hacker News: AI agent security",
+      "summary": "216 points, 232 comments; discussion: https://news.ycombinator.com/item?id=50993690"
+    },
+    {
+      "id": "inbox-show-hn-dedalus-machines-putting-the-e-b",
+      "name": "Show HN: Dedalus Machines – Putting the E back in EC2",
+      "url": "https://news.ycombinator.com/item?id=50905886",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "Hacker News: AI agent security",
+      "summary": "131 points, 63 comments; discussion: https://news.ycombinator.com/item?id=50905886"
+    },
+    {
+      "id": "inbox-google-releases-an-open-source-tool-that",
+      "name": "Google releases an open-source tool that reduces coding agent token usage",
+      "url": "https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner",
+      "found": "2026-12-21",
+      "published": "2026-12-19",
+      "via": "Hacker News: agentic coding",
+      "summary": "115 points, 31 comments; discussion: https://news.ycombinator.com/item?id=50967147"
+    },
+    {
+      "id": "inbox-show-hn-whiteboard-yc-w26-code-review-fo",
+      "name": "Show HN: Whiteboard (YC W26) – code review for the 10k-line PR",
+      "url": "https://whiteboard.build/",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "Hacker News: agentic coding",
+      "summary": "69 points, 38 comments; discussion: https://news.ycombinator.com/item?id=50941287"
+    },
+    {
+      "id": "inbox-new-deepseek-flash-gains-12-points-on-th",
+      "name": "New DeepSeek Flash gains 12 points on the Artificial Analysis Coding Agent Index",
+      "url": "https://twitter.com/ArtificialAnlys/status/2133008110524805444",
+      "found": "2026-12-21",
+      "published": "2026-12-16",
+      "via": "Hacker News: agentic coding",
+      "summary": "116 points, 66 comments; discussion: https://news.ycombinator.com/item?id=50916885"
+    },
+    {
+      "id": "inbox-open-source-ai-tool-compresses-agent-log",
+      "name": "Open-source AI tool compresses agent logs 1.4x tighter and 34x faster than top non-AI rival by using a small LLM",
+      "url": "https://www.tomshardware.com/tech-industry/artificial-intelligence/voyage-ais-open-source-compressor-uses-a-small-llm-to-shrink-1gb-of-ai-agent-logs-to-about-69mb-in-minutes-on-one-nvidia-h100-gzip-leaves-about-233mb-but-finishes-in-seconds",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "Feed: Tom's Hardware: LLMs",
+      "summary": "Open-source ilogs uses a cut-down Qwen3 model to squeeze 1GB of AI agent logs to about 69MB on one Nvidia H100."
+    },
+    {
+      "id": "inbox-ai-powered-artex-attacks-target-us-chipm",
+      "name": "AI-powered ARTEX attacks target US chipmakers, federal agencies",
+      "url": "https://www.bleepingcomputer.com/news/security/ai-powered-artex-attacks-target-us-chipmakers-federal-agencies/",
+      "found": "2026-12-21",
+      "published": "2026-12-21",
+      "via": "Feed: BleepingComputer",
+      "summary": "An operation believed to serve China's interests is using the ARTEX offensive framework to target U.S. semiconductor makers, federal organizations, and media entities. [...]"
+    },
+    {
+      "id": "inbox-chatbots-are-your-frontline-and-your-big",
+      "name": "Chatbots Are Your Frontline and Your Biggest Risk",
+      "url": "https://www.bleepingcomputer.com/news/security/chatbots-are-your-frontline-and-your-biggest-risk/",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "Feed: BleepingComputer",
+      "summary": "AI chatbots can violate company policies, disclose sensitive information, and create regulatory risks even when interacting with well-intentioned users. Anaconda explains why organizations need automated security testing and continuously updated guardrails to govern chatbot behavior. [...]"
+    },
+    {
+      "id": "inbox-quoting-maciej-ceg-owski",
+      "name": "Quoting Maciej Cegłowski",
+      "url": "https://simonwillison.net/2026/Dec/19/maciej-ceglowski/",
+      "found": "2026-12-21",
+      "published": "2026-12-19",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "There was a sharp divide between participants who used AI coding assistants in their work, and those who had only interacted with them in text. Anyone who wrote code or massaged data with AI help was completely persuaded that AI was a transformative technology, while participants in the humanities a"
+    },
+    {
+      "id": "inbox-quoting-hang-xu",
+      "name": "Quoting Hang Xu",
+      "url": "https://simonwillison.net/2026/Dec/18/hang-xu/",
+      "found": "2026-12-21",
+      "published": "2026-12-18",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Unlike previous methods of building products from simple MVPs to big and complex products, Al design tools go broad and complex first, thus requiring the designer to actively scale it back down. [...] Instead of deciding what to build, designers will make decisions on which features generated by the"
+    },
+    {
+      "id": "inbox-datasette-enrichments-re2-0-2a0",
+      "name": "datasette-enrichments-re2 0.2a0",
+      "url": "https://simonwillison.net/2026/Dec/17/datasette-enrichments-re2/",
+      "found": "2026-12-21",
+      "published": "2026-12-17",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Release: datasette-enrichments-re2 0.2a0 Enrichment plugin for running regular expression transformations against data stored in SQLite, using Google's re2 library. This version adds hints for Datasette Agent (see recent video ), a preview of the expected edits, and uses my new re2-pyodide library w"
+    },
+    {
+      "id": "inbox-datasette-enrichments-datasette-advent-d",
+      "name": "Datasette Enrichments (Datasette Advent Day 16)",
+      "url": "https://simonwillison.net/2026/Dec/16/datasette-enrichments/",
+      "found": "2026-12-21",
+      "published": "2026-12-16",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Datasette Enrichments (Datasette Advent Day 16) Datasette Enrichments provides a way to apply row-by-row transformations to a table, for things like Geocoding or extracting data using regular expressions. The latest release adds support for Datasette Agent, so your agent can now suggest and configur"
+    },
+    {
+      "id": "inbox-using-fly-sprites-as-a-sandboxed-code-ex",
+      "name": "Using Fly Sprites as a sandboxed code execution environment for Datasette Agent (Advent Day 15)",
+      "url": "https://simonwillison.net/2026/Dec/15/fly-sprites-datasette-agent/",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Using Fly Sprites as a sandboxed code execution environment for Datasette Agent (Advent Day 15) Fly.io released Sprites 2.0 today - the upgraded version of their Sprites sandboxing product, which I first wrote about back in January . I've been looking for ways to add sandboxed code execution to Data"
+    },
+    {
+      "id": "inbox-datasette-agent-sandbox-sprites-0-1a0",
+      "name": "datasette-agent-sandbox-sprites 0.1a0",
+      "url": "https://simonwillison.net/2026/Dec/15/datasette-agent-sandbox-sprites/",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Release: datasette-agent-sandbox-sprites 0.1a0 A new plugin for Datasette Agent that lets your agent sessions execute code in a sandbox powered by Fly's new Sprites 2.0 . See today's video demo for details. Tags: datasette-agent , datasette , fly , sandboxing"
+    },
+    {
+      "id": "inbox-datasette-agent-sandbox-0-1a0",
+      "name": "datasette-agent-sandbox 0.1a0",
+      "url": "https://simonwillison.net/2026/Dec/15/datasette-agent-sandbox/",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Release: datasette-agent-sandbox 0.1a0 An underlying abstraction that currently powers just datasette-agent-sandbox-sprites . Tags: datasette-agent , sandboxing , datasette"
+    },
+    {
+      "id": "inbox-beyond-artex-what-cyberstrikeai-teaches-",
+      "name": "Beyond ARTEX: What CyberStrikeAI teaches defenders about agentic offensive frameworks",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/21/beyond-artex-what-cyberstrikeai-teaches-defenders-about-agentic-offensive-frameworks/",
+      "found": "2026-12-21",
+      "published": "2026-12-21",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "CyberStrikeAI allows threat actors to execute familiar intrusion techniques with agentic speed and scale. Microsoft examines observed activity and defenses that limit exposure. The post Beyond ARTEX: What CyberStrikeAI teaches defenders about agentic offensive frameworks appeared first on Microsoft "
+    },
+    {
+      "id": "inbox-microsoft-named-an-overall-leader-in-the",
+      "name": "Microsoft named an Overall Leader in the KuppingerCole Analysts Leadership Compass AI-SPM 2026",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/15/microsoft-named-an-overall-leader-in-the-kuppingercole-analysts-leadership-compass-ai-spm-2026/",
+      "found": "2026-12-21",
+      "published": "2026-12-15",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "Discover how Microsoft is helping organizations manage AI security risks across agents, identities, sensitive data, and cloud environments, following its recognition in the KuppingerCole Leadership Compass for AI-SPM. The post Microsoft named an Overall Leader in the KuppingerCole Analysts Leadershi"
+    },
+    {
+      "id": "inbox-the-future-of-oauth-threats",
+      "name": "The Future of OAuth Threats",
+      "url": "https://unit42.paloaltonetworks.com/future-of-oauth-threats/",
+      "found": "2026-12-21",
+      "published": "2026-12-16",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "Static OAuth tokens leave AI agents vulnerable to prompt injection hijacks. Read Unit 42’s analysis on securing workflows by verifying execution intent. The post The Future of OAuth Threats appeared first on Unit 42 ."
     }
   ],
   "dismissed": [],
