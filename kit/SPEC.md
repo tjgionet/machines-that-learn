@@ -38,6 +38,7 @@ Edges are stored as src to dst:
 - `part_of`: done_when to outcome, or concept to its outcome, decision, or requirement.
 - `serves`: criterion to its mandate: a done_when line of a product mandate, an enterprise requirement, or an architecture decision. The criterion is one result the mandate needs.
 - `pursues`: job to a criterion or concept of any mandate. The job is work toward it. Several jobs may pursue one criterion, and one job may pursue several.
+- `holds`: criterion to an earlier mandate it keeps true, such as an outcome's "everything else still works". The criterion has no test of its own: it is proven when every criterion of each held mandate that holds nothing itself is proven.
 - `spawns`: intent to job. The intent was created to work on the job.
 - `proves`: test to criterion. The test checks the criterion.
 - `requires`: job to job. The source is not dispatched until the target is delivered.
@@ -180,7 +181,7 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion is tested when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion is tested when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A criterion that holds earlier mandates is proven when every criterion of each mandate it holds, other than those that themselves hold, is proven; a held mandate with no such criterion leaves it unproven. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
