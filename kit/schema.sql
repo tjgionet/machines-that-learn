@@ -138,8 +138,8 @@ $$;
 
 -- Sources (SPEC.md section 7). An outcome, an architecture decision, and an enterprise requirement are each made
 -- of criteria, which code checks, and concepts, guidance only judgment can check. A source is proven through its
--- criteria: a line of an outcome's Done when, a decision with at least one criterion, or a requirement with at least
--- one criterion. Each is unserved when no criterion serves it; replaced when every criterion serving it is
+-- criteria: a line of an outcome's Done when, a decision with at least one criterion, or a requirement that is not
+-- guidance only (an empty one is unserved until its criteria are written). Each is unserved when no criterion serves it; replaced when every criterion serving it is
 -- superseded; met when at least one criterion that is not superseded serves it and every such criterion is proven;
 -- otherwise unmet.
 CREATE FUNCTION source_status(required_checks TEXT[])
@@ -157,8 +157,13 @@ LANGUAGE sql STABLE AS $$
     END
   FROM nodes d
   WHERE (d.graph = 'prd' AND d.kind = 'done_when')
-     OR (d.kind IN ('decision', 'requirement') AND d.status <> 'superseded'
-         AND EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id));
+     OR (d.kind = 'decision' AND d.status <> 'superseded'
+         AND EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id))
+     -- A requirement exists to be met: it is a source unless it is guidance only (concepts and no criteria).
+     OR (d.kind = 'requirement' AND d.status <> 'superseded'
+         AND (EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id)
+              OR NOT EXISTS (SELECT 1 FROM edges p JOIN nodes k ON k.id = p.src AND k.kind = 'concept'
+                             WHERE p.kind = 'part_of' AND p.dst = d.id)));
 $$;
 
 -- Inherited sources a job does not yet meet: every requirement or decision the job inherits that is
@@ -274,8 +279,7 @@ LANGUAGE sql STABLE AS $$
   FROM nodes j CROSS JOIN nodes r
   WHERE j.graph = 'prd' AND j.kind = 'job'
     AND r.status <> 'superseded'
-    AND ((r.graph = 'enterprise' AND r.kind = 'requirement')
-         OR (r.graph = 'adr' AND r.kind = 'decision' AND EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = r.id)))
+    AND r.id IN (SELECT source_id FROM source_status('{}') WHERE kind IN ('requirement', 'decision'))
     AND (r.payload->>'applies_to' = 'all'
          OR EXISTS (
            SELECT 1 FROM anchors a
