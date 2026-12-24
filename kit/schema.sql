@@ -129,22 +129,24 @@ ORDER BY ev.test_node, ev.check_type, ev.run_at DESC;
 -- one test proving it passed at its latest run and none failed, and no challenge on it is open.
 CREATE FUNCTION tested_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
+  -- A criterion passes when all its tests pass: it has at least one live test, and every live test that proves it has
+  -- a latest run of every required check that passes. A test with no run of a required check has not passed it.
   SELECT c.id
   FROM nodes c
   WHERE c.kind = 'criterion' AND c.status <> 'superseded'
     AND NOT EXISTS (
       SELECT 1 FROM edges ch JOIN nodes f ON f.id = ch.src
       WHERE ch.kind = 'challenges' AND ch.dst = c.id AND f.status = 'open')
+    AND EXISTS (
+      SELECT 1 FROM edges p JOIN nodes t ON t.id = p.src
+      WHERE p.kind = 'proves' AND p.dst = c.id AND t.status <> 'superseded')
     AND NOT EXISTS (
-      SELECT 1 FROM unnest(required_checks) AS rq(check_type)
-      WHERE NOT EXISTS (
-          SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
-          WHERE p.kind = 'proves' AND p.dst = c.id
-            AND l.check_type = rq.check_type AND l.passed)
-        OR EXISTS (
-          SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
-          WHERE p.kind = 'proves' AND p.dst = c.id
-            AND l.check_type = rq.check_type AND NOT l.passed));
+      SELECT 1 FROM edges p JOIN nodes t ON t.id = p.src
+      CROSS JOIN unnest(required_checks) AS rq(check_type)
+      WHERE p.kind = 'proves' AND p.dst = c.id AND t.status <> 'superseded'
+        AND NOT EXISTS (
+          SELECT 1 FROM latest_test_check l
+          WHERE l.test_node = p.src AND l.check_type = rq.check_type AND l.passed));
 $$;
 
 -- Mandates (SPEC.md section 2). A product mandate (an outcome, through its Done when lines), an architecture

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0, 2026-12-24
+
+A criterion passes when all its tests pass.
+
+**Changed**
+
+- **`tested_criterion_ids`**: every live test that proves a criterion must have a latest run of every required check that passes. A test with no run of a required check now holds the criterion back; before, it was ignored, so one passing test with silent siblings was enough. A criterion with no live test is still not tested.
+
 ## 0.17.0, 2026-12-24
 
 Redundant lines are culled, not held.

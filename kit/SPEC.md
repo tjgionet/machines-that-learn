@@ -180,7 +180,7 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion is tested when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion passes when all its tests pass: it is tested when at least one test proves it, every test that proves it has a latest run of every required check type that passes (a test with no run of a check has not passed it), and no challenge on it is open. More tests do not make a criterion more proven; each one is another case it could fail, so a test is kept only for a case the criterion promises that no other test covers. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
