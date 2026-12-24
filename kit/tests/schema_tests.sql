@@ -296,7 +296,7 @@ ROLLBACK;
 
 -- ---------------------------------------------------------------------------
 -- Scenario 6: sources beyond the PRD (E14): enterprise requirements and architecture decisions, made of criteria
--- and concepts; attachment by scope, proof through their criteria, waivers
+-- and concepts; scope, proof through their own criteria, waivers per mandate
 -- ---------------------------------------------------------------------------
 BEGIN;
 INSERT INTO nodes(id, graph, kind, title, payload) VALUES
@@ -349,17 +349,11 @@ INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000057','00000000-0000-0000-0000-000000000053','part_of');
 SELECT pg_temp.expect('mandates: criteria and concepts together are partly checkable',
   (SELECT makeup FROM mandate_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'partly');
-SELECT pg_temp.expect('mandates: scope rule finds every criterion and mandate pair to attach; decisions made only of concepts are left out',
-  (SELECT count(*) FROM unattached_mandates()) = 5
-  AND EXISTS (SELECT 1 FROM unattached_mandates() WHERE criterion_id = '00000000-0000-0000-0000-000000000061' AND mandate_id = '00000000-0000-0000-0000-000000000052')
-  AND NOT EXISTS (SELECT 1 FROM unattached_mandates() WHERE criterion_id = '00000000-0000-0000-0000-000000000062' AND mandate_id = '00000000-0000-0000-0000-000000000052')
-  AND NOT EXISTS (SELECT 1 FROM unattached_mandates() WHERE mandate_id IN ('00000000-0000-0000-0000-000000000054','00000000-0000-0000-0000-000000000056')));
-INSERT INTO edges(id, src, dst, kind)
-  SELECT gen_random_uuid(), criterion_id, mandate_id, 'inherits' FROM unattached_mandates();
-SELECT pg_temp.expect('mandates: once attached, nothing is left unattached',
-  NOT EXISTS (SELECT 1 FROM unattached_mandates()));
-SELECT pg_temp.expect('mandates: an inherited mandate no criterion serves keeps the criterion unproven',
-  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) IS NULL
+SELECT pg_temp.expect('mandates: in scope when it applies to all, or to an anchor of a job''s work; concept-only decisions are guidance',
+  (SELECT array_agg(mandate_id ORDER BY mandate_id) FROM mandates_in_scope('{integration}'))
+  = ARRAY['00000000-0000-0000-0000-000000000051'::uuid,'00000000-0000-0000-0000-000000000052'::uuid,'00000000-0000-0000-0000-000000000053'::uuid]);
+SELECT pg_temp.expect('mandates: nothing holds another: an unserved requirement is reported as itself, and product criteria stay proven',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) = ARRAY['00000000-0000-0000-0000-000000000061'::uuid, '00000000-0000-0000-0000-000000000062'::uuid]
   AND (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000051') = 'unserved');
 
 INSERT INTO edges(id, src, dst, kind) VALUES
@@ -370,26 +364,28 @@ INSERT INTO edges(id, src, dst, kind) VALUES
 INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','integration',true),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000015','integration',true);
-SELECT pg_temp.expect('mandates: a criterion is proven once every mandate it inherits is met through its criteria',
-  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) = ARRAY['00000000-0000-0000-0000-000000000062'::uuid]);
-SELECT pg_temp.expect('mandates: four of five inherited pairs have a source with a tested criterion',
-  (SELECT round(served_share, 2) FROM mandate_coverage) = 0.80);
+SELECT pg_temp.expect('mandates: each is met through its own criteria; one with an untested criterion is unmet',
+  (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000051') = 'met'
+  AND (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000053') = 'met'
+  AND (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000052') = 'unmet');
+SELECT pg_temp.expect('mandates: two of three in scope have a criterion with a test',
+  (SELECT round(served_share, 2) FROM mandate_coverage) = 0.67 AND (SELECT in_scope FROM mandate_coverage) = 3);
 
-INSERT INTO waivers(id, criterion_id, mandate_id, approved_by, reason, expires_at) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() - interval '1 day');
+INSERT INTO waivers(id, mandate_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() - interval '1 day');
 SELECT pg_temp.expect('mandates: an expired waiver does not count',
-  NOT EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000061'));
-INSERT INTO waivers(id, criterion_id, mandate_id, approved_by, reason, expires_at) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() + interval '30 days');
-SELECT pg_temp.expect('mandates: an active waiver from the owner lets the criterion be proven',
-  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) = ARRAY['00000000-0000-0000-0000-000000000061'::uuid, '00000000-0000-0000-0000-000000000062'::uuid]
+  (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000052') = 'unmet');
+INSERT INTO waivers(id, mandate_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() + interval '30 days');
+SELECT pg_temp.expect('mandates: an active waiver from the owner waives the mandate',
+  (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000052') = 'waived'
   AND (SELECT active_waivers FROM mandate_coverage) = 1);
 
 INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000015','integration',false, now() + interval '1 minute');
-SELECT pg_temp.expect('mandates: a failing test of a decision''s criterion unproves every criterion that inherits it',
-  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) IS NULL
-  AND (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000053') = 'unmet');
+SELECT pg_temp.expect('mandates: a failing test of a decision''s criterion unmeets the decision, and no product criterion',
+  (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000053') = 'unmet'
+  AND (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) = ARRAY['00000000-0000-0000-0000-000000000061'::uuid, '00000000-0000-0000-0000-000000000062'::uuid]);
 ROLLBACK;
 
 -- ---------------------------------------------------------------------------

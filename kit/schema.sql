@@ -28,7 +28,7 @@ CREATE TABLE edges (
   kind        TEXT NOT NULL CHECK (kind IN (
                 'spawns', 'proves', 'requires', 'constrains',
                 'challenges', 'supersedes', 'derived_from', 'yields', 'uses',
-                'triggers', 'variant_of', 'inherits',
+                'triggers', 'variant_of',
                 'part_of', 'serves', 'pursues')),
   created_by  TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -82,12 +82,11 @@ CREATE TABLE evidence (
 );
 CREATE INDEX evidence_latest ON evidence (test_node, check_type, run_at DESC);
 
--- Waivers (SPEC.md section 6, E14). One criterion, one inherited mandate (an enterprise requirement or an
--- architecture decision with criteria), approved by the mandate's owner, with an expiry. An expired waiver no
--- longer counts.
+-- Waivers (SPEC.md section 6, E14). One mandate in scope (an enterprise requirement or an architecture decision
+-- with criteria), waived for this product by the mandate's owner, with a reason and an expiry. An expired waiver no
+-- longer counts. Nothing holds another: a waiver excuses the mandate itself, never a criterion of another mandate.
 CREATE TABLE waivers (
   id              UUID PRIMARY KEY,
-  criterion_id    UUID NOT NULL REFERENCES nodes(id),
   mandate_id      UUID NOT NULL REFERENCES nodes(id),
   approved_by     TEXT NOT NULL,             -- the mandate's owner
   reason          TEXT NOT NULL,
@@ -154,13 +153,20 @@ $$;
 -- judgment can check. A decision with at least one criterion, and a requirement that is not guidance only, are
 -- proven through their criteria (an empty requirement is unserved until its criteria are written). Each is unserved
 -- when no criterion serves it; replaced when every criterion serving it is superseded; met when at least one
--- criterion that is not superseded serves it and every such criterion is tested; otherwise unmet. The criteria of a
--- decision or requirement inherit nothing, so a mandate's status never depends on itself.
+-- criterion that is not superseded serves it and every such criterion is tested; otherwise unmet. An unmet or
+-- unserved mandate with an active waiver is waived. Each mandate is proven only through its own criteria: nothing
+-- holds another (0.20.0).
 CREATE FUNCTION mandate_status(required_checks TEXT[])
 RETURNS TABLE (mandate_id UUID, kind TEXT, status TEXT)
 LANGUAGE sql STABLE AS $$
   SELECT d.id, d.kind,
     CASE
+      WHEN EXISTS (SELECT 1 FROM waivers w WHERE w.mandate_id = d.id AND w.expires_at > now())
+       AND (NOT EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
+                        WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded')
+            OR EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
+                       WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded'
+                         AND c.id NOT IN (SELECT tested_criterion_ids(required_checks)))) THEN 'waived'
       WHEN NOT EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id) THEN 'unserved'
       WHEN NOT EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
                        WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded') THEN 'replaced'
@@ -179,19 +185,13 @@ LANGUAGE sql STABLE AS $$
                              WHERE p.kind = 'part_of' AND p.dst = d.id)));
 $$;
 
--- A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived by
--- that mandate's owner for this criterion. A decision's or requirement's criterion is proven when it is tested.
+-- A criterion is proven when it is tested. Nothing holds another (0.20.0): a criterion's proof never waits on another
+-- mandate; an unmet enterprise requirement or decision is reported as itself (mandate_status), not through every
+-- product criterion.
 -- Example call: SELECT * FROM proven_criterion_ids('{integration,mutation,review}');
 CREATE FUNCTION proven_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
-  SELECT t.id
-  FROM tested_criterion_ids(required_checks) t(id)
-  WHERE NOT EXISTS (
-    SELECT 1 FROM edges h
-    JOIN mandate_status(required_checks) m ON m.mandate_id = h.dst
-    WHERE h.kind = 'inherits' AND h.src = t.id AND m.status <> 'met'
-      AND NOT EXISTS (SELECT 1 FROM waivers w
-                      WHERE w.criterion_id = t.id AND w.mandate_id = h.dst AND w.expires_at > now()));
+  SELECT t.id FROM tested_criterion_ids(required_checks) t(id);
 $$;
 
 -- A job is delivered when the gate has merged its final pull request. A job is not proven: what it pursued is.
@@ -202,9 +202,9 @@ $$;
 
 -- A line of an outcome's Done when is met when at least one criterion that is not superseded serves it, and every
 -- such criterion is proven. A line whose every criterion is superseded was answered by a later outcome: it is
--- replaced, not met, and does not hold its outcome back. A line's criteria are proven with the mandates they
--- inherit. An outcome is met when it has a line and every line that is not replaced is met. The product is complete
--- when every required outcome is met.
+-- replaced, not met, and does not hold its outcome back. An outcome is met when it has a line and every line that is
+-- not replaced is met. The product is complete when every required outcome is met and every mandate in scope is met
+-- or waived (mandates_in_scope).
 -- Example call: SELECT * FROM met_outcome_ids('{integration,mutation,review}');
 CREATE FUNCTION done_when_status(required_checks TEXT[])
 RETURNS TABLE (done_when_id UUID, outcome_id UUID, status TEXT)
@@ -297,46 +297,30 @@ WHERE t.graph = 'exploration' AND t.kind = 'test' AND t.status <> 'superseded'
 GROUP BY t.id
 HAVING count(*) > 1;
 
--- Mandates in scope for a criterion but not yet attached (E14): enterprise requirements, and architecture decisions
--- with criteria, attached to each criterion of a product mandate (one serving a Done when line). Code attaches each
--- pair returned with an `inherits` edge; the count is a measure whose target is zero. A mandate's scope is
--- payload->>'applies_to': 'all', or an asset prefix matched against the anchors of the jobs that pursued the
--- criterion and of the intents spawned for them. A decision made only of concepts is not inherited: its concepts
--- are pushed into briefs.
-CREATE FUNCTION unattached_mandates()
-RETURNS TABLE (criterion_id UUID, mandate_id UUID)
+-- Mandates in scope for the product (E14): enterprise requirements, and architecture decisions with criteria, whose
+-- scope (payload->>'applies_to') is 'all' or an asset prefix matching an anchor of a job or of an intent spawned for
+-- one. Each is proven through its own criteria; the product is complete when every required outcome is met and every
+-- mandate in scope is met or waived. A decision made only of concepts is guidance: its concepts are pushed into briefs.
+CREATE FUNCTION mandates_in_scope(required_checks TEXT[])
+RETURNS TABLE (mandate_id UUID, status TEXT)
 LANGUAGE sql STABLE AS $$
-  SELECT c.id, r.id
-  FROM nodes c CROSS JOIN nodes r
-  WHERE c.kind = 'criterion' AND c.status <> 'superseded'
-    AND EXISTS (SELECT 1 FROM edges s JOIN nodes d ON d.id = s.dst AND d.kind = 'done_when'
-                WHERE s.kind = 'serves' AND s.src = c.id)
-    AND r.id IN (SELECT mandate_id FROM mandate_status('{}'))
-    AND (r.payload->>'applies_to' = 'all'
-         OR EXISTS (
-           SELECT 1 FROM edges u JOIN anchors a
-             ON a.node_id = u.src
-             OR a.node_id IN (SELECT src FROM edges WHERE kind = 'spawns' AND dst = u.src)
-           WHERE u.kind = 'pursues' AND u.dst = c.id
-             AND a.asset_ref LIKE (r.payload->>'applies_to') || '%'))
-    AND NOT EXISTS (
-      SELECT 1 FROM edges h WHERE h.kind = 'inherits' AND h.src = c.id AND h.dst = r.id);
+  SELECT m.mandate_id, m.status
+  FROM mandate_status(required_checks) m JOIN nodes r ON r.id = m.mandate_id
+  WHERE r.payload->>'applies_to' = 'all'
+     OR EXISTS (SELECT 1 FROM anchors a JOIN nodes j ON j.id = a.node_id
+                WHERE (j.kind = 'job' OR j.kind = 'intent') AND a.asset_ref LIKE (r.payload->>'applies_to') || '%');
 $$;
 
--- Served share and active waivers (E14): inherited criterion and mandate pairs whose mandate has at least one
--- criterion, not superseded, with a test that proves it.
+-- Served share and active waivers (E14): mandates in scope with at least one criterion, not superseded, that a test
+-- proves, over all mandates in scope.
 CREATE VIEW mandate_coverage AS
 SELECT
-  (SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
-   WHERE h.kind = 'inherits' AND r.status <> 'superseded') AS inherited,
-  (SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
-   WHERE h.kind = 'inherits' AND r.status <> 'superseded'
-     AND EXISTS (
-       SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src AND c.status <> 'superseded'
-       JOIN edges p ON p.dst = c.id AND p.kind = 'proves'
-       WHERE s.kind = 'serves' AND s.dst = h.dst))::numeric
-  / NULLIF((SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
-            WHERE h.kind = 'inherits' AND r.status <> 'superseded'), 0) AS served_share,
+  (SELECT count(*) FROM mandates_in_scope('{}')) AS in_scope,
+  (SELECT count(*) FROM mandates_in_scope('{}') m
+   WHERE EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src AND c.status <> 'superseded'
+                 JOIN edges p ON p.dst = c.id AND p.kind = 'proves'
+                 WHERE s.kind = 'serves' AND s.dst = m.mandate_id))::numeric
+  / NULLIF((SELECT count(*) FROM mandates_in_scope('{}')), 0) AS served_share,
   (SELECT count(*) FROM waivers WHERE expires_at > now()) AS active_waivers;
 
 -- Frontier (SPEC.md section 3): jobs not yet delivered, with no live claim on any intent spawned for them.

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.0, 2026-12-24
+
+Nothing holds another.
+
+**Removed**
+
+- **`inherits`**, and `unattached_mandates`. A product criterion no longer waits on an enterprise requirement or an architecture decision: each mandate is proven only through its own criteria and reported as itself, so an unmet requirement is one red item, not a red mark on every product criterion. The proof check already reports it; inheriting it reported it twice.
+
+**Changed**
+
+- **Waivers** are per mandate for the product (`waivers.mandate_id`; no `criterion_id`); `mandate_status` returns `waived` for an unmet or unserved mandate with an active waiver.
+- **`mandates_in_scope`** lists the requirements and decisions with criteria that apply to the product, by scope and the anchors of its jobs. The product is complete when every required outcome is met and every mandate in scope is met or waived. `mandate_coverage` counts mandates in scope.
+- **`proven_criterion_ids`** is `tested_criterion_ids`.
+
 ## 0.19.0, 2026-12-24
 
 One test per criterion.

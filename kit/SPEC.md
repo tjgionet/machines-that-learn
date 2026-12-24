@@ -49,7 +49,6 @@ Edges are stored as src to dst:
 - `uses`: intent to a fact or hint it was given and relied on (E4).
 - `triggers`: fact or finding to an intent it caused to be created (E2).
 - `variant_of`: intent to the escaped-defect finding whose variants it searches for (E10).
-- `inherits`: criterion of a product mandate to an enterprise requirement or an architecture decision with criteria, in its scope (E14). Attached by code, never by the product owner.
 
 Anchors link intents, facts, and findings to the assets they touch. They drive the coverage map (E5) and the overlap check (E6).
 
@@ -135,10 +134,10 @@ Verification answers two separate questions, and each has one owner:
 
 1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A decision lives in the ADR graph, with a scope too. Whatever part of a requirement or decision code can check is written as a criterion with tests; only what judgment alone can check is a concept. An empty mandate, and a criterion no test proves, are gaps (see `mandate_makeup` and `untested_criteria` in `schema.sql`). A requirement or decision not yet worked out lists a concept until it is: guidance does not hold any job back, while an empty requirement does.
 2. The owner writes the mandate's criteria and concepts, and the tests that prove the criteria, linked with `serves` and `proves`. They are locked like product tests.
-3. Code attaches each requirement, and each decision with criteria, to every criterion of a product mandate in its scope, by the anchors of the jobs that pursued it, with an `inherits` edge (see `unattached_mandates` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
-4. The proof query includes them (section 7): a criterion is not proven, and the line and outcome it serves are not met, while a mandate it inherits is unmet.
-5. An exception is a waiver for one criterion and one mandate, approved by the mandate's owner, with a reason and an expiry date (the `waivers` table). When a waiver expires, the criterion is unproven again until the mandate is met or the waiver is renewed.
-6. A changed requirement or decision is a new version that supersedes the old one, with its own criteria. Code attaches it to every job in scope, so the change reaches products already shipped.
+3. Code decides which requirements and decisions are in scope for a product, from each one's scope and the anchors of the product's jobs (see `mandates_in_scope` in `schema.sql`). The product owner cannot remove one from scope.
+4. Each is proven only through its own criteria, and reported as itself: an unmet requirement is one red item, not a red mark on every product criterion. Nothing holds another: no criterion's proof waits on another mandate. The product is complete when every required outcome is met and every mandate in scope is met or waived (section 7).
+5. An exception is a waiver of one mandate for one product, approved by the mandate's owner, with a reason and an expiry date (the `waivers` table). When a waiver expires, the mandate is unmet again until it is met or the waiver is renewed.
+6. A changed requirement or decision is a new version that supersedes the old one, with its own criteria. It is in scope for every product its scope covers, so the change reaches products already shipped.
 
 Common enterprise requirements cover security, privacy and data handling, accessibility, observability and audit trails, reliability and recovery, software supply chain, compliance evidence, and performance and cost budgets.
 
@@ -182,18 +181,18 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion passes when all its tests pass: it is tested when at least one test proves it, every test that proves it has a latest run of every required check type that passes (a test with no run of a check has not passed it), and no challenge on it is open. More tests do not make a criterion more proven; each one is another case it could fail, so a test is kept only for a case the criterion promises that no other test covers. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion passes when all its tests pass: it is tested when at least one test proves it, every test that proves it has a latest run of every required check type that passes (a test with no run of a check has not passed it), and no challenge on it is open. More tests do not make a criterion more proven; each one is another case it could fail, so a test is kept only for a case the criterion promises that no other test covers. A criterion is proven when it is tested; nothing holds another, so no criterion's proof waits on another mandate. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
 - **An architecture or enterprise mandate** with criteria is met when at least one criterion that is not superseded serves it and every such criterion is tested (`mandate_status`). One made only of concepts is guidance and holds nothing back.
 - **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap. A line or criterion that only restates what the proof check already requires, such as "everything earlier still works", adds nothing a criterion could prove that the earlier mandates' own criteria do not: cull it rather than serve it. A regression check with substance of its own, such as earlier behavior under a new condition, is an ordinary criterion with tests.
-- **An outcome** is met when every one of its lines is met or replaced. The product is complete when every required outcome is met.
+- **An outcome** is met when every one of its lines is met or replaced. The product is complete when every required outcome is met and every mandate in scope is met or waived (see `mandates_in_scope` in `schema.sql`).
 - **A job** is not proven. It is delivered when the gate merges its final pull request (`delivered_job_ids`), and what it pursued is proven, or not, like everything else. A job that pursues only concepts is accepted by review: the reviewer reads its work against the concepts, and it is accepted with the reviewer's comments, unless a finding falls in one of the cases that go to a person (section 6, consistency of a change; see `concept_only_jobs` in `schema.sql`).
 
 Proof is a query (see `tested_criterion_ids`, `mandate_status`, `proven_criterion_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
-**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every Done when line is met or replaced and every inherited mandate is met or waived, which means every live criterion is named by tests that all pass, and no line or mandate is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
+**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every Done when line is met or replaced and every mandate in scope is met or waived, which means every live criterion is named by tests that all pass, and no line or mandate is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
 
 ## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
@@ -283,8 +282,8 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
 | Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
 | Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
-| Attaching enterprise and architecture mandates to criteria | Scope rule over each mandate's scope and the anchors of the jobs that pursued each criterion (`unattached_mandates`) | Writing a source as criteria and concepts | E14 |
-| Waiving an enterprise or architecture mandate for one criterion | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
+| Deciding which enterprise and architecture mandates are in scope | Scope rule over each mandate's scope and the anchors of the product's jobs (`mandates_in_scope`) | Writing a mandate as criteria and concepts | E14 |
+| Waiving an enterprise or architecture mandate for one product | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -321,8 +320,8 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Trace completeness | E12 | Finished intents whose trace has a recorded brief, every tool call with input and output hashes, and the agent version, divided by all finished intents. |
 | Escalation precision | E13 | Escalations where the person changed the outcome, divided by all escalations. Low values mean triggers are too broad. |
 | Human minutes per delivered job | E13 | Minutes people spent on escalations and reviews, divided by jobs newly delivered. Also workflow outcome WO6. |
-| Unattached requirements | E14 | Criterion and mandate pairs in scope (enterprise requirements and decisions with criteria) with no `inherits` edge (see `unattached_mandates` in `schema.sql`). Target: zero. |
-| Enforced-requirement share | E14 | Inherited mandates served by at least one criterion with a test, divided by all inherited mandates (see `mandate_coverage` in `schema.sql`). |
+| Unmet mandates | E14 | Mandates in scope that are unmet or unserved and not waived (see `mandates_in_scope` in `schema.sql`). Target: zero. |
+| Enforced-requirement share | E14 | Mandates in scope served by at least one criterion with a test, divided by all mandates in scope (see `mandate_coverage` in `schema.sql`). |
 | Active waivers | E14 | Waivers not yet expired, each with its owner and expiry. Track the count and the oldest. |
 | Rule-closed share | V1 | Jobs marked done by the proof query, divided by all jobs marked done. |
 | Deterministic proof share | V1 | Proven criteria whose required checks are all produced by code, divided by all proven criteria. The rest are human-verified. |
