@@ -188,7 +188,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 | **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
 | **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per proven job |
-| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable criterion automatically, with their own tests, so no criterion, and no job pursuing it, is proven without them? | Unattached requirements → **0** · enforced-requirement share · active waivers |
+| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, each manifested by criteria with their own tests, so no job is proven without them? Architecture constraints that code can check are held the same way. | Unattached requirements → **0** · enforced-requirement share · active waivers |
 
 ### ⚖️ Loop honesty
 
@@ -377,9 +377,11 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record) and the constraints they impose.
 - **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
-- **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner, scope, and tests.
-- **Enterprise graph:** the stored set of enterprise requirements, linked to the criteria that inherit them and the tests that enforce them.
-- **Waiver:** a recorded, time-limited exception to an enterprise requirement for one criterion, approved by the requirement's owner.
+- **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner and scope, and is manifested by criteria with their own tests.
+- **Source:** what a criterion manifests: a line of an outcome's Done when, an enterprise requirement, or an architecture constraint that code can check.
+- **Checkable constraint:** an ADR constraint that code can check, such as "only the standard library". It is manifested by criteria and proven like a requirement; other constraints are guidance.
+- **Enterprise graph:** the stored set of enterprise requirements and the criteria that manifest them, linked to the jobs that inherit them.
+- **Waiver:** a recorded, time-limited exception to an enterprise requirement or checkable constraint for one job, approved by its owner.
 
 </details>
 

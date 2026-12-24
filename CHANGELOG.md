@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0, 2026-12-24
+
+Every source of what must be true is proven the same way. A line of an outcome's Done when, an enterprise requirement, and an architecture constraint that code can check are each manifested by criteria, the criteria by tests, and the tests by evidence.
+
+**Changed**
+
+- **Sources.** `serves` goes from a criterion to its source: a done_when line, an enterprise requirement, or an ADR constraint marked checkable. Criteria may live in the PRD, enterprise, or ADR graph, with their source's owner. Constraints only judgment can check stay guidance, pushed into briefs and checked by the reviewer.
+- **Proof (section 7).** A criterion is proven by its tests alone. `source_status` grades every source; a job is proven when its criteria are proven and every source it inherits is met or waived; an outcome is met when its lines are, and its work meets what it inherits.
+- **E14.** Code attaches enterprise requirements and checkable constraints to the jobs in their scope (`unattached_sources`); waivers are per job and source (`waivers`); `source_coverage` replaces `requirement_coverage`.
+
+**Removed**
+
+- The `enforces` edge, `unattached_requirements`, `requirement_coverage`, and `requirement_waivers`: a requirement's tests now prove its criteria, like any other test.
+
 ## 0.11.0, 2026-12-24
 
 The criterion, not the job, is what is proven. A job is a tranche of work delivered by a factory, in pursuit of one or more criteria.
