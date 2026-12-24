@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0, 2026-12-24
+
+Redundant lines are culled, not held.
+
+**Removed**
+
+- The `holds` edge (0.16.0). A line such as "everything earlier still works" restates what the proof check already requires: every live criterion of every mandate stays proven. It adds nothing a criterion could prove, so it is culled rather than served (SPEC section 7). A regression check with substance of its own, such as earlier behavior under a new condition, stays an ordinary criterion with tests.
+
 ## 0.16.0, 2026-12-24
 
 A criterion may hold earlier mandates.
