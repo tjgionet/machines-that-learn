@@ -14,7 +14,7 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 | Validator | Deterministic code, not an agent. Checks the evidence a worker supplies and records whether it holds (section 6). |
 | Reviewer | An agent that looks for reasons a proof is hollow and records any challenge. It finds problems; validators decide. |
 | Reporter | Merges duplicate findings and keeps the output readable. |
-| Human | Owns architecture decisions, marks the constraints code can check and writes or approves their criteria and tests, verifies criteria no code can check, adds hints, and resolves escalations. |
+| Human | Owns architecture decisions, writes each decision as criteria (what code can check) and concepts (guidance), approves their tests, verifies criteria no code can check, adds hints, and resolves escalations. |
 
 Workers are short-lived and hold no state. All memory lives in the graphs, which is what lets workers run in parallel and be replaced freely (E3, E6).
 
@@ -23,7 +23,9 @@ Workers are short-lived and hold no state. All memory lives in the graphs, which
 Graphs and their kinds:
 
 - **PRD graph:** persona, outcome, done_when, criterion, job. An outcome's Done when lines are its parts; each acceptance criterion serves one or more of them; a job is a tranche of work in pursuit of one or more criteria.
-- **ADR graph:** decision, constraint, criterion. A constraint code can check is marked checkable and manifested by criteria; the rest is guidance.
+- **ADR graph:** decision, criterion, concept.
+
+**What a source is made of.** An outcome, an architecture decision, and an enterprise requirement are each made of criteria and concepts. A criterion is what code can check, proven by tests. A concept is guidance only judgment can check, such as "keep modules small enough to read at once"; it is pushed into the briefs it applies to and checked by the reviewer. No flag says whether a source is checkable: one with no concepts is checkable, one with both is partly, one with only concepts is guidance, and one with neither is empty, which is a gap (see `source_makeup` in `schema.sql`). Every part of a source that code can check is written as a criterion, not as a concept.
 - **Enterprise graph:** requirement, criterion. Requirements every applicable product must meet, set by enterprise teams rather than by a product's PRD, each manifested by criteria (E14).
 - **Exploration graph:** intent, fact, finding, hint, test, digest. A digest is a summary of many facts, used to keep worker context small.
 
@@ -31,13 +33,13 @@ Every node records the run that created it (`run_id`), so reuse across runs can 
 
 Edges are stored as src to dst:
 
-- `part_of`: done_when to outcome. The line is one of the outcome's Done when.
-- `serves`: criterion to its source: a done_when line, an enterprise requirement, or a checkable constraint. The criterion is one result the source needs.
+- `part_of`: done_when to outcome, or concept to its outcome, decision, or requirement.
+- `serves`: criterion to its source: a done_when line, an enterprise requirement, or an architecture decision. The criterion is one result the source needs.
 - `pursues`: job to criterion. The job is work toward the criterion. Several jobs may pursue one criterion, and one job may pursue several.
 - `spawns`: intent to job. The intent was created to work on the job.
 - `proves`: test to criterion. The test checks the criterion.
 - `requires`: job to job. The source cannot be proven until the target is proven and merged.
-- `constrains`: constraint to job or intent. Every constraint is pushed into the briefs it constrains; a checkable one is also inherited and proven.
+- `constrains`: concept to job or intent. Every concept is pushed into the briefs it constrains.
 - `challenges`: finding (from the reviewer) to criterion or job. An open challenge blocks proof of what it challenges.
 - `supersedes`: new node to the old node it replaces.
 - `derived_from`: fact to the fact it was derived from.
@@ -45,7 +47,7 @@ Edges are stored as src to dst:
 - `uses`: intent to a fact or hint it was given and relied on (E4).
 - `triggers`: fact or finding to an intent it caused to be created (E2).
 - `variant_of`: intent to the escaped-defect finding whose variants it searches for (E10).
-- `inherits`: job to an enterprise requirement or checkable constraint in its scope (E14). Attached by code, never by the product owner.
+- `inherits`: job to an enterprise requirement or an architecture decision with criteria, in its scope (E14). Attached by code, never by the product owner.
 
 Anchors link intents, facts, and findings to the assets they touch. They drive the coverage map (E5) and the overlap check (E6).
 
@@ -106,7 +108,7 @@ An intent must be small enough for one worker to finish and prove in a single cl
 
 **Context: brief, index, and retrieval (E11).** Context follows the same rule as credentials: least privilege. A worker starts with only what it needs to begin, and retrieves the rest on demand, within a scope that code sets. Material in context that the task does not need costs tokens, distracts the model, can carry stale or wrong facts, and widens the surface for injected instructions.
 
-1. **Brief (pushed).** The intent, its acceptance criteria, its anchors, the constraints that apply, hints a person addressed to its job or anchors, and any fact flagged as must-know. Constraints and must-know facts are always pushed, because a worker cannot be relied on to look for a rule it does not know exists. The brief has a size cap, and a must-know flag is set only by a person or a follow-up rule.
+1. **Brief (pushed).** The intent, its acceptance criteria, its anchors, the concepts that apply, hints a person addressed to its job or anchors, and any fact flagged as must-know. Concepts and must-know facts are always pushed, because a worker cannot be relied on to look for a rule it does not know exists. The brief has a size cap, and a must-know flag is set only by a person or a follow-up rule.
 2. **Index (pushed).** One line for each other item the worker may retrieve: its id, kind, title, age, and whether it is stale. Titles only, not contents. The index lets the worker know what exists without carrying it.
 3. **Retrieval (pulled).** The worker reads what it needs through retrieval tools: fetch an item by id, search its scope by anchor, kind, or text, and follow an item's edges. Long results are returned as digests. Every retrieval is logged in the `retrievals` table.
 4. **Scope (set by code).** A worker may read items anchored to its own anchors, or to the anchors of jobs its job `requires`, plus anything the coordinator grants it explicitly. Superseded items are excluded. A read outside scope is refused and logged, and the scope expires with the claim (section 9).
@@ -125,14 +127,14 @@ Verification answers two separate questions, and each has one owner:
 - **Is what was claimed actually true? (precision, V1).** Validators answer this, and their answer can be trusted only if the checks are well written: a check asserts the effect the job is meant to have, such as stored data or a returned value, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page.
 - **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads the criteria against each Done when line and the personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves. Code lists the gaps no reviewer needs to find: a Done when line no criterion serves, a criterion no test proves, and a test that proves no criterion (see `done_when_status`, `untested_criteria`, and `tests_without_criteria` in `schema.sql`).
 
-**Sources beyond the PRD (E14).** A product's outcomes are not its only source of criteria. Security, privacy, accessibility, and other enterprise teams set requirements every applicable product must meet, and some architecture decisions set constraints that code can check, such as "only the standard library" or "no network in tests". Both are proven the same way as an outcome: each is manifested by criteria, the criteria by tests, and the tests by evidence.
+**Sources beyond the PRD (E14).** A product's outcomes are not its only source of criteria. Security, privacy, accessibility, and other enterprise teams set requirements every applicable product must meet, and architecture decisions set rules for how products are built, some of which code can check, such as "only the standard library" or "no network in tests". Both are made the same way as an outcome, of criteria and concepts, and proven the same way: the criteria by tests, and the tests by evidence.
 
-1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A constraint lives in the ADR graph, and a person classifies every one: checkable, or guidance. Every constraint code can check must be classified checkable and manifested by criteria with tests; it has a scope too. Only a constraint that judgment alone can check stays guidance: pushed into briefs and checked by the reviewer. An unclassified constraint, and a checkable one no tested criterion serves, are gaps (see `unclassified_constraints` and `source_status` in `schema.sql`).
-2. The owner writes the criteria that manifest the source, and the tests that prove them, linked with `serves` and `proves`. They are locked like product tests.
-3. Code attaches each requirement and checkable constraint to every job in its scope with an `inherits` edge (see `unattached_sources` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
+1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A decision lives in the ADR graph, with a scope too. Whatever part of a requirement or decision code can check is written as a criterion with tests; only what judgment alone can check is a concept. An empty source, and a criterion no test proves, are gaps (see `source_makeup` and `untested_criteria` in `schema.sql`). A requirement or decision not yet worked out lists a concept until it is: guidance does not hold any job back, while an empty requirement does.
+2. The owner writes the source's criteria and concepts, and the tests that prove the criteria, linked with `serves` and `proves`. They are locked like product tests.
+3. Code attaches each requirement, and each decision with criteria, to every job in its scope with an `inherits` edge (see `unattached_sources` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
 4. The proof query includes them (section 7): a job is not proven, and an outcome its work serves is not met, while a source it inherits is unmet.
 5. An exception is a waiver for one job and one source, approved by the source's owner, with a reason and an expiry date (the `waivers` table). When a waiver expires, the job is unproven again until the source is met or the waiver is renewed.
-6. A changed requirement or constraint is a new version that supersedes the old one, with its own criteria. Code attaches it to every job in scope, so the change reaches products already shipped.
+6. A changed requirement or decision is a new version that supersedes the old one, with its own criteria. Code attaches it to every job in scope, so the change reaches products already shipped.
 
 Common enterprise requirements cover security, privacy and data handling, accessibility, observability and audit trails, reliability and recovery, software supply chain, compliance evidence, and performance and cost budgets.
 
@@ -178,10 +180,10 @@ The criterion is what is proven. A criterion is proven when, for every required 
 
 Everything else is computed from proven criteria:
 
-- **A source**, meaning a Done when line, an enterprise requirement, or a checkable constraint, is met when at least one criterion that is not superseded serves it and every such criterion is proven (`source_status`).
+- **A source** proven through its criteria, meaning a Done when line, an enterprise requirement, or an architecture decision with criteria, is met when at least one criterion that is not superseded serves it and every such criterion is proven (`source_status`).
 - **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap.
 - **An outcome** is met when every one of its lines is met or replaced, and the jobs pursuing its criteria meet every source they inherit or hold a waiver. The product is complete when every required outcome is met.
-- **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven, every requirement and checkable constraint it inherits is met or waived, and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it.
+- **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven, every requirement and decision it inherits is met or waived, and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it.
 
 Proof is a query (see `proven_criterion_ids`, `source_status`, `proven_job_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
@@ -268,14 +270,14 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Marking untrusted input | Wrapper with a random per-run marker | None | H1 |
 | Allowing a tool call | Allowlist check | None | H2 |
 | Issuing and expiring credentials | Scoped token issuance tied to the claim | None | H3 |
-| Building a worker's brief and index | Assembled from the intent, its anchors, constraints, hints, and must-know flags | None | E11 |
+| Building a worker's brief and index | Assembled from the intent, its anchors, concepts, hints, and must-know flags | None | E11 |
 | Setting what a worker may read | Retrieval scope computed from anchors and job dependencies, enforced on every read | Choosing what to retrieve within the scope | E11, H3 |
 | Recording traces | Written by code as each call happens | None | E12 |
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
 | Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
 | Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
-| Attaching enterprise requirements and checkable constraints to jobs | Scope rule over each source's scope and the job's anchors (`unattached_sources`) | Marking a constraint checkable is a person's decision | E14 |
-| Waiving an enterprise requirement or checkable constraint for one job | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
+| Attaching enterprise requirements and architecture decisions to jobs | Scope rule over each source's scope and the job's anchors (`unattached_sources`) | Writing a source as criteria and concepts | E14 |
+| Waiving an enterprise requirement or decision for one job | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -312,7 +314,7 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Trace completeness | E12 | Finished intents whose trace has a recorded brief, every tool call with input and output hashes, and the agent version, divided by all finished intents. |
 | Escalation precision | E13 | Escalations where the person changed the outcome, divided by all escalations. Low values mean triggers are too broad. |
 | Human minutes per proven job | E13 | Minutes people spent on escalations and reviews, divided by jobs newly proven. Also workflow outcome WO6. |
-| Unattached requirements | E14 | Job and source pairs in scope (enterprise requirements and checkable constraints) with no `inherits` edge (see `unattached_sources` in `schema.sql`). Target: zero. |
+| Unattached requirements | E14 | Job and source pairs in scope (enterprise requirements and decisions with criteria) with no `inherits` edge (see `unattached_sources` in `schema.sql`). Target: zero. |
 | Enforced-requirement share | E14 | Inherited sources served by at least one criterion with a test, divided by all inherited sources (see `source_coverage` in `schema.sql`). |
 | Active waivers | E14 | Waivers not yet expired, each with its owner and expiry. Track the count and the oldest. |
 | Rule-closed share | V1 | Jobs marked done by the proof query, divided by all jobs marked done. |
@@ -347,10 +349,10 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E8 | The same finding appears many times, or decisions are edited in place. |
 | E9 | A stuck job is retried the same way, by the same strategy, until the budget runs out. |
 | E10 | A fixed defect is not searched for elsewhere, or the same class of defect escapes again. |
-| E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or constraints are left for workers to find. |
+| E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or concepts are left for workers to find. |
 | E12 | A person cannot tell, or repeat, what an agent saw and did, or traces are reconstructed from the agent's own account. |
 | E13 | People review every diff, escalations arrive one at a time with no summary, or most escalations change nothing. |
-| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no criteria and tests of their own; a product team can drop one; waivers have no owner or expiry; or an architecture constraint code could check is unclassified, classified as guidance, or held only by review. |
+| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no criteria and tests of their own; a product team can drop one; waivers have no owner or expiry; or what code could check of an architecture decision is written as a concept and held only by review. |
 | V1 | A person's checkbox, or any agent's report or opinion, marks work done. |
 | V2 | Test changes appear in implementation branches without a separate, reviewed step. |
 | V3 | A canary stub passes the gate. |
@@ -378,7 +380,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 - How large each agent role's evaluation set should be, and how often it is refreshed from new work.
 - Which escalation risk score best predicts that a person will change the outcome.
 - What a good target is for each workflow outcome, which depends on the team and the product.
-- How enterprise requirements and checkable constraints are best scoped: by the assets a job touches, by data classification, or by a risk tier set per product; and which architecture constraints are worth making checkable.
+- How enterprise requirements and decisions are best scoped: by the assets a job touches, by data classification, or by a risk tier set per product; and where the line between a criterion and a concept falls for rules that are costly to check.
 
 ## 14. Workflow outcomes (WO1 to WO7)
 

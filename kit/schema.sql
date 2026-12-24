@@ -14,9 +14,9 @@ CREATE TABLE nodes (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   version     INT NOT NULL DEFAULT 1,
   CHECK (
-    (graph = 'prd' AND kind IN ('persona', 'outcome', 'done_when', 'criterion', 'job')) OR
-    (graph = 'adr' AND kind IN ('decision', 'constraint', 'criterion')) OR
-    (graph = 'enterprise' AND kind IN ('requirement', 'criterion')) OR
+    (graph = 'prd' AND kind IN ('persona', 'outcome', 'done_when', 'criterion', 'concept', 'job')) OR
+    (graph = 'adr' AND kind IN ('decision', 'criterion', 'concept')) OR
+    (graph = 'enterprise' AND kind IN ('requirement', 'criterion', 'concept')) OR
     (graph = 'exploration' AND kind IN ('intent', 'fact', 'finding', 'hint', 'test', 'digest'))
   )
 );
@@ -82,8 +82,8 @@ CREATE TABLE evidence (
 );
 CREATE INDEX evidence_latest ON evidence (test_node, check_type, run_at DESC);
 
--- Waivers (SPEC.md section 6, E14). One job, one inherited source (an enterprise requirement or a checkable
--- constraint), approved by the source's owner, with an expiry. An expired waiver no longer counts.
+-- Waivers (SPEC.md section 6, E14). One job, one inherited source (an enterprise requirement or an architecture
+-- decision with criteria), approved by the source's owner, with an expiry. An expired waiver no longer counts.
 CREATE TABLE waivers (
   id              UUID PRIMARY KEY,
   job_id          UUID NOT NULL REFERENCES nodes(id),
@@ -136,10 +136,12 @@ LANGUAGE sql STABLE AS $$
             AND l.check_type = rq.check_type AND NOT l.passed));
 $$;
 
--- Sources (SPEC.md section 7): what criteria manifest. A line of an outcome's Done when (from the PRD), an
--- enterprise requirement, or an ADR constraint that code can check (payload {"checkable": "true"}). Each is
--- unserved when no criterion serves it; replaced when every criterion serving it is superseded; met when at least
--- one criterion that is not superseded serves it and every such criterion is proven; otherwise unmet.
+-- Sources (SPEC.md section 7). An outcome, an architecture decision, and an enterprise requirement are each made
+-- of criteria, which code checks, and concepts, guidance only judgment can check. A source is proven through its
+-- criteria: a line of an outcome's Done when, a decision with at least one criterion, or a requirement that is not
+-- guidance only (an empty one is unserved until its criteria are written). Each is unserved when no criterion serves it; replaced when every criterion serving it is
+-- superseded; met when at least one criterion that is not superseded serves it and every such criterion is proven;
+-- otherwise unmet.
 CREATE FUNCTION source_status(required_checks TEXT[])
 RETURNS TABLE (source_id UUID, kind TEXT, status TEXT)
 LANGUAGE sql STABLE AS $$
@@ -155,11 +157,16 @@ LANGUAGE sql STABLE AS $$
     END
   FROM nodes d
   WHERE (d.graph = 'prd' AND d.kind = 'done_when')
-     OR (d.graph = 'enterprise' AND d.kind = 'requirement' AND d.status <> 'superseded')
-     OR (d.graph = 'adr' AND d.kind = 'constraint' AND d.status <> 'superseded' AND d.payload->>'checkable' = 'true');
+     OR (d.kind = 'decision' AND d.status <> 'superseded'
+         AND EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id))
+     -- A requirement exists to be met: it is a source unless it is guidance only (concepts and no criteria).
+     OR (d.kind = 'requirement' AND d.status <> 'superseded'
+         AND (EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id)
+              OR NOT EXISTS (SELECT 1 FROM edges p JOIN nodes k ON k.id = p.src AND k.kind = 'concept'
+                             WHERE p.kind = 'part_of' AND p.dst = d.id)));
 $$;
 
--- Inherited sources a job does not yet meet: every requirement or checkable constraint the job inherits that is
+-- Inherited sources a job does not yet meet: every requirement or decision the job inherits that is
 -- not met, unless an active waiver from its owner covers that job and source.
 CREATE FUNCTION unmet_inherited(required_checks TEXT[])
 RETURNS TABLE (job_id UUID, source_id UUID)
@@ -226,11 +233,26 @@ LANGUAGE sql STABLE AS $$
       WHERE po.kind = 'part_of' AND po.dst = o.id);
 $$;
 
--- ADR constraints no person has classified as checkable or guidance (SPEC.md section 6, E14). Target: zero.
-CREATE VIEW unclassified_constraints AS
-SELECT c.id FROM nodes c
-WHERE c.graph = 'adr' AND c.kind = 'constraint' AND c.status <> 'superseded'
-  AND coalesce(c.payload->>'checkable', '') NOT IN ('true', 'false');
+-- What each source is made of (SPEC.md section 2): checkable when it has criteria and no concepts, partly when it
+-- has both, guidance when it has only concepts, empty when it has neither. An outcome's criteria are those serving
+-- its lines; a concept is part_of its source. An empty source is a gap; target zero.
+CREATE VIEW source_makeup AS
+SELECT src.id, src.kind,
+  CASE
+    WHEN crit.n > 0 AND conc.n = 0 THEN 'checkable'
+    WHEN crit.n > 0 THEN 'partly'
+    WHEN conc.n > 0 THEN 'guidance'
+    ELSE 'empty'
+  END AS makeup
+FROM nodes src
+CROSS JOIN LATERAL (
+  SELECT count(*) AS n FROM edges s JOIN nodes c ON c.id = s.src AND c.kind = 'criterion' AND c.status <> 'superseded'
+  WHERE s.kind = 'serves' AND (s.dst = src.id
+     OR s.dst IN (SELECT l.src FROM edges l WHERE l.kind = 'part_of' AND l.dst = src.id))) crit
+CROSS JOIN LATERAL (
+  SELECT count(*) AS n FROM edges p JOIN nodes k ON k.id = p.src AND k.kind = 'concept' AND k.status <> 'superseded'
+  WHERE p.kind = 'part_of' AND p.dst = src.id) conc
+WHERE src.kind IN ('outcome', 'decision', 'requirement') AND src.status <> 'superseded';
 
 -- Gaps in the tree (SPEC.md section 6, E1): criteria that are not superseded with no test that proves them, and
 -- tests that prove no criterion. Each count is a measure whose target is zero.
@@ -245,8 +267,9 @@ WHERE t.graph = 'exploration' AND t.kind = 'test' AND t.status <> 'superseded'
   AND NOT EXISTS (SELECT 1 FROM edges p JOIN nodes c ON c.id = p.dst
                   WHERE p.kind = 'proves' AND p.src = t.id AND c.kind = 'criterion');
 
--- Sources in scope for a job but not yet attached (E14): enterprise requirements, and ADR constraints code can
--- check. Code attaches each pair returned with an `inherits` edge; the count is a measure whose target is zero.
+-- Sources in scope for a job but not yet attached (E14): enterprise requirements, and architecture decisions with
+-- at least one criterion. Code attaches each pair returned with an `inherits` edge; the count is a measure whose
+-- target is zero. A decision made only of concepts is not inherited: its concepts are pushed into briefs.
 -- A source's scope is payload->>'applies_to': 'all', or an asset prefix matched against the anchors of the job and
 -- of the intents spawned for it.
 CREATE FUNCTION unattached_sources()
@@ -256,8 +279,7 @@ LANGUAGE sql STABLE AS $$
   FROM nodes j CROSS JOIN nodes r
   WHERE j.graph = 'prd' AND j.kind = 'job'
     AND r.status <> 'superseded'
-    AND ((r.graph = 'enterprise' AND r.kind = 'requirement')
-         OR (r.graph = 'adr' AND r.kind = 'constraint' AND r.payload->>'checkable' = 'true'))
+    AND r.id IN (SELECT source_id FROM source_status('{}') WHERE kind IN ('requirement', 'decision'))
     AND (r.payload->>'applies_to' = 'all'
          OR EXISTS (
            SELECT 1 FROM anchors a

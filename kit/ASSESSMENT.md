@@ -128,10 +128,10 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 - List the enterprise requirements that apply to the workflow's products, such as security, privacy, and accessibility, and who owns each.
 - Pick three recent jobs. For each, check whether every applicable requirement was attached by a rule, or depended on the PRD restating it.
 - Check whether each requirement is manifested by criteria of its own, proven by locked tests written by its owning team, and whether a failing one blocks the job.
-- List the architecture constraints code could check, such as allowed dependencies or no network in tests. Check whether each is held the same way, by criteria and tests, or only by review.
+- List the rules in architecture decisions that code could check, such as allowed dependencies or no network in tests. Check whether each is written as a criterion with tests, or left as guidance held only by review.
 - Check how exceptions are granted: who approves them, whether they are recorded, and whether they expire.
 - In the sandbox, add a job in the scope of one requirement without mentioning it in the job's criteria. Confirm the requirement is attached and that the job cannot be proven until the requirement's criteria are proven.
-- pass: requirements and checkable constraints attached by rule, manifested by criteria with their own tests, and waived only by their owner with an expiry, and the sandbox job is held. partial: requirements exist but reach jobs by hand, or lack criteria or tests, checkable constraints are held only by review, or waivers do not expire. fail: no shared requirements, or each product decides for itself whether to meet them.
+- pass: requirements and decisions attached by rule, manifested by criteria with their own tests, and waived only by their owner with an expiry, and the sandbox job is held. partial: requirements exist but reach jobs by hand, or lack criteria or tests, rules code could check are held only by review, or waivers do not expire. fail: no shared requirements, or each product decides for itself whether to meet them.
 
 ### Loop honesty
 
@@ -196,9 +196,9 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 **E11. Context is minimal and pulled.**
 - Capture the full starting context given to a worker for three recent tasks. Sort each part into: needed to start, could have been retrieved on demand, or not needed at all.
 - Check whether workers can retrieve more from the shared store during a task, and whether retrievals are logged.
-- Check that constraints and must-know warnings are still delivered up front, not left for the worker to find.
+- Check that concepts and must-know warnings are still delivered up front, not left for the worker to find.
 - In the sandbox, record a fact a task needs, but leave it out of the brief and list it only in the index. Run the task and check whether the worker retrieves it.
-- pass: a small brief and an index, logged retrieval, and constraints pushed. partial: retrieval exists, but most context is still preloaded, or retrievals are not logged. fail: workers start with everything, cannot retrieve more, or must find constraints themselves.
+- pass: a small brief and an index, logged retrieval, and concepts pushed. partial: retrieval exists, but most context is still preloaded, or retrievals are not logged. fail: workers start with everything, cannot retrieve more, or must find constraints themselves.
 
 **H3. The control plane is not exposed, and access is scoped.**
 - Review configuration and access rules only.

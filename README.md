@@ -188,7 +188,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 | **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
 | **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per proven job |
-| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, each manifested by criteria with their own tests, so no job is proven without them? Architecture constraints that code can check are held the same way. | Unattached requirements → **0** · enforced-requirement share · active waivers |
+| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, each manifested by criteria with their own tests, so no job is proven without them? Architecture decisions are held the same way: what code can check is written as criteria. | Unattached requirements → **0** · enforced-requirement share · active waivers |
 
 ### ⚖️ Loop honesty
 
@@ -236,7 +236,7 @@ Four expectations come from engineering practice, sharpened by the adversarial v
 - **E11** applies the least-privilege rule behind H3 to context: a worker carries only the context its task needs, and pulls the rest.
 - **V7** treats the agents as code. TermiBench and ARTEMIS score agents on fixed, realistic tasks, and a factory's own agents deserve the same before a change goes live.
 - **H4** comes from how attackers exploit agents: models sometimes invent package names, and attackers register those names so the next agent installs their code.
-- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are held by code on every job rather than remembered by each team: each is manifested by criteria with their own tests, as an outcome's Done when is. Architecture constraints that code can check are held the same way.
+- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are held by code on every job rather than remembered by each team: each is manifested by criteria with their own tests, as an outcome's Done when is. Architecture decisions are held the same way: what code can check is written as criteria.
 
 E13 draws on the systems above too: when validators confirm results first, people only see what needs their judgment.
 
@@ -371,17 +371,17 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Outcome:** a result a person wants, stated in their own terms, such as "a customer can export their data".
 - **Persona:** a type of user an outcome serves.
 - **Done when:** the list of results that says an outcome is met. Each line is a node of the PRD graph.
-- **Acceptance criterion:** one checkable result that serves a line of an outcome's Done when. The criterion is what is proven: by its tests' evidence, never by an agent's word.
+- **Acceptance criterion:** one result code can check, part of a source: it serves a line of an outcome's Done when, an enterprise requirement, or an architecture decision. The criterion is what is proven: by its tests' evidence, never by an agent's word.
 - **Job:** a tranche of work delivered by the factory, in pursuit of one or more criteria. A job is proven when every criterion it pursues is proven.
 - **PRD graph:** the stored set of personas, outcomes, their Done when lines, criteria, and jobs, linked to the tests that verify the criteria.
-- **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record), the constraints they impose, and the criteria that manifest the constraints code can check.
+- **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record), each made of criteria and concepts.
 - **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
 - **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner and scope, and is manifested by criteria with their own tests.
-- **Source:** what a criterion manifests: a line of an outcome's Done when, an enterprise requirement, or an architecture constraint that code can check.
-- **Checkable constraint:** an ADR constraint that code can check, such as "only the standard library". It is manifested by criteria and proven like a requirement; other constraints are guidance.
+- **Source:** an outcome, an enterprise requirement, or an architecture decision: each is made of criteria and concepts.
+- **Concept:** a part of a source only judgment can check, such as a design principle. It is pushed into the briefs it applies to and checked by the reviewer. A source with no concepts is wholly checkable.
 - **Enterprise graph:** the stored set of enterprise requirements and the criteria that manifest them, linked to the jobs that inherit them.
-- **Waiver:** a recorded, time-limited exception to an enterprise requirement or checkable constraint for one job, approved by its owner.
+- **Waiver:** a recorded, time-limited exception to an enterprise requirement or architecture decision for one job, approved by its owner.
 
 </details>
 
@@ -396,7 +396,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Coverage map:** the record, built from anchors, of which parts of the system have proven work and which do not.
 - **Ensemble:** two or more sibling intents on the same hard job, each using a different strategy.
 - **Follow-up rule:** code that creates a new intent when a matching fact or finding is recorded.
-- **Brief:** the small starting context a worker receives: its intent, acceptance criteria, anchors, constraints, hints, and must-know facts.
+- **Brief:** the small starting context a worker receives: its intent, acceptance criteria, anchors, concepts, hints, and must-know facts.
 - **Index:** a list of titles of everything else a worker may retrieve, without the contents.
 - **Retrieval scope:** the set of graph items a worker is allowed to read, computed by code from its anchors and its job's dependencies.
 - **Least context:** giving an agent only the context its task needs, and letting it pull the rest on demand. The context counterpart of least privilege.
