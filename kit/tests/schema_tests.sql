@@ -525,4 +525,27 @@ SELECT pg_temp.expect('all tests pass: one failing test fails it; a superseded t
   NOT EXISTS (SELECT 1 FROM tested_criterion_ids('{integration}') t(id) WHERE id = '00000000-0000-0000-0000-000000000801'));
 ROLLBACK;
 
+-- 0.19.0: one test per criterion.
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000901','prd','criterion','A win is detected on any line'),
+ ('00000000-0000-0000-0000-000000000902','prd','criterion','A draw is announced'),
+ ('00000000-0000-0000-0000-000000000903','exploration','test','win table'),
+ ('00000000-0000-0000-0000-000000000904','exploration','test','win again'),
+ ('00000000-0000-0000-0000-000000000905','exploration','test','win and draw');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000903','00000000-0000-0000-0000-000000000901','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000904','00000000-0000-0000-0000-000000000901','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000905','00000000-0000-0000-0000-000000000902','proves');
+SELECT pg_temp.expect('one test per criterion: a second test of a criterion is redundant',
+  (SELECT array_agg(criterion_id) FROM redundant_criterion_tests) = ARRAY['00000000-0000-0000-0000-000000000901'::uuid]
+  AND NOT EXISTS (SELECT 1 FROM tests_with_many_criteria));
+UPDATE nodes SET status = 'superseded' WHERE id = '00000000-0000-0000-0000-000000000904';
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000905','00000000-0000-0000-0000-000000000901','proves');
+SELECT pg_temp.expect('one test per criterion: a test of two criteria is listed, and makes its criteria redundant',
+  (SELECT array_agg(test_id) FROM tests_with_many_criteria) = ARRAY['00000000-0000-0000-0000-000000000905'::uuid]
+  AND (SELECT array_agg(criterion_id) FROM redundant_criterion_tests) = ARRAY['00000000-0000-0000-0000-000000000901'::uuid]);
+ROLLBACK;
+
 \echo 'All schema tests passed.'

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0, 2026-12-24
+
+One test per criterion.
+
+**Added**
+
+- **One test per criterion** (SPEC section 6): each live criterion is proven by exactly one test, which proves only that criterion, the minimal covering set. A criterion's cases are a table inside its test; a criterion too large for one test is split. `redundant_criterion_tests` and `tests_with_many_criteria` list what breaks it; target zero for each. The gate refuses a tests patch that breaks it; the reviewer checks that the test's cases cover the criterion's words.
+
 ## 0.18.0, 2026-12-24
 
 A criterion passes when all its tests pass.

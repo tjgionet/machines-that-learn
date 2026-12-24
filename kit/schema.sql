@@ -276,6 +276,27 @@ WHERE t.graph = 'exploration' AND t.kind = 'test' AND t.status <> 'superseded'
   AND NOT EXISTS (SELECT 1 FROM edges p JOIN nodes c ON c.id = p.dst
                   WHERE p.kind = 'proves' AND p.src = t.id AND c.kind = 'criterion');
 
+-- One test per criterion (0.19.0, SPEC section 6): the minimal covering set. A criterion proven by more than one live
+-- test, and a live test proving more than one criterion, are findings; target zero for each. A criterion's cases are a
+-- table inside its one test.
+CREATE VIEW redundant_criterion_tests AS
+SELECT c.id AS criterion_id, count(*) AS tests
+FROM nodes c
+JOIN edges p ON p.kind = 'proves' AND p.dst = c.id
+JOIN nodes t ON t.id = p.src AND t.kind = 'test' AND t.status <> 'superseded'
+WHERE c.kind = 'criterion' AND c.status <> 'superseded'
+GROUP BY c.id
+HAVING count(*) > 1;
+
+CREATE VIEW tests_with_many_criteria AS
+SELECT t.id AS test_id, count(*) AS criteria
+FROM nodes t
+JOIN edges p ON p.kind = 'proves' AND p.src = t.id
+JOIN nodes c ON c.id = p.dst AND c.kind = 'criterion' AND c.status <> 'superseded'
+WHERE t.graph = 'exploration' AND t.kind = 'test' AND t.status <> 'superseded'
+GROUP BY t.id
+HAVING count(*) > 1;
+
 -- Mandates in scope for a criterion but not yet attached (E14): enterprise requirements, and architecture decisions
 -- with criteria, attached to each criterion of a product mandate (one serving a Done when line). Code attaches each
 -- pair returned with an `inherits` edge; the count is a measure whose target is zero. A mandate's scope is
