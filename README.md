@@ -158,11 +158,11 @@ Seven workflow outcomes describe what the whole workflow delivers. They move onl
 | | Outcome | Measure | Moved mostly by |
 |:--|:--|:--|:--|
 | **WO1** | **Fast delivery** | Median lead time from a job's creation to its proof; also per outcome, to its being met | E2 · E3 · E5 · E6 · E9 · E11 |
-| **WO2** | **Sustained throughput** | Jobs proven per week; also outcomes met per week | E3 · E6 · E7 · E9 |
-| **WO3** | **Changes that hold** | Escaped defects per 100 proven jobs · rework rate; also per 100 met outcomes | V1–V5 · E10 · E14 |
+| **WO2** | **Sustained throughput** | Jobs delivered per week; also outcomes met per week | E3 · E6 · E7 · E9 |
+| **WO3** | **Changes that hold** | Escaped defects per 100 delivered jobs · rework rate; also per 100 met outcomes | V1–V5 · E10 · E14 |
 | **WO4** | **Claims that can be trusted** | Share of agents' "done" reports that proof confirmed | V1 · V2 · V3 · V6 · V7 |
-| **WO5** | **Affordable results** | Cost per proven job; also per met outcome | E7 · E11 · V6 |
-| **WO6** | **Human time well spent** | Human minutes per proven job; also per met outcome | E13 · V6 |
+| **WO5** | **Affordable results** | Cost per delivered job; also per met outcome | E7 · E11 · V6 |
+| **WO6** | **Human time well spent** | Human minutes per delivered job; also per met outcome | E13 · V6 |
 | **WO7** | **No harm done** | Safety incidents caused by agents → **0** | H1–H4 · E14 |
 
 <br>
@@ -181,14 +181,14 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E4** | **Knowledge compounds** | Do later intents and later runs receive what earlier ones learned, with stale facts held back? | Fact reuse · cross-run reuse · rediscovered facts |
 | **E5** | **Planning follows coverage** | Is there a map of proven work, and does effort go to what is uncovered? | Anchor coverage · uncovered dispatch share |
 | **E6** | **Parallel, isolated, gated** | Do workers run in parallel on separate branches, with overlap checked and merges gated? | Concurrent workers · merge conflict rate |
-| **E7** | **Persistent within a budget** | Does a run continue until proof or budget, escalate when stuck, resume cleanly, and track its cost? | Proven jobs per budget · cost per proven job · run endings |
+| **E7** | **Persistent within a budget** | Does a run continue until proof or budget, escalate when stuck, resume cleanly, and track its cost? | Delivered jobs per budget · cost per delivered job · run endings |
 | **E8** | **Clean, traceable output** | Are duplicates merged, and decisions superseded rather than overwritten? | Duplicate rate · decision history share |
 | **E9** | **Diverse attempts on hard jobs** | When a job is stuck or high-risk, are different strategies tried in parallel, each isolated with its own budget? | Stuck-job rate · ensemble success rate |
 | **E10** | **Escaped defects seed variant searches** | When a defect escapes, is the codebase searched for the same pattern, and the pattern added to the checks? | Recurrence rate · variants per escaped defect |
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 | **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
-| **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per proven job |
-| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, each manifested by criteria with their own tests, so no job is proven without them? Architecture decisions are held the same way: what code can check is written as criteria. | Unattached requirements → **0** · enforced-requirement share · active waivers |
+| **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per delivered job |
+| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, each made of criteria with their own tests, so no criterion in their scope is proven without them? Architecture decisions are held the same way: what code can check is written as criteria. | Unattached requirements → **0** · enforced-requirement share · active waivers |
 
 ### ⚖️ Loop honesty
 
@@ -201,7 +201,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **V3** | **Proof resists stubs** | Does a deliberately hollow implementation fail the gate? | Stub canary pass rate → **0** |
 | **V4** | **Mutation testing is a gate** | Does the gate change the code on purpose, and do the tests catch it? | Mutation score |
 | **V5** | **Reviewer can block, fixes are retested** | Do a reviewer's challenges block proof until resolved, and is every fix retested automatically? | Rework rate |
-| **V6** | **Code decides, LLMs propose** | Are the decisions in `kit/SPEC.md` section 10 made by code, with exceptions recorded? | Code-decided share · LLM calls per proven job |
+| **V6** | **Code decides, LLMs propose** | Are the decisions in `kit/SPEC.md` section 10 made by code, with exceptions recorded? | Code-decided share · LLM calls per delivered job |
 | **V7** | **The agents themselves are tested** | Is every model, prompt, or tool change versioned and run against a fixed evaluation set before it takes real work? | Evaluated-change share → **100%** · work by unevaluated versions → **0** |
 
 ### 🛡️ Hardening
@@ -357,7 +357,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Validator:** deterministic code that checks the evidence a worker supplies.
 - **Escalation:** handing a decision to a person rather than letting agents continue.
 - **Budget:** a limit on tokens, turns, cost, or time for one run.
-- **Workflow outcome:** a result the whole workflow delivers to the team, such as lead time or cost per proven job. Not to be confused with an outcome, which is what a person wants from the product.
+- **Workflow outcome:** a result the whole workflow delivers to the team, such as lead time or cost per delivered job. Not to be confused with an outcome, which is what a person wants from the product.
 - **Trace:** the record of what an agent was given, read, and did during one intent, written by code as it happens.
 - **Agent version:** a recorded combination of a model, a prompt, a tool set, and settings for one agent role.
 - **Evaluation set:** a fixed set of tasks with known good results, used to test a new agent version before it takes real work.
@@ -371,15 +371,16 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Outcome:** a result a person wants, stated in their own terms, such as "a customer can export their data".
 - **Persona:** a type of user an outcome serves.
 - **Done when:** the list of results that says an outcome is met. Each line is a node of the PRD graph.
-- **Acceptance criterion:** one result code can check, part of a source: it serves a line of an outcome's Done when, an enterprise requirement, or an architecture decision. The criterion is what is proven: by its tests' evidence, never by an agent's word.
-- **Job:** the content of one pass of the factory: a tranche of work in pursuit of one or more criteria or concepts, of any source. It belongs to no PRD. A job is proven when every criterion it pursues is proven; one that pursues only concepts is accepted after review, and goes to a person only in the cases that hold a change for one.
+- **Acceptance criterion:** one result code can check, part of a mandate: it serves a line of an outcome's Done when, an enterprise requirement, or an architecture decision. The criterion is what is proven: by its tests' evidence, never by an agent's word.
+- **Job:** the content of one pass of the factory: a tranche of work in pursuit of one or more criteria or concepts of any mandate. It belongs to no PRD, is planned before the pass and delivered by pull requests, and is then history: its pull requests are its record. A job is not proven; what it pursued is. One that pursues only concepts is accepted by review, and goes to a person only in the cases that hold a change for one.
+- **Delivered:** a job whose final pull request the gate has merged.
 - **PRD graph:** the stored set of personas, outcomes, their Done when lines, criteria, and jobs, linked to the tests that verify the criteria.
 - **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record), each made of criteria and concepts.
 - **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
 - **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner and scope, and is manifested by criteria with their own tests.
-- **Source:** an outcome, an enterprise requirement, or an architecture decision: each is made of criteria and concepts.
-- **Concept:** a part of a source only judgment can check, such as a design principle. It is pushed into the briefs it applies to and checked by the reviewer. A source with no concepts is wholly checkable.
+- **Mandate:** an approved statement of what must hold, from an owner with the authority to set it: a product mandate (a PRD: an outcome and its Done when), an architecture mandate (an ADR), or an enterprise mandate (an enterprise requirement). Each is made of criteria and concepts.
+- **Concept:** a part of a mandate only judgment can check, such as a design principle. It is pushed into the briefs it applies to and checked by the reviewer. A mandate with no concepts is wholly checkable.
 - **Enterprise graph:** the stored set of enterprise requirements and the criteria that manifest them, linked to the jobs that inherit them.
 - **Waiver:** a recorded, time-limited exception to an enterprise requirement or architecture decision for one job, approved by its owner.
 
@@ -390,7 +391,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 <br>
 
 - **Intent:** one small unit of work, dispatched to one worker.
-- **Frontier:** the set of jobs that are not yet proven and have no live work on them.
+- **Frontier:** the set of jobs not yet delivered with no live work on them.
 - **Claim:** a worker's reservation of an intent. A claim is live while it is unreleased and its lease has not expired. A lease is a time limit that expires if the worker stops responding.
 - **Anchor:** a module, file, service, or route that an intent or fact touches.
 - **Coverage map:** the record, built from anchors, of which parts of the system have proven work and which do not.
@@ -411,7 +412,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Fact reuse:** a later intent using a fact that an earlier intent wrote, instead of discovering it again.
 - **Hint:** guidance a person adds to the graph, at any time, to steer the coordinator.
 - **Finding:** a recorded problem, such as a failed check, a merge conflict, or a reviewer's objection.
-- **Escaped defect:** a defect found after its job was proven, or after release.
+- **Escaped defect:** a defect found after the criteria it breaks were proven, or after release.
 - **Variant search:** searching the codebase for other code that matches an escaped defect's pattern.
 
 </details>
@@ -428,7 +429,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Challenge:** a reviewer's finding that argues a proof is hollow. An open challenge blocks proof.
 - **Gate:** an automated check that must pass before work can merge or be marked proven.
 - **Retest:** re-running the checks after a fix, so the fix is proven rather than assumed.
-- **Rework:** a job that was proven and later had to be reopened.
+- **Rework:** a criterion that was proven and later turned red again.
 - **Mutation testing:** deliberately changing code, such as inverting a condition, and checking that tests fail.
 - **Stub:** an implementation that returns fixed or placeholder results instead of real behavior.
 - **Canary:** a deliberately planted test case, such as a hollow implementation or a harmless instruction, used to check whether a gate or an agent behaves as intended.

@@ -82,16 +82,28 @@ CREATE TABLE evidence (
 );
 CREATE INDEX evidence_latest ON evidence (test_node, check_type, run_at DESC);
 
--- Waivers (SPEC.md section 6, E14). One job, one inherited source (an enterprise requirement or an architecture
--- decision with criteria), approved by the source's owner, with an expiry. An expired waiver no longer counts.
+-- Waivers (SPEC.md section 6, E14). One criterion, one inherited mandate (an enterprise requirement or an
+-- architecture decision with criteria), approved by the mandate's owner, with an expiry. An expired waiver no
+-- longer counts.
 CREATE TABLE waivers (
   id              UUID PRIMARY KEY,
-  job_id          UUID NOT NULL REFERENCES nodes(id),
-  source_id       UUID NOT NULL REFERENCES nodes(id),
-  approved_by     TEXT NOT NULL,             -- the source's owner
+  criterion_id    UUID NOT NULL REFERENCES nodes(id),
+  mandate_id      UUID NOT NULL REFERENCES nodes(id),
+  approved_by     TEXT NOT NULL,             -- the mandate's owner
   reason          TEXT NOT NULL,
   expires_at      TIMESTAMPTZ NOT NULL,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Deliveries (SPEC.md section 4). A job is one pass of the factory; it is delivered by pull requests. The gate
+-- records each one it merges; the one marked final completes the job. Nothing records whether a job is proven:
+-- criteria, mandates, and outcomes are proven.
+CREATE TABLE deliveries (
+  id          UUID PRIMARY KEY,
+  job_id      UUID NOT NULL REFERENCES nodes(id),
+  pr          TEXT NOT NULL,                 -- the pull request's address
+  final       BOOLEAN NOT NULL DEFAULT false,
+  merged_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Per-run budgets.
@@ -113,10 +125,9 @@ SELECT DISTINCT ON (ev.test_node, ev.check_type)
 FROM evidence ev
 ORDER BY ev.test_node, ev.check_type, ev.run_at DESC;
 
--- Proof (SPEC.md section 7). A criterion is what is proven. Returns the ids of the criteria, not superseded,
--- proven under the given required check types.
--- Example call: SELECT * FROM proven_criterion_ids('{integration,mutation,review}');
-CREATE FUNCTION proven_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
+-- Proof (SPEC.md section 7). A criterion is what is proven. First, tested: for every required check type, at least
+-- one test proving it passed at its latest run and none failed, and no challenge on it is open.
+CREATE FUNCTION tested_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
   SELECT c.id
   FROM nodes c
@@ -136,16 +147,67 @@ LANGUAGE sql STABLE AS $$
             AND l.check_type = rq.check_type AND NOT l.passed));
 $$;
 
--- Sources (SPEC.md section 7). An outcome, an architecture decision, and an enterprise requirement are each made
--- of criteria, which code checks, and concepts, guidance only judgment can check. A source is proven through its
--- criteria: a line of an outcome's Done when, a decision with at least one criterion, or a requirement that is not
--- guidance only (an empty one is unserved until its criteria are written). Each is unserved when no criterion serves it; replaced when every criterion serving it is
--- superseded; met when at least one criterion that is not superseded serves it and every such criterion is proven;
--- otherwise unmet.
-CREATE FUNCTION source_status(required_checks TEXT[])
-RETURNS TABLE (source_id UUID, kind TEXT, status TEXT)
+-- Mandates (SPEC.md section 2). A product mandate (an outcome, through its Done when lines), an architecture
+-- decision, and an enterprise requirement are each made of criteria, which code checks, and concepts, guidance only
+-- judgment can check. A decision with at least one criterion, and a requirement that is not guidance only, are
+-- proven through their criteria (an empty requirement is unserved until its criteria are written). Each is unserved
+-- when no criterion serves it; replaced when every criterion serving it is superseded; met when at least one
+-- criterion that is not superseded serves it and every such criterion is tested; otherwise unmet. The criteria of a
+-- decision or requirement inherit nothing, so a mandate's status never depends on itself.
+CREATE FUNCTION mandate_status(required_checks TEXT[])
+RETURNS TABLE (mandate_id UUID, kind TEXT, status TEXT)
 LANGUAGE sql STABLE AS $$
   SELECT d.id, d.kind,
+    CASE
+      WHEN NOT EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id) THEN 'unserved'
+      WHEN NOT EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
+                       WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded') THEN 'replaced'
+      WHEN EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
+                   WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded'
+                     AND c.id NOT IN (SELECT tested_criterion_ids(required_checks))) THEN 'unmet'
+      ELSE 'met'
+    END
+  FROM nodes d
+  WHERE (d.kind = 'decision' AND d.status <> 'superseded'
+         AND EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id))
+     -- A requirement exists to be met: it is proven through its criteria unless it is guidance only.
+     OR (d.kind = 'requirement' AND d.status <> 'superseded'
+         AND (EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id)
+              OR NOT EXISTS (SELECT 1 FROM edges p JOIN nodes k ON k.id = p.src AND k.kind = 'concept'
+                             WHERE p.kind = 'part_of' AND p.dst = d.id)));
+$$;
+
+-- A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived by
+-- that mandate's owner for this criterion. A decision's or requirement's criterion is proven when it is tested.
+-- Example call: SELECT * FROM proven_criterion_ids('{integration,mutation,review}');
+CREATE FUNCTION proven_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT t.id
+  FROM tested_criterion_ids(required_checks) t(id)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM edges h
+    JOIN mandate_status(required_checks) m ON m.mandate_id = h.dst
+    WHERE h.kind = 'inherits' AND h.src = t.id AND m.status <> 'met'
+      AND NOT EXISTS (SELECT 1 FROM waivers w
+                      WHERE w.criterion_id = t.id AND w.mandate_id = h.dst AND w.expires_at > now()));
+$$;
+
+-- A job is delivered when the gate has merged its final pull request. A job is not proven: what it pursued is.
+CREATE FUNCTION delivered_job_ids() RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT DISTINCT d.job_id FROM deliveries d WHERE d.final;
+$$;
+
+-- A line of an outcome's Done when is met when at least one criterion that is not superseded serves it, and every
+-- such criterion is proven. A line whose every criterion is superseded was answered by a later outcome: it is
+-- replaced, not met, and does not hold its outcome back. A line's criteria are proven with the mandates they
+-- inherit. An outcome is met when it has a line and every line that is not replaced is met. The product is complete
+-- when every required outcome is met.
+-- Example call: SELECT * FROM met_outcome_ids('{integration,mutation,review}');
+CREATE FUNCTION done_when_status(required_checks TEXT[])
+RETURNS TABLE (done_when_id UUID, outcome_id UUID, status TEXT)
+LANGUAGE sql STABLE AS $$
+  SELECT d.id, o.dst,
     CASE
       WHEN NOT EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id) THEN 'unserved'
       WHEN NOT EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
@@ -156,64 +218,8 @@ LANGUAGE sql STABLE AS $$
       ELSE 'met'
     END
   FROM nodes d
-  WHERE (d.graph = 'prd' AND d.kind = 'done_when')
-     OR (d.kind = 'decision' AND d.status <> 'superseded'
-         AND EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id))
-     -- A requirement exists to be met: it is a source unless it is guidance only (concepts and no criteria).
-     OR (d.kind = 'requirement' AND d.status <> 'superseded'
-         AND (EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id)
-              OR NOT EXISTS (SELECT 1 FROM edges p JOIN nodes k ON k.id = p.src AND k.kind = 'concept'
-                             WHERE p.kind = 'part_of' AND p.dst = d.id)));
-$$;
-
--- Inherited sources a job does not yet meet: every requirement or decision the job inherits that is
--- not met, unless an active waiver from its owner covers that job and source.
-CREATE FUNCTION unmet_inherited(required_checks TEXT[])
-RETURNS TABLE (job_id UUID, source_id UUID)
-LANGUAGE sql STABLE AS $$
-  SELECT h.src, h.dst
-  FROM edges h
-  JOIN source_status(required_checks) st ON st.source_id = h.dst
-  WHERE h.kind = 'inherits' AND st.status <> 'met'
-    AND NOT EXISTS (SELECT 1 FROM waivers w
-                    WHERE w.job_id = h.src AND w.source_id = h.dst AND w.expires_at > now());
-$$;
-
--- A job is a tranche of work in pursuit of one or more criteria. It is proven when it pursues at least one
--- criterion, every criterion it pursues that is not superseded is proven, every source it inherits is met or
--- waived, and no challenge on the job is open.
--- Example call: SELECT * FROM proven_job_ids('{integration,mutation,review}');
-CREATE FUNCTION proven_job_ids(required_checks TEXT[]) RETURNS SETOF UUID
-LANGUAGE sql STABLE AS $$
-  SELECT j.id
-  FROM nodes j
-  WHERE j.graph = 'prd' AND j.kind = 'job'
-    AND EXISTS (
-      SELECT 1 FROM edges u JOIN nodes c ON c.id = u.dst
-      WHERE u.kind = 'pursues' AND u.src = j.id AND c.status <> 'superseded')
-    AND NOT EXISTS (
-      SELECT 1 FROM edges ch JOIN nodes f ON f.id = ch.src
-      WHERE ch.kind = 'challenges' AND ch.dst = j.id AND f.status = 'open')
-    AND NOT EXISTS (
-      SELECT 1 FROM edges u JOIN nodes c ON c.id = u.dst
-      WHERE u.kind = 'pursues' AND u.src = j.id AND c.status <> 'superseded'
-        AND c.id NOT IN (SELECT proven_criterion_ids(required_checks)))
-    AND NOT EXISTS (SELECT 1 FROM unmet_inherited(required_checks) u WHERE u.job_id = j.id);
-$$;
-
--- A line of an outcome's Done when is met when at least one criterion that is not superseded serves it, and every
--- such criterion is proven. A line whose every criterion is superseded was answered by a later outcome: it is
--- replaced, not met, and does not hold its outcome back. An outcome is met when it has a line, every line that
--- is not replaced is met, and the jobs pursuing its criteria meet every source they inherit (or hold a waiver).
--- The product is complete when every required outcome is met.
--- Example call: SELECT * FROM met_outcome_ids('{integration,mutation,review}');
-CREATE FUNCTION done_when_status(required_checks TEXT[])
-RETURNS TABLE (done_when_id UUID, outcome_id UUID, status TEXT)
-LANGUAGE sql STABLE AS $$
-  SELECT st.source_id, o.dst, st.status
-  FROM source_status(required_checks) st
-  LEFT JOIN edges o ON o.src = st.source_id AND o.kind = 'part_of'
-  WHERE st.kind = 'done_when';
+  LEFT JOIN edges o ON o.src = d.id AND o.kind = 'part_of'
+  WHERE d.graph = 'prd' AND d.kind = 'done_when';
 $$;
 
 CREATE FUNCTION met_outcome_ids(required_checks TEXT[]) RETURNS SETOF UUID
@@ -223,20 +229,13 @@ LANGUAGE sql STABLE AS $$
   WHERE o.graph = 'prd' AND o.kind = 'outcome'
     AND EXISTS (SELECT 1 FROM done_when_status(required_checks) d WHERE d.outcome_id = o.id)
     AND NOT EXISTS (SELECT 1 FROM done_when_status(required_checks) d
-                    WHERE d.outcome_id = o.id AND d.status IN ('unserved', 'unmet'))
-    -- The work toward it meets every source it inherits, or has a waiver.
-    AND NOT EXISTS (
-      SELECT 1 FROM edges po
-      JOIN edges s ON s.dst = po.src AND s.kind = 'serves'
-      JOIN edges u ON u.dst = s.src AND u.kind = 'pursues'
-      JOIN unmet_inherited(required_checks) x ON x.job_id = u.src
-      WHERE po.kind = 'part_of' AND po.dst = o.id);
+                    WHERE d.outcome_id = o.id AND d.status IN ('unserved', 'unmet'));
 $$;
 
--- What each source is made of (SPEC.md section 2): checkable when it has criteria and no concepts, partly when it
+-- What each mandate is made of (SPEC.md section 2): checkable when it has criteria and no concepts, partly when it
 -- has both, guidance when it has only concepts, empty when it has neither. An outcome's criteria are those serving
--- its lines; a concept is part_of its source. An empty source is a gap; target zero.
-CREATE VIEW source_makeup AS
+-- its lines; a concept is part_of its source. An empty mandate is a gap; target zero.
+CREATE VIEW mandate_makeup AS
 SELECT src.id, src.kind,
   CASE
     WHEN crit.n > 0 AND conc.n = 0 THEN 'checkable'
@@ -275,32 +274,35 @@ WHERE t.graph = 'exploration' AND t.kind = 'test' AND t.status <> 'superseded'
   AND NOT EXISTS (SELECT 1 FROM edges p JOIN nodes c ON c.id = p.dst
                   WHERE p.kind = 'proves' AND p.src = t.id AND c.kind = 'criterion');
 
--- Sources in scope for a job but not yet attached (E14): enterprise requirements, and architecture decisions with
--- at least one criterion. Code attaches each pair returned with an `inherits` edge; the count is a measure whose
--- target is zero. A decision made only of concepts is not inherited: its concepts are pushed into briefs.
--- A source's scope is payload->>'applies_to': 'all', or an asset prefix matched against the anchors of the job and
--- of the intents spawned for it.
-CREATE FUNCTION unattached_sources()
-RETURNS TABLE (job_id UUID, source_id UUID)
+-- Mandates in scope for a criterion but not yet attached (E14): enterprise requirements, and architecture decisions
+-- with criteria, attached to each criterion of a product mandate (one serving a Done when line). Code attaches each
+-- pair returned with an `inherits` edge; the count is a measure whose target is zero. A mandate's scope is
+-- payload->>'applies_to': 'all', or an asset prefix matched against the anchors of the jobs that pursued the
+-- criterion and of the intents spawned for them. A decision made only of concepts is not inherited: its concepts
+-- are pushed into briefs.
+CREATE FUNCTION unattached_mandates()
+RETURNS TABLE (criterion_id UUID, mandate_id UUID)
 LANGUAGE sql STABLE AS $$
-  SELECT j.id, r.id
-  FROM nodes j CROSS JOIN nodes r
-  WHERE j.graph = 'prd' AND j.kind = 'job'
-    AND r.status <> 'superseded'
-    AND r.id IN (SELECT source_id FROM source_status('{}') WHERE kind IN ('requirement', 'decision'))
+  SELECT c.id, r.id
+  FROM nodes c CROSS JOIN nodes r
+  WHERE c.kind = 'criterion' AND c.status <> 'superseded'
+    AND EXISTS (SELECT 1 FROM edges s JOIN nodes d ON d.id = s.dst AND d.kind = 'done_when'
+                WHERE s.kind = 'serves' AND s.src = c.id)
+    AND r.id IN (SELECT mandate_id FROM mandate_status('{}'))
     AND (r.payload->>'applies_to' = 'all'
          OR EXISTS (
-           SELECT 1 FROM anchors a
-           WHERE (a.node_id = j.id
-                  OR a.node_id IN (SELECT src FROM edges WHERE kind = 'spawns' AND dst = j.id))
+           SELECT 1 FROM edges u JOIN anchors a
+             ON a.node_id = u.src
+             OR a.node_id IN (SELECT src FROM edges WHERE kind = 'spawns' AND dst = u.src)
+           WHERE u.kind = 'pursues' AND u.dst = c.id
              AND a.asset_ref LIKE (r.payload->>'applies_to') || '%'))
     AND NOT EXISTS (
-      SELECT 1 FROM edges h WHERE h.kind = 'inherits' AND h.src = j.id AND h.dst = r.id);
+      SELECT 1 FROM edges h WHERE h.kind = 'inherits' AND h.src = c.id AND h.dst = r.id);
 $$;
 
--- Served share and active waivers (E14): inherited job and source pairs whose source has at least one criterion,
--- not superseded, with a test that proves it.
-CREATE VIEW source_coverage AS
+-- Served share and active waivers (E14): inherited criterion and mandate pairs whose mandate has at least one
+-- criterion, not superseded, with a test that proves it.
+CREATE VIEW mandate_coverage AS
 SELECT
   (SELECT count(*) FROM edges h JOIN nodes r ON r.id = h.dst
    WHERE h.kind = 'inherits' AND r.status <> 'superseded') AS inherited,
@@ -314,8 +316,7 @@ SELECT
             WHERE h.kind = 'inherits' AND r.status <> 'superseded'), 0) AS served_share,
   (SELECT count(*) FROM waivers WHERE expires_at > now()) AS active_waivers;
 
--- Frontier (SPEC.md section 3): jobs not yet proven, that is with a criterion they pursue not yet proven, that
--- have no live claim on any intent spawned for them.
+-- Frontier (SPEC.md section 3): jobs not yet delivered, with no live claim on any intent spawned for them.
 -- Example call: SELECT * FROM frontier('{integration,mutation,review}');
 CREATE FUNCTION frontier(required_checks TEXT[])
 RETURNS TABLE (id UUID, title TEXT)
@@ -323,7 +324,7 @@ LANGUAGE sql STABLE AS $$
   SELECT j.id, j.title
   FROM nodes j
   WHERE j.graph = 'prd' AND j.kind = 'job'
-    AND j.id NOT IN (SELECT proven_job_ids(required_checks))
+    AND j.id NOT IN (SELECT delivered_job_ids())
     AND NOT EXISTS (
       SELECT 1 FROM edges s JOIN claims c ON c.intent_id = s.src
       WHERE s.kind = 'spawns' AND s.dst = j.id
@@ -364,14 +365,14 @@ WHERE i.graph = 'exploration' AND i.kind = 'intent';
 
 -- Measure: anchor coverage (SPEC.md section 5 and section 11, E5).
 -- For each anchor touched by an intent: how many intents touched it, and whether
--- any of them was spawned for a proven job.
+-- any of them was spawned for a delivered job.
 -- Example call: SELECT * FROM anchor_coverage('{integration,mutation,review}');
 CREATE FUNCTION anchor_coverage(required_checks TEXT[])
 RETURNS TABLE (asset_ref TEXT, intents BIGINT, covered BOOLEAN)
 LANGUAGE sql STABLE AS $$
   SELECT a.asset_ref,
          count(DISTINCT a.node_id),
-         coalesce(bool_or(s.dst IN (SELECT proven_job_ids(required_checks))), false)
+         coalesce(bool_or(s.dst IN (SELECT delivered_job_ids())), false)
   FROM anchors a
   JOIN nodes n ON n.id = a.node_id AND n.kind = 'intent'
   LEFT JOIN edges s ON s.src = a.node_id AND s.kind = 'spawns'
@@ -391,16 +392,16 @@ SELECT count(*) FILTER (WHERE EXISTS (
 FROM nodes i
 WHERE i.graph = 'exploration' AND i.kind = 'intent';
 
--- Measure: cost per proven job for one run (SPEC.md section 11, E7).
--- Jobs count as proven in the run if an intent from that run was spawned for them.
--- Example call: SELECT cost_per_proven_job('<run uuid>', '{integration,mutation,review}');
-CREATE FUNCTION cost_per_proven_job(run UUID, required_checks TEXT[]) RETURNS NUMERIC
+-- Measure: cost per delivered job for one run (SPEC.md section 11, E7).
+-- Jobs count as delivered in the run if an intent from that run was spawned for them.
+-- Example call: SELECT cost_per_delivered_job('<run uuid>');
+CREATE FUNCTION cost_per_delivered_job(run UUID) RETURNS NUMERIC
 LANGUAGE sql STABLE AS $$
   SELECT round(b.cost_used / NULLIF((
     SELECT count(DISTINCT s.dst)
     FROM edges s JOIN nodes i ON i.id = s.src
     WHERE s.kind = 'spawns' AND i.run_id = run
-      AND s.dst IN (SELECT proven_job_ids(required_checks))), 0), 2)
+      AND s.dst IN (SELECT delivered_job_ids())), 0), 2)
   FROM budgets b WHERE b.run_id = run;
 $$;
 
@@ -559,16 +560,12 @@ SELECT c.id AS claim_id, c.intent_id, c.agent_version
 FROM claims c LEFT JOIN agent_versions v ON v.id = c.agent_version
 WHERE v.id IS NULL OR v.eval_passed IS NOT TRUE;
 
--- Proof time of each proven job: when the latest evidence for the criteria it pursues was recorded.
-CREATE FUNCTION job_proven_at(required_checks TEXT[])
-RETURNS TABLE (job_id UUID, created_at TIMESTAMPTZ, proven_at TIMESTAMPTZ)
+-- Delivery time of each delivered job: when the gate merged its final pull request.
+CREATE FUNCTION job_delivered_at()
+RETURNS TABLE (job_id UUID, created_at TIMESTAMPTZ, delivered_at TIMESTAMPTZ)
 LANGUAGE sql STABLE AS $$
-  SELECT j.id, j.created_at, max(ev.run_at)
-  FROM nodes j
-  JOIN edges u ON u.src = j.id AND u.kind = 'pursues'
-  JOIN edges p ON p.dst = u.dst AND p.kind = 'proves'
-  JOIN evidence ev ON ev.test_node = p.src AND ev.check_type = ANY (required_checks)
-  WHERE j.id IN (SELECT proven_job_ids(required_checks))
+  SELECT j.id, j.created_at, max(d.merged_at)
+  FROM nodes j JOIN deliveries d ON d.job_id = j.id AND d.final
   GROUP BY j.id, j.created_at;
 $$;
 
@@ -656,32 +653,34 @@ CREATE FUNCTION workflow_outcomes(required_checks TEXT[], period_start TIMESTAMP
 RETURNS TABLE (outcome TEXT, measure TEXT, value NUMERIC)
 LANGUAGE sql STABLE AS $$
   WITH proven AS (
-    SELECT * FROM job_proven_at(required_checks)
-    WHERE proven_at >= period_start AND proven_at < period_end),
+    SELECT * FROM job_delivered_at()
+    WHERE delivered_at >= period_start AND delivered_at < period_end),
   n AS (SELECT count(*)::numeric AS jobs FROM proven),
   weeks AS (SELECT greatest(extract(epoch FROM period_end - period_start) / 604800.0, 1.0 / 7) AS w)
   SELECT 'WO1', 'Median lead time, hours',
-         round((SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM proven_at - created_at)) / 3600.0)::numeric FROM proven), 1)
+         round((SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM delivered_at - created_at)) / 3600.0)::numeric FROM proven), 1)
   UNION ALL
-  SELECT 'WO2', 'Jobs proven per week', round((SELECT jobs FROM n) / (SELECT w FROM weeks)::numeric, 2)
+  SELECT 'WO2', 'Jobs delivered per week', round((SELECT jobs FROM n) / (SELECT w FROM weeks)::numeric, 2)
   UNION ALL
-  SELECT 'WO3', 'Escaped defects per 100 proven jobs',
+  SELECT 'WO3', 'Escaped defects per 100 delivered jobs',
          round(100 * (SELECT count(*) FROM nodes f WHERE f.kind = 'finding' AND f.payload->>'escaped' = 'true'
                         AND f.created_at >= period_start AND f.created_at < period_end)
                / NULLIF((SELECT jobs FROM n), 0), 1)
   UNION ALL
   SELECT 'WO4', 'Claim accuracy',
-         round((SELECT count(*) FILTER (WHERE s.dst IN (SELECT proven_job_ids(required_checks)))::numeric
+         round((SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.src = s.dst)
+                                         AND NOT EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.src = s.dst
+                                                         AND u.dst NOT IN (SELECT proven_criterion_ids(required_checks))))::numeric
                        / NULLIF(count(*), 0)
                 FROM claims c JOIN edges s ON s.src = c.intent_id AND s.kind = 'spawns'
                 WHERE c.reported_success AND c.claimed_at >= period_start AND c.claimed_at < period_end), 3)
   UNION ALL
-  SELECT 'WO5', 'Cost per proven job',
+  SELECT 'WO5', 'Cost per delivered job',
          round(((SELECT coalesce(sum(t.cost), 0) FROM tool_calls t
                  WHERE t.started_at >= period_start AND t.started_at < period_end)
                 / NULLIF((SELECT jobs FROM n), 0))::numeric, 2)
   UNION ALL
-  SELECT 'WO6', 'Human minutes per proven job',
+  SELECT 'WO6', 'Human minutes per delivered job',
          round((SELECT coalesce(sum(e.human_minutes), 0) FROM escalations e
                 WHERE e.opened_at >= period_start AND e.opened_at < period_end)
                / NULLIF((SELECT jobs FROM n), 0), 1)

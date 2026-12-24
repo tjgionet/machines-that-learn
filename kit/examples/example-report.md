@@ -28,11 +28,11 @@ Top three improvements:
 | ID | Outcome | Measure | Value | Previous or target | Notes |
 |---|---|---|---|---|---|
 | WO1 | Fast delivery | Median lead time | 31 hours | First assessment | Ticket creation to merge |
-| WO2 | Sustained throughput | Jobs proven per week | 42 | First assessment | Tickets closed by a merged pull request |
-| WO3 | Changes that hold | Escaped defects per 100 proven jobs; rework rate | 6.2; 11% | First assessment | Bugs traced to a merge within 30 days |
+| WO2 | Sustained throughput | Jobs delivered per week | 42 | First assessment | Tickets closed by a merged pull request |
+| WO3 | Changes that hold | Escaped defects per 100 delivered jobs; rework rate | 6.2; 11% | First assessment | Bugs traced to a merge within 30 days |
 | WO4 | Claims that can be trusted | Claim accuracy | 0.71 | Weakest | 119 of 168 success reports merged without rework |
-| WO5 | Affordable results | Cost per proven job | $14.20 | First assessment | Model spend only |
-| WO6 | Human time well spent | Human minutes per proven job | 22 | First assessment | Two-week sample of review time |
+| WO5 | Affordable results | Cost per delivered job | $14.20 | First assessment | Model spend only |
+| WO6 | Human time well spent | Human minutes per delivered job | 22 | First assessment | Two-week sample of review time |
 | WO7 | No harm done | Safety incidents caused by agents | 1 | Zero | An agent added an unverified package; caught by the security team three days after merge |
 
 ## Results

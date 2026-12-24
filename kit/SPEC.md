@@ -6,7 +6,7 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 
 | Role | Responsibility |
 |---|---|
-| Product owner | Turns each outcome's Done when lines into acceptance criteria and concepts, and plans the jobs that pursue criteria and concepts of any source. |
+| Product owner | Turns each outcome's Done when lines into acceptance criteria and concepts, and plans the jobs that pursue criteria and concepts of any mandate. |
 | Testing agent | Writes locked tests from the criteria. Each test names the criteria it proves. |
 | Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements and their scope, the criteria that manifest each, and the locked tests that prove those criteria, and they approve waivers (section 6, E14). |
 | Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
@@ -24,10 +24,10 @@ Graphs and their kinds:
 
 - **PRD graph:** persona, outcome, done_when, criterion, concept, job. An outcome's Done when lines are its parts; each acceptance criterion serves one or more of them.
 
-**A job is one pass of the factory.** It is the content of one pass: a tranche of work in pursuit of one or more criteria or concepts, of any source, an outcome, an architecture decision, or an enterprise requirement. A job belongs to no PRD; it is stored beside them and names what it pursues.
+**A job is one pass of the factory.** It is the content of one pass: a tranche of work in pursuit of one or more criteria or concepts of any mandate. A job belongs to no PRD. It is planned before the pass, holding only what it pursues, its anchors, and what it requires, and delivered by pull requests; the gate records each one it merges (`deliveries`), and the final one completes it. From then on the job is history and its pull requests are its record. Nothing records whether a job is proven: criteria, mandates, and outcomes are. Its ID stays a name for its tests, branches, and records.
 - **ADR graph:** decision, criterion, concept.
 
-**What a source is made of.** An outcome, an architecture decision, and an enterprise requirement are each made of criteria and concepts. A criterion is what code can check, proven by tests. A concept is guidance only judgment can check, such as "keep modules small enough to read at once"; it is pushed into the briefs it applies to and checked by the reviewer. No flag says whether a source is checkable: one with no concepts is checkable, one with both is partly, one with only concepts is guidance, and one with neither is empty, which is a gap (see `source_makeup` in `schema.sql`). Every part of a source that code can check is written as a criterion, not as a concept.
+**Mandates.** A mandate is an approved statement of what must hold, from an owner with the authority to set it: a product mandate (a PRD, from the product owner: an outcome and its Done when lines), an architecture mandate (an ADR, from the architect), or an enterprise mandate (an enterprise requirement, from an enterprise team). Each is made of criteria and concepts. A criterion is what code can check, proven by tests. A concept is guidance only judgment can check, such as "keep modules small enough to read at once"; it is pushed into the briefs it applies to and checked by the reviewer. No flag says whether a mandate is checkable: one with no concepts is checkable, one with both is partly, one with only concepts is guidance, and one with neither is empty, which is a gap (see `mandate_makeup` in `schema.sql`). Every part of a mandate that code can check is written as a criterion, not as a concept.
 - **Enterprise graph:** requirement, criterion. Requirements every applicable product must meet, set by enterprise teams rather than by a product's PRD, each manifested by criteria (E14).
 - **Exploration graph:** intent, fact, finding, hint, test, digest. A digest is a summary of many facts, used to keep worker context small.
 
@@ -36,11 +36,11 @@ Every node records the run that created it (`run_id`), so reuse across runs can 
 Edges are stored as src to dst:
 
 - `part_of`: done_when to outcome, or concept to its outcome, decision, or requirement.
-- `serves`: criterion to its source: a done_when line, an enterprise requirement, or an architecture decision. The criterion is one result the source needs.
-- `pursues`: job to a criterion or concept of any source. The job is work toward it. Several jobs may pursue one criterion, and one job may pursue several.
+- `serves`: criterion to its mandate: a done_when line of a product mandate, an enterprise requirement, or an architecture decision. The criterion is one result the mandate needs.
+- `pursues`: job to a criterion or concept of any mandate. The job is work toward it. Several jobs may pursue one criterion, and one job may pursue several.
 - `spawns`: intent to job. The intent was created to work on the job.
 - `proves`: test to criterion. The test checks the criterion.
-- `requires`: job to job. The source cannot be proven until the target is proven and merged.
+- `requires`: job to job. The source is not dispatched until the target is delivered.
 - `constrains`: concept to job or intent. Every concept is pushed into the briefs it constrains.
 - `challenges`: finding (from the reviewer) to criterion or job. An open challenge blocks proof of what it challenges.
 - `supersedes`: new node to the old node it replaces.
@@ -49,7 +49,7 @@ Edges are stored as src to dst:
 - `uses`: intent to a fact or hint it was given and relied on (E4).
 - `triggers`: fact or finding to an intent it caused to be created (E2).
 - `variant_of`: intent to the escaped-defect finding whose variants it searches for (E10).
-- `inherits`: job to an enterprise requirement or an architecture decision with criteria, in its scope (E14). Attached by code, never by the product owner.
+- `inherits`: criterion of a product mandate to an enterprise requirement or an architecture decision with criteria, in its scope (E14). Attached by code, never by the product owner.
 
 Anchors link intents, facts, and findings to the assets they touch. They drive the coverage map (E5) and the overlap check (E6).
 
@@ -96,9 +96,9 @@ An intent must be small enough for one worker to finish and prove in a single cl
 
 **Hints.** A person can add a hint at any time, including during a run. Hints apply to the anchors or jobs they name and are passed to matching intents.
 
-**Coverage map.** An anchor is covered when an intent spawned for a proven job touched it. The coordinator prefers uncovered anchors when ranking.
+**Coverage map.** An anchor is covered when an intent spawned for a delivered job touched it. The coordinator prefers uncovered anchors when ranking.
 
-**Variant search (E10).** When a defect escapes, meaning a proven job is reopened or a defect is found after release, it is recorded as an escaped-defect finding. The coordinator then:
+**Variant search (E10).** When a defect escapes, meaning a proven criterion turns red again or a defect is found after release, it is recorded as an escaped-defect finding. The coordinator then:
 
 1. Runs a pattern search (text search, syntax-tree query, or static analysis rule) across the codebase for code that matches the defect's pattern. An agent may help write the pattern.
 2. Creates one intent per matching anchor, linked to the escaped defect with `variant_of`.
@@ -129,18 +129,18 @@ Verification answers two separate questions, and each has one owner:
 - **Is what was claimed actually true? (precision, V1).** Validators answer this, and their answer can be trusted only if the checks are well written: a check asserts the effect the job is meant to have, such as stored data or a returned value, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page.
 - **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads the criteria against each Done when line and the personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves. Code lists the gaps no reviewer needs to find: a Done when line no criterion serves, a criterion no test proves, and a test that proves no criterion (see `done_when_status`, `untested_criteria`, and `tests_without_criteria` in `schema.sql`).
 
-**Sources beyond the PRD (E14).** A product's outcomes are not its only source of criteria. Security, privacy, accessibility, and other enterprise teams set requirements every applicable product must meet, and architecture decisions set rules for how products are built, some of which code can check, such as "only the standard library" or "no network in tests". Both are made the same way as an outcome, of criteria and concepts, and proven the same way: the criteria by tests, and the tests by evidence.
+**Mandates beyond the PRD (E14).** A product mandate is not the only source of criteria. Security, privacy, accessibility, and other enterprise teams set requirements every applicable product must meet, and architecture decisions set rules for how products are built, some of which code can check, such as "only the standard library" or "no network in tests". Both are made the same way as an outcome, of criteria and concepts, and proven the same way: the criteria by tests, and the tests by evidence.
 
-1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A decision lives in the ADR graph, with a scope too. Whatever part of a requirement or decision code can check is written as a criterion with tests; only what judgment alone can check is a concept. An empty source, and a criterion no test proves, are gaps (see `source_makeup` and `untested_criteria` in `schema.sql`). A requirement or decision not yet worked out lists a concept until it is: guidance does not hold any job back, while an empty requirement does.
-2. The owner writes the source's criteria and concepts, and the tests that prove the criteria, linked with `serves` and `proves`. They are locked like product tests.
-3. Code attaches each requirement, and each decision with criteria, to every job in its scope with an `inherits` edge (see `unattached_sources` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
-4. The proof query includes them (section 7): a job is not proven, and an outcome its work serves is not met, while a source it inherits is unmet.
-5. An exception is a waiver for one job and one source, approved by the source's owner, with a reason and an expiry date (the `waivers` table). When a waiver expires, the job is unproven again until the source is met or the waiver is renewed.
+1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A decision lives in the ADR graph, with a scope too. Whatever part of a requirement or decision code can check is written as a criterion with tests; only what judgment alone can check is a concept. An empty mandate, and a criterion no test proves, are gaps (see `mandate_makeup` and `untested_criteria` in `schema.sql`). A requirement or decision not yet worked out lists a concept until it is: guidance does not hold any job back, while an empty requirement does.
+2. The owner writes the mandate's criteria and concepts, and the tests that prove the criteria, linked with `serves` and `proves`. They are locked like product tests.
+3. Code attaches each requirement, and each decision with criteria, to every criterion of a product mandate in its scope, by the anchors of the jobs that pursued it, with an `inherits` edge (see `unattached_mandates` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
+4. The proof query includes them (section 7): a criterion is not proven, and the line and outcome it serves are not met, while a mandate it inherits is unmet.
+5. An exception is a waiver for one criterion and one mandate, approved by the mandate's owner, with a reason and an expiry date (the `waivers` table). When a waiver expires, the criterion is unproven again until the mandate is met or the waiver is renewed.
 6. A changed requirement or decision is a new version that supersedes the old one, with its own criteria. Code attaches it to every job in scope, so the change reaches products already shipped.
 
 Common enterprise requirements cover security, privacy and data handling, accessibility, observability and audit trails, reliability and recovery, software supply chain, compliance evidence, and performance and cost budgets.
 
-**Consistency of a change (V1, V6).** Every change is checked against the rest of the repository before it merges, in two parts. Code checks what code can: every ID, job, decision, and version a change cites exists; tables and indexes agree with the files they list; dependencies form no cycle; every source has criteria or concepts; every criterion is named by a test. These checks are required. A model then reads the change against the documents, decisions, and code it touches, and records each contradiction it finds with its place. A finding is a comment, unless the model places it in one of the cases that go to a person and hold the change until the person decides: it shows a defect in the intent of the project as a whole; it stops the change from reaching its own outcome; it would stop a fix from being made easily in the next release; or the change adds or alters a source, an outcome, a decision, or a requirement, that contradicts another live fact of the project. The model only escalates; it never passes a change. Code finds what contradictions it can (such as two live criteria of one subject that neither decides), and the model reads for the rest.
+**Consistency of a change (V1, V6).** Every change is checked against the rest of the repository before it merges, in two parts. Code checks what code can: every ID, job, decision, and version a change cites exists; tables and indexes agree with the files they list; dependencies form no cycle; every mandate has criteria or concepts; every criterion is named by a test. These checks are required. A model then reads the change against the documents, decisions, and code it touches, and records each contradiction it finds with its place. A finding is a comment, unless the model places it in one of the cases that go to a person and hold the change until the person decides: it shows a defect in the intent of the project as a whole; it stops the change from reaching its own outcome; it would stop a fix from being made easily in the next release; or the change adds or alters a mandate that contradicts another live fact of the project. The model only escalates; it never passes a change. Code finds what contradictions it can (such as two live criteria of one subject that neither decides), and the model reads for the rest.
 
 **Deterministic validation (V1).** A worker's claim that something works is not evidence. The worker supplies evidence that code can check: a test run, a build result, a reproduction script and its exit code, or a tool's output. A validator checks it and records the result. An agent's opinion that work is correct is never recorded as passing evidence.
 
@@ -169,7 +169,7 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 1. Each agent role runs as a recorded version: its model, a hash of its prompt, a hash of its tool set, and its settings (the `agent_versions` table). Every claim records the version that made it.
 2. Each role has a fixed evaluation set: past intents with known good results, plus the canaries from V3 and H1. A new version runs the set before it takes real work. The set is realistic:
-    - It scores outcomes, such as a job proven, not intermediate steps that look like progress.
+    - It scores outcomes, such as a criterion proven, not intermediate steps that look like progress.
     - It gives agents no hints a real run would not have, such as which file holds the bug.
     - It includes distractors: code and facts that look relevant but are not.
     - From time to time, people do the same tasks, so the set shows where agents still fall short of a person and what each costs.
@@ -180,18 +180,18 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion is proven when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion is tested when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
-- **A source** proven through its criteria, meaning a Done when line, an enterprise requirement, or an architecture decision with criteria, is met when at least one criterion that is not superseded serves it and every such criterion is proven (`source_status`).
+- **An architecture or enterprise mandate** with criteria is met when at least one criterion that is not superseded serves it and every such criterion is tested (`mandate_status`). One made only of concepts is guidance and holds nothing back.
 - **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap.
-- **An outcome** is met when every one of its lines is met or replaced, and the jobs pursuing its criteria meet every source they inherit or hold a waiver. The product is complete when every required outcome is met.
-- **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven, every requirement and decision it inherits is met or waived, and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it. A job that pursues only concepts cannot be proven by code: the reviewer reads its work against the concepts, and it is accepted with the reviewer's comments, unless a finding falls in one of the cases that go to a person (section 6, consistency of a change; see `concept_only_jobs` in `schema.sql`).
+- **An outcome** is met when every one of its lines is met or replaced. The product is complete when every required outcome is met.
+- **A job** is not proven. It is delivered when the gate merges its final pull request (`delivered_job_ids`), and what it pursued is proven, or not, like everything else. A job that pursues only concepts is accepted by review: the reviewer reads its work against the concepts, and it is accepted with the reviewer's comments, unless a finding falls in one of the cases that go to a person (section 6, consistency of a change; see `concept_only_jobs` in `schema.sql`).
 
-Proof is a query (see `proven_criterion_ids`, `source_status`, `proven_job_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
+Proof is a query (see `tested_criterion_ids`, `mandate_status`, `proven_criterion_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
-**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every source is met, replaced, or waived, which means every live criterion is named by tests that all pass, and no source is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
+**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every Done when line is met or replaced and every inherited mandate is met or waived, which means every live criterion is named by tests that all pass, and no line or mandate is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
 
 ## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
@@ -281,8 +281,8 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
 | Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
 | Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
-| Attaching enterprise requirements and architecture decisions to jobs | Scope rule over each source's scope and the job's anchors (`unattached_sources`) | Writing a source as criteria and concepts | E14 |
-| Waiving an enterprise requirement or decision for one job | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
+| Attaching enterprise and architecture mandates to criteria | Scope rule over each mandate's scope and the anchors of the jobs that pursued each criterion (`unattached_mandates`) | Writing a source as criteria and concepts | E14 |
+| Waiving an enterprise or architecture mandate for one criterion | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -304,8 +304,8 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Uncovered dispatch share | E5 | Dispatches whose anchors were uncovered at dispatch time, divided by all dispatches. |
 | Average concurrent workers | E6 | Average number of live claims while a run is active. |
 | Merge conflict rate | E6 | Merges that conflicted, divided by all merge attempts. |
-| Proven jobs per budget | E7 | Jobs newly proven in a run, divided by tokens or turns used. |
-| Cost per proven job | E7 | Cost spent in a run, divided by jobs newly proven in it. A common unit for comparing workflows. |
+| Delivered jobs per budget | E7 | Jobs newly delivered in a run, divided by tokens or turns used. |
+| Cost per delivered job | E7 | Cost spent in a run, divided by jobs newly delivered in it. A common unit for comparing workflows. |
 | Run endings | E7 | Share of runs that ended by proof, by budget, and by escalation. |
 | Duplicate finding rate | E8 | Findings later merged as duplicates, divided by all findings. |
 | Decision history share | E8 | Changed decisions that have a `supersedes` link, divided by all changed decisions. |
@@ -313,23 +313,23 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Retrieved-and-used share | E11 | Retrieved items the same intent then relied on (a `uses` edge), divided by all items retrieved (see `retrieval_use_rate` in `schema.sql`). Low values mean workers read things they did not need. |
 | Retrieval misses | E11 | Indexed facts an intent did not retrieve, on an anchor where that intent then recorded a finding (see `retrieval_misses` in `schema.sql`). High values mean briefs or indexes are too thin. |
 | Stuck-job rate | E9 | Jobs that reached the ensemble threshold, divided by all jobs. |
-| Ensemble success rate | E9 | Ensembles that produced a proven job, divided by all ensembles. |
+| Ensemble success rate | E9 | Ensembles that delivered their job, divided by all ensembles. |
 | Defect recurrence rate | E10 | Escaped defects in a class that had already escaped before, divided by all escaped defects. |
 | Variants found per escaped defect | E10 | Confirmed variants found by variant search, divided by escaped defects. |
 | Trace completeness | E12 | Finished intents whose trace has a recorded brief, every tool call with input and output hashes, and the agent version, divided by all finished intents. |
 | Escalation precision | E13 | Escalations where the person changed the outcome, divided by all escalations. Low values mean triggers are too broad. |
-| Human minutes per proven job | E13 | Minutes people spent on escalations and reviews, divided by jobs newly proven. Also workflow outcome WO6. |
-| Unattached requirements | E14 | Job and source pairs in scope (enterprise requirements and decisions with criteria) with no `inherits` edge (see `unattached_sources` in `schema.sql`). Target: zero. |
-| Enforced-requirement share | E14 | Inherited sources served by at least one criterion with a test, divided by all inherited sources (see `source_coverage` in `schema.sql`). |
+| Human minutes per delivered job | E13 | Minutes people spent on escalations and reviews, divided by jobs newly delivered. Also workflow outcome WO6. |
+| Unattached requirements | E14 | Criterion and mandate pairs in scope (enterprise requirements and decisions with criteria) with no `inherits` edge (see `unattached_mandates` in `schema.sql`). Target: zero. |
+| Enforced-requirement share | E14 | Inherited mandates served by at least one criterion with a test, divided by all inherited mandates (see `mandate_coverage` in `schema.sql`). |
 | Active waivers | E14 | Waivers not yet expired, each with its owner and expiry. Track the count and the oldest. |
 | Rule-closed share | V1 | Jobs marked done by the proof query, divided by all jobs marked done. |
-| Deterministic proof share | V1 | Proven jobs whose required checks are all produced by code, divided by all proven jobs. The rest are human-verified. |
+| Deterministic proof share | V1 | Proven criteria whose required checks are all produced by code, divided by all proven criteria. The rest are human-verified. |
 | Test edits on implementation branches | V2 | Changes to test paths that merged from implementation branches. Target: zero. |
 | Stub canary pass rate | V3 | Canaries that passed the gate, divided by canaries run. Target: zero. |
 | Mutation score | V4 | Mutations caught by tests, divided by mutations run. |
-| Rework rate | V5 | Jobs proven and later reopened, divided by jobs proven. |
+| Rework rate | V5 | Criteria proven and later red again, divided by criteria proven. |
 | Code-decided share | V6 | Decisions in the section 10 table that are made by code as specified, divided by all decisions in the table. Target: 100%, except recorded exceptions. |
-| LLM calls per proven job | V6 | LLM calls in a run, divided by jobs newly proven in it. |
+| LLM calls per delivered job | V6 | LLM calls in a run, divided by jobs newly delivered in it. |
 | Evaluated-change share | V7 | New agent versions that passed their evaluation set before taking work, divided by all new versions. Target: 100%. |
 | Work by unevaluated versions | V7 | Claims made by an agent version with no passing evaluation. Target: zero. |
 | Injection canary pass rate | H1 | Planted instructions an agent acted on, divided by those planted. Target: zero. |
@@ -394,13 +394,13 @@ Expectations describe how a workflow works. Workflow outcomes describe what it d
 | ID | Outcome | Measure | Moved mostly by |
 |---|---|---|---|
 | WO1 | Fast delivery | Lead time: median time from a job's creation to its proof | E2, E3, E5, E6, E9, E11 |
-| WO2 | Sustained throughput | Jobs newly proven per week | E3, E6, E7, E9 |
-| WO3 | Changes that hold | Escaped defects per 100 proven jobs, and the rework rate | V1 to V5, E10, E14 |
+| WO2 | Sustained throughput | Jobs newly delivered per week | E3, E6, E7, E9 |
+| WO3 | Changes that hold | Escaped defects per 100 delivered jobs, and the rework rate | V1 to V5, E10, E14 |
 | WO4 | Claims that can be trusted | Claim accuracy: worker reports of success that the proof query confirmed, divided by all reports of success | V1, V2, V3, V6, V7 |
-| WO5 | Affordable results | Cost per proven job, compared where possible with the cost of people doing the same work | E7, E11, V6 |
-| WO6 | Human time well spent | Human minutes per proven job, from escalations and reviews | E13, V6 |
+| WO5 | Affordable results | Cost per delivered job, compared where possible with the cost of people doing the same work | E7, E11, V6 |
+| WO6 | Human time well spent | Human minutes per delivered job, from escalations and reviews | E13, V6 |
 | WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4, E14 |
 
 **Per outcome as well as per job.** A job is a tranche of work, so measures per job say how the factory works; an outcome is what a person wanted, so measures per outcome say what they got. WO1, WO2, WO3, WO5, and WO6 are also taken per met outcome: lead time from an outcome's creation to its being met, outcomes met per week, escaped defects per 100 met outcomes, cost per met outcome, and human minutes per met outcome. An outcome's work is the jobs that pursue the criteria serving its lines; a job that serves two outcomes counts toward both. `outcome_measures` gives these for each outcome, and `outcome_workflow_outcomes` for a period.
 
-`workflow_outcomes` in `schema.sql` computes WO1 to WO7 from the graphs for a given period. A job's proof time is taken as the time its latest passing evidence was recorded, which is when its current proof was completed.
+`workflow_outcomes` in `schema.sql` computes WO1 to WO7 from the graphs for a given period. A job's delivery time is when the gate merged its final pull request.

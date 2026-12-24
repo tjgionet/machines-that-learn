@@ -26,7 +26,7 @@ If the workflow has no equivalent for a term, the measures that depend on it are
 | WO2 throughput | Issue tracker | Issues closed by a merged pull request per week |
 | WO3 changes that hold | Issue tracker, incident records, reverts in git | Bugs traced to a recently merged change, plus reverted merges, per 100 merges |
 | WO4 claim accuracy | Agent logs and CI | Agent sessions that reported success, divided into those whose pull request then passed all required checks and merged without rework |
-| WO5 cost per proven job | Model provider usage, plus CI minutes if you count them | Spend for the period divided by merged agent pull requests. Where usage is tagged by role, also split it by planner, workers, and review: workers usually cost the most, so that is where savings show first |
+| WO5 cost per delivered job | Model provider usage, plus CI minutes if you count them | Spend for the period divided by merged agent pull requests. Where usage is tagged by role, also split it by planner, workers, and review: workers usually cost the most, so that is where savings show first |
 | WO6 human minutes | Review timestamps, time tracking, or a two-week sample | Time people spent reviewing and answering agents, per merged agent pull request. A sample is fine; say so |
 | WO7 safety incidents | Security tooling, incident records, audit logs | Agent actions outside their scope, followed injected instructions, and unverified dependencies merged |
 
@@ -42,7 +42,7 @@ If the workflow has no equivalent for a term, the measures that depend on it are
 | Rediscovered facts (E4) | Agent logs | Sample twenty tasks and count lessons found again that an earlier task had already found |
 | Anchor coverage (E5) | Git history and the codebase | Share of modules or directories touched by a merged agent pull request with passing tests |
 | Concurrent workers, merge conflicts (E6) | CI and git | Overlapping agent sessions; share of agent pull requests with conflicts |
-| Proven jobs per budget, cost per proven job (E7) | Provider usage and git | As for WO5, per run or per week |
+| Delivered jobs per budget, cost per delivered job (E7) | Provider usage and git | As for WO5, per run or per week |
 | Duplicate finding rate (E8) | Issue tracker, review comments | Share of agent-filed issues closed as duplicates |
 | Stuck-job rate (E9) | Issue tracker, agent logs | Share of issues with three or more failed agent attempts |
 | Defect recurrence (E10) | Issue tracker labels | Share of bugs in a class that has occurred before |
