@@ -329,6 +329,11 @@ INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true);
 
+SELECT pg_temp.expect('sources: a constraint with no classification is a gap',
+  (SELECT array_agg(id) FROM unclassified_constraints) = ARRAY['00000000-0000-0000-0000-000000000054'::uuid]);
+UPDATE nodes SET payload = '{"applies_to":"all","checkable":"false"}' WHERE id = '00000000-0000-0000-0000-000000000054';
+SELECT pg_temp.expect('sources: once classified as guidance, it is no longer a gap',
+  NOT EXISTS (SELECT 1 FROM unclassified_constraints));
 SELECT pg_temp.expect('sources: scope rule finds every job and source pair to attach; guidance-only constraints are left out',
   (SELECT count(*) FROM unattached_sources()) = 5
   AND EXISTS (SELECT 1 FROM unattached_sources() WHERE job_id = '00000000-0000-0000-0000-000000000001' AND source_id = '00000000-0000-0000-0000-000000000052')

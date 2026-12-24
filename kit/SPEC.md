@@ -127,7 +127,7 @@ Verification answers two separate questions, and each has one owner:
 
 **Sources beyond the PRD (E14).** A product's outcomes are not its only source of criteria. Security, privacy, accessibility, and other enterprise teams set requirements every applicable product must meet, and some architecture decisions set constraints that code can check, such as "only the standard library" or "no network in tests". Both are proven the same way as an outcome: each is manifested by criteria, the criteria by tests, and the tests by evidence.
 
-1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A constraint lives in the ADR graph; one that code can check is marked checkable and has a scope too. A constraint that only judgment can check stays guidance: pushed into briefs and checked by the reviewer.
+1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A constraint lives in the ADR graph, and a person classifies every one: checkable, or guidance. Every constraint code can check must be classified checkable and manifested by criteria with tests; it has a scope too. Only a constraint that judgment alone can check stays guidance: pushed into briefs and checked by the reviewer. An unclassified constraint, and a checkable one no tested criterion serves, are gaps (see `unclassified_constraints` and `source_status` in `schema.sql`).
 2. The owner writes the criteria that manifest the source, and the tests that prove them, linked with `serves` and `proves`. They are locked like product tests.
 3. Code attaches each requirement and checkable constraint to every job in its scope with an `inherits` edge (see `unattached_sources` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
 4. The proof query includes them (section 7): a job is not proven, and an outcome its work serves is not met, while a source it inherits is unmet.
@@ -184,6 +184,8 @@ Everything else is computed from proven criteria:
 - **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven, every requirement and checkable constraint it inherits is met or waived, and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it.
 
 Proof is a query (see `proven_criterion_ids`, `source_status`, `proven_job_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
+
+**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every source is met, replaced, or waived, which means every live criterion is named by tests that all pass, and no source is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
 
 ## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
@@ -348,7 +350,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or constraints are left for workers to find. |
 | E12 | A person cannot tell, or repeat, what an agent saw and did, or traces are reconstructed from the agent's own account. |
 | E13 | People review every diff, escalations arrive one at a time with no summary, or most escalations change nothing. |
-| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no criteria and tests of their own; a product team can drop one; waivers have no owner or expiry; or an architecture constraint code could check is held only by review. |
+| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no criteria and tests of their own; a product team can drop one; waivers have no owner or expiry; or an architecture constraint code could check is unclassified, classified as guidance, or held only by review. |
 | V1 | A person's checkbox, or any agent's report or opinion, marks work done. |
 | V2 | Test changes appear in implementation branches without a separate, reviewed step. |
 | V3 | A canary stub passes the gate. |

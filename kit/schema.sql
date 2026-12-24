@@ -226,6 +226,12 @@ LANGUAGE sql STABLE AS $$
       WHERE po.kind = 'part_of' AND po.dst = o.id);
 $$;
 
+-- ADR constraints no person has classified as checkable or guidance (SPEC.md section 6, E14). Target: zero.
+CREATE VIEW unclassified_constraints AS
+SELECT c.id FROM nodes c
+WHERE c.graph = 'adr' AND c.kind = 'constraint' AND c.status <> 'superseded'
+  AND coalesce(c.payload->>'checkable', '') NOT IN ('true', 'false');
+
 -- Gaps in the tree (SPEC.md section 6, E1): criteria that are not superseded with no test that proves them, and
 -- tests that prove no criterion. Each count is a measure whose target is zero.
 CREATE VIEW untested_criteria AS
