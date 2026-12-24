@@ -10,6 +10,7 @@ The criterion, not the job, is what is proven. A job is a tranche of work delive
 - **Proof (section 7).** A criterion is proven when, for every required check, a test proving it passes and none fails, no challenge on it is open, and its inherited requirements are met. A line is met when every criterion serving it is proven, or replaced when a later outcome superseded them all; an outcome is met when every line is. A job is proven when every criterion it pursues is. The product is complete when every required outcome is met.
 - **Enterprise requirements (E14)** attach to criteria, in the scope of the jobs that pursue them; waivers are per criterion.
 - Schema: `done_when` and `criterion` node kinds; `part_of`, `serves`, and `pursues` edges; `proves` goes from a test to a criterion. New `proven_criterion_ids`, `done_when_status`, `met_outcome_ids`, `untested_criteria`, and `tests_without_criteria`; `proven_job_ids`, `unattached_requirements`, and `requirement_waivers` follow the criteria. A new scenario of known-answer checks covers the tree.
+- **Measures per outcome as well as per job.** WO1, WO2, WO3, WO5, and WO6 are also taken per met outcome (`outcome_met_at`, `outcome_measures`, `outcome_workflow_outcomes`), so a team sees both how its factory works and what each outcome cost and took.
 - The linked-test share is counted over criteria, with unserved Done when lines beside it. Measures per proven job are unchanged: a job is proven through its criteria.
 
 ## 0.10.2, 2026-12-12

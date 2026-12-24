@@ -392,4 +392,6 @@ Expectations describe how a workflow works. Workflow outcomes describe what it d
 | WO6 | Human time well spent | Human minutes per proven job, from escalations and reviews | E13, V6 |
 | WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4, E14 |
 
+**Per outcome as well as per job.** A job is a tranche of work, so measures per job say how the factory works; an outcome is what a person wanted, so measures per outcome say what they got. WO1, WO2, WO3, WO5, and WO6 are also taken per met outcome: lead time from an outcome's creation to its being met, outcomes met per week, escaped defects per 100 met outcomes, cost per met outcome, and human minutes per met outcome. An outcome's work is the jobs that pursue the criteria serving its lines; a job that serves two outcomes counts toward both. `outcome_measures` gives these for each outcome, and `outcome_workflow_outcomes` for a period.
+
 `workflow_outcomes` in `schema.sql` computes WO1 to WO7 from the graphs for a given period. A job's proof time is taken as the time its latest passing evidence was recorded, which is when its current proof was completed.

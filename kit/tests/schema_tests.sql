@@ -433,10 +433,37 @@ SELECT pg_temp.expect('tree: once its tests pass, every job is proven and the ou
   (SELECT count(*) FROM proven_job_ids('{integration}')) = 2
   AND (SELECT array_agg(id) FROM met_outcome_ids('{integration}') m(id)) = ARRAY['00000000-0000-0000-0000-000000000101'::uuid]);
 
+-- Measures per outcome: its work is both jobs, the intents spawned for them, and their escalations.
+UPDATE nodes SET created_at = now() - interval '6 hours' WHERE id = '00000000-0000-0000-0000-000000000101';
+UPDATE evidence SET run_at = now() WHERE test_node IN ('00000000-0000-0000-0000-000000000141',
+  '00000000-0000-0000-0000-000000000142','00000000-0000-0000-0000-000000000143');
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000151','exploration','intent','fit work'),
+ ('00000000-0000-0000-0000-000000000152','exploration','intent','words work');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000151','00000000-0000-0000-0000-000000000131','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000152','00000000-0000-0000-0000-000000000132','spawns');
+INSERT INTO tool_calls(id, intent_id, tool, cost) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000151','run_tests',2.00),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000152','edit_file',3.00);
+INSERT INTO escalations(id, job_id, trigger, human_minutes) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000131','open challenge',10);
+SELECT pg_temp.expect('per outcome: lead time, jobs, cost, and human minutes of its work',
+  (SELECT lead_time_hours = 6.0 AND jobs = 2 AND cost = 5.00 AND human_minutes = 10
+   FROM outcome_measures('{integration}') WHERE outcome_id = '00000000-0000-0000-0000-000000000101'));
+CREATE TEMP TABLE owo AS
+  SELECT outcome, value FROM outcome_workflow_outcomes('{integration}', now() - interval '28 days', now() + interval '1 minute');
+SELECT pg_temp.expect('per outcome: one met outcome in four weeks is 0.25 per week, at 5.00 and 10 minutes',
+  (SELECT value FROM owo WHERE outcome = 'WO2') = 0.25
+  AND (SELECT value FROM owo WHERE outcome = 'WO5') = 5.00
+  AND (SELECT value FROM owo WHERE outcome = 'WO6') = 10.0
+  AND (SELECT value FROM owo WHERE outcome = 'WO1') = 6.0);
+
 INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000114','00000000-0000-0000-0000-000000000101','part_of');
 SELECT pg_temp.expect('tree: a line no criterion serves keeps its outcome unmet',
   NOT EXISTS (SELECT 1 FROM met_outcome_ids('{integration}'))
+  AND (SELECT met_at IS NULL FROM outcome_measures('{integration}') WHERE outcome_id = '00000000-0000-0000-0000-000000000101')
   AND (SELECT status FROM done_when_status('{integration}') WHERE done_when_id = '00000000-0000-0000-0000-000000000114') = 'unserved');
 INSERT INTO nodes(id, graph, kind, title) VALUES
  ('00000000-0000-0000-0000-000000000125','prd','criterion','Untested');

@@ -514,6 +514,82 @@ LANGUAGE sql STABLE AS $$
   GROUP BY j.id, j.created_at;
 $$;
 
+-- Measures per outcome (SPEC.md section 14). An outcome's work is the jobs that pursue the criteria serving its
+-- lines, and the intents spawned for them; a job that pursues criteria of two outcomes counts toward both.
+-- An outcome is met at the time the latest evidence for its live criteria was recorded.
+CREATE FUNCTION outcome_met_at(required_checks TEXT[])
+RETURNS TABLE (outcome_id UUID, created_at TIMESTAMPTZ, met_at TIMESTAMPTZ)
+LANGUAGE sql STABLE AS $$
+  SELECT o.id, o.created_at, max(ev.run_at)
+  FROM nodes o
+  JOIN edges po ON po.dst = o.id AND po.kind = 'part_of'
+  JOIN edges s ON s.dst = po.src AND s.kind = 'serves'
+  JOIN nodes c ON c.id = s.src AND c.status <> 'superseded'
+  JOIN edges p ON p.dst = c.id AND p.kind = 'proves'
+  JOIN evidence ev ON ev.test_node = p.src AND ev.check_type = ANY (required_checks)
+  WHERE o.id IN (SELECT met_outcome_ids(required_checks))
+  GROUP BY o.id, o.created_at;
+$$;
+
+-- One row per outcome: when it was met (NULL while unmet), its lead time, and the jobs, cost, and human minutes
+-- of its work so far.
+-- Example call: SELECT * FROM outcome_measures('{integration,mutation,review}');
+CREATE FUNCTION outcome_measures(required_checks TEXT[])
+RETURNS TABLE (outcome_id UUID, met_at TIMESTAMPTZ, lead_time_hours NUMERIC, jobs BIGINT, cost NUMERIC, human_minutes NUMERIC)
+LANGUAGE sql STABLE AS $$
+  WITH work AS (
+    SELECT DISTINCT po.dst AS outcome_id, u.src AS job_id
+    FROM edges po
+    JOIN edges s ON s.dst = po.src AND s.kind = 'serves'
+    JOIN nodes c ON c.id = s.src AND c.status <> 'superseded'
+    JOIN edges u ON u.dst = c.id AND u.kind = 'pursues'
+    WHERE po.kind = 'part_of')
+  SELECT o.id, m.met_at,
+         round((extract(epoch FROM m.met_at - o.created_at) / 3600.0)::numeric, 1),
+         (SELECT count(*) FROM work w WHERE w.outcome_id = o.id),
+         (SELECT coalesce(sum(t.cost), 0) FROM tool_calls t
+          WHERE t.intent_id IN (SELECT sp.src FROM edges sp JOIN work w ON w.job_id = sp.dst
+                                WHERE sp.kind = 'spawns' AND w.outcome_id = o.id)),
+         (SELECT coalesce(sum(e.human_minutes), 0) FROM escalations e
+          WHERE e.job_id IN (SELECT w.job_id FROM work w WHERE w.outcome_id = o.id))
+  FROM nodes o
+  LEFT JOIN outcome_met_at(required_checks) m ON m.outcome_id = o.id
+  WHERE o.graph = 'prd' AND o.kind = 'outcome';
+$$;
+
+-- Workflow outcomes per met outcome for a period, beside the per-job ones: WO1 lead time from an outcome's
+-- creation to its being met, WO2 outcomes met per week, WO3 escaped defects per 100 met outcomes, WO5 cost per met
+-- outcome, WO6 human minutes per met outcome. WO4 and WO7 do not depend on the unit and are not repeated.
+-- Example call: SELECT * FROM outcome_workflow_outcomes('{integration,mutation,review}', now() - interval '28 days', now());
+CREATE FUNCTION outcome_workflow_outcomes(required_checks TEXT[], period_start TIMESTAMPTZ, period_end TIMESTAMPTZ)
+RETURNS TABLE (outcome TEXT, measure TEXT, value NUMERIC)
+LANGUAGE sql STABLE AS $$
+  WITH met AS (
+    SELECT * FROM outcome_met_at(required_checks)
+    WHERE met_at >= period_start AND met_at < period_end),
+  n AS (SELECT count(*)::numeric AS outcomes FROM met),
+  weeks AS (SELECT greatest(extract(epoch FROM period_end - period_start) / 604800.0, 1.0 / 7) AS w)
+  SELECT 'WO1', 'Median lead time per outcome, hours',
+         round((SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM met_at - created_at)) / 3600.0)::numeric FROM met), 1)
+  UNION ALL
+  SELECT 'WO2', 'Outcomes met per week', round((SELECT outcomes FROM n) / (SELECT w FROM weeks)::numeric, 2)
+  UNION ALL
+  SELECT 'WO3', 'Escaped defects per 100 met outcomes',
+         round(100 * (SELECT count(*) FROM nodes f WHERE f.kind = 'finding' AND f.payload->>'escaped' = 'true'
+                        AND f.created_at >= period_start AND f.created_at < period_end)
+               / NULLIF((SELECT outcomes FROM n), 0), 1)
+  UNION ALL
+  SELECT 'WO5', 'Cost per met outcome',
+         round(((SELECT coalesce(sum(t.cost), 0) FROM tool_calls t
+                 WHERE t.started_at >= period_start AND t.started_at < period_end)
+                / NULLIF((SELECT outcomes FROM n), 0))::numeric, 2)
+  UNION ALL
+  SELECT 'WO6', 'Human minutes per met outcome',
+         round((SELECT coalesce(sum(e.human_minutes), 0) FROM escalations e
+                WHERE e.opened_at >= period_start AND e.opened_at < period_end)
+               / NULLIF((SELECT outcomes FROM n), 0), 1);
+$$;
+
 -- Workflow outcomes WO1 to WO7 for a period (SPEC.md section 14).
 -- Escaped defects are findings with payload {"escaped": true}; safety incidents are
 -- findings with payload {"safety_incident": true}.
