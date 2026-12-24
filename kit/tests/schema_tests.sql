@@ -148,7 +148,7 @@ INSERT INTO nodes(id, graph, kind, title, payload) VALUES
  ('00000000-0000-0000-0000-000000000001','prd','job','Export','{}'),
  ('00000000-0000-0000-0000-000000000002','prd','job','Auth','{}'),
  ('00000000-0000-0000-0000-000000000003','prd','job','Other','{}'),
- ('00000000-0000-0000-0000-000000000101','adr','constraint','Use streaming for exports','{}'),
+ ('00000000-0000-0000-0000-000000000101','adr','concept','Use streaming for exports','{}'),
  ('00000000-0000-0000-0000-000000000021','exploration','intent','build export','{}'),
  ('00000000-0000-0000-0000-000000000022','exploration','intent','build auth','{}'),
  ('00000000-0000-0000-0000-000000000023','exploration','intent','build other','{}'),
@@ -193,7 +193,7 @@ SELECT pg_temp.expect('scope: a job that requires nothing sees only its own anch
 SELECT pg_temp.expect('scope: superseded items are excluded',
   (SELECT array_agg(s.id) FROM retrieval_scope('00000000-0000-0000-0000-000000000023') s(id))
   = ARRAY['00000000-0000-0000-0000-000000000036'::uuid]);
-SELECT pg_temp.expect('brief: constraints, hints, and must-know facts are pushed; other items indexed',
+SELECT pg_temp.expect('brief: concepts, hints, and must-know facts are pushed; other items indexed',
   (SELECT count(*) FILTER (WHERE delivery = 'pushed') = 3 AND count(*) FILTER (WHERE delivery = 'indexed') = 3
    FROM brief_index('00000000-0000-0000-0000-000000000021')));
 SELECT pg_temp.expect('use rate: the one non-refused retrieval was used',
@@ -292,8 +292,8 @@ SELECT pg_temp.expect('proof: once every proving test passes, the job is proven'
 ROLLBACK;
 
 -- ---------------------------------------------------------------------------
--- Scenario 6: sources beyond the PRD (E14): enterprise requirements and checkable ADR constraints, manifested by
--- criteria; attachment by scope, proof through their criteria, waivers
+-- Scenario 6: sources beyond the PRD (E14): enterprise requirements and architecture decisions, made of criteria
+-- and concepts; attachment by scope, proof through their criteria, waivers
 -- ---------------------------------------------------------------------------
 BEGIN;
 INSERT INTO nodes(id, graph, kind, title, payload) VALUES
@@ -305,8 +305,11 @@ INSERT INTO nodes(id, graph, kind, title, payload) VALUES
  ('00000000-0000-0000-0000-000000000022','exploration','intent','build receipt','{}'),
  ('00000000-0000-0000-0000-000000000051','enterprise','requirement','No secrets in logs','{"applies_to":"all"}'),
  ('00000000-0000-0000-0000-000000000052','enterprise','requirement','Card data encrypted at rest','{"applies_to":"svc/pay"}'),
- ('00000000-0000-0000-0000-000000000053','adr','constraint','Only the standard library','{"applies_to":"all","checkable":"true"}'),
- ('00000000-0000-0000-0000-000000000054','adr','constraint','Prefer small modules','{"applies_to":"all"}'),
+ ('00000000-0000-0000-0000-000000000053','adr','decision','Only the standard library','{"applies_to":"all"}'),
+ ('00000000-0000-0000-0000-000000000054','adr','decision','Prefer small modules','{"applies_to":"all"}'),
+ ('00000000-0000-0000-0000-000000000055','adr','concept','Keep each module small enough to read at once','{}'),
+ ('00000000-0000-0000-0000-000000000056','adr','decision','An empty decision','{"applies_to":"all"}'),
+ ('00000000-0000-0000-0000-000000000057','adr','concept','Name modules for what they do','{}'),
  ('00000000-0000-0000-0000-000000000071','enterprise','criterion','No log line holds a secret','{}'),
  ('00000000-0000-0000-0000-000000000072','enterprise','criterion','Stored card numbers are encrypted','{}'),
  ('00000000-0000-0000-0000-000000000073','adr','criterion','No import outside the standard library','{}'),
@@ -321,7 +324,10 @@ INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000061','proves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000062','proves');
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000062','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000055','00000000-0000-0000-0000-000000000054','part_of'),
+ -- The decision's criterion exists from the start, so it is a source; the requirements' criteria come later.
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000073','00000000-0000-0000-0000-000000000053','serves');
 INSERT INTO anchors VALUES
  ('00000000-0000-0000-0000-000000000021','svc/pay/api'),
  ('00000000-0000-0000-0000-000000000022','svc/ui/receipt');
@@ -329,16 +335,19 @@ INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true);
 
-SELECT pg_temp.expect('sources: a constraint with no classification is a gap',
-  (SELECT array_agg(id) FROM unclassified_constraints) = ARRAY['00000000-0000-0000-0000-000000000054'::uuid]);
-UPDATE nodes SET payload = '{"applies_to":"all","checkable":"false"}' WHERE id = '00000000-0000-0000-0000-000000000054';
-SELECT pg_temp.expect('sources: once classified as guidance, it is no longer a gap',
-  NOT EXISTS (SELECT 1 FROM unclassified_constraints));
-SELECT pg_temp.expect('sources: scope rule finds every job and source pair to attach; guidance-only constraints are left out',
+SELECT pg_temp.expect('sources: makeup is computed from content: checkable, guidance, empty; no flag',
+  (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'checkable'
+  AND (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000054') = 'guidance'
+  AND (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000056') = 'empty');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000057','00000000-0000-0000-0000-000000000053','part_of');
+SELECT pg_temp.expect('sources: criteria and concepts together are partly checkable',
+  (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'partly');
+SELECT pg_temp.expect('sources: scope rule finds every job and source pair to attach; decisions made only of concepts are left out',
   (SELECT count(*) FROM unattached_sources()) = 5
   AND EXISTS (SELECT 1 FROM unattached_sources() WHERE job_id = '00000000-0000-0000-0000-000000000001' AND source_id = '00000000-0000-0000-0000-000000000052')
   AND NOT EXISTS (SELECT 1 FROM unattached_sources() WHERE job_id = '00000000-0000-0000-0000-000000000002' AND source_id = '00000000-0000-0000-0000-000000000052')
-  AND NOT EXISTS (SELECT 1 FROM unattached_sources() WHERE source_id = '00000000-0000-0000-0000-000000000054'));
+  AND NOT EXISTS (SELECT 1 FROM unattached_sources() WHERE source_id IN ('00000000-0000-0000-0000-000000000054','00000000-0000-0000-0000-000000000056')));
 INSERT INTO edges(id, src, dst, kind)
   SELECT gen_random_uuid(), job_id, source_id, 'inherits' FROM unattached_sources();
 SELECT pg_temp.expect('sources: once attached, nothing is left unattached',
@@ -350,7 +359,6 @@ SELECT pg_temp.expect('sources: an inherited source no criterion serves keeps th
 INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000051','serves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000072','00000000-0000-0000-0000-000000000052','serves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000073','00000000-0000-0000-0000-000000000053','serves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000071','proves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000073','proves');
 INSERT INTO evidence(id, test_node, check_type, passed) VALUES
@@ -373,7 +381,7 @@ SELECT pg_temp.expect('sources: an active waiver from the owner lets the job be 
 
 INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000015','integration',false, now() + interval '1 minute');
-SELECT pg_temp.expect('sources: a failing test of a checkable constraint unproves every job that inherits it',
+SELECT pg_temp.expect('sources: a failing test of a decision''s criterion unproves every job that inherits it',
   NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}'))
   AND (SELECT status FROM source_status('{integration}') WHERE source_id = '00000000-0000-0000-0000-000000000053') = 'unmet');
 ROLLBACK;

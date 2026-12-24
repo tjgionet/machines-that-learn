@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0, 2026-12-24
+
+A source is made of criteria and concepts. No flag says whether it is checkable.
+
+**Changed**
+
+- **Criteria and concepts.** An outcome, an architecture decision, and an enterprise requirement are each made of criteria, which code checks and tests prove, and concepts, guidance only judgment can check, pushed into briefs and reviewed. A source with no concepts is checkable, with both is partly, with only concepts is guidance, and with neither is empty, which is a gap (`source_makeup`). Every part code can check is written as a criterion.
+- The ADR graph is decision, criterion, concept; `constrains` goes from a concept; a decision with criteria is a source jobs inherit.
+
+**Removed**
+
+- The `checkable` flag, the `constraint` node kind, and `unclassified_constraints`.
+
 ## 0.12.0, 2026-12-24
 
 Every source of what must be true is proven the same way. A line of an outcome's Done when, an enterprise requirement, and an architecture constraint that code can check are each manifested by criteria, the criteria by tests, and the tests by evidence.
