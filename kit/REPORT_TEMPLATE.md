@@ -33,6 +33,8 @@ Top three improvements:
 | WO6 | Human time well spent | Human minutes per proven job | | | |
 | WO7 | No harm done | Safety incidents caused by agents | | Zero | |
 
+Where the workflow records outcomes and the criteria serving them, give WO1, WO2, WO3, WO5, and WO6 per met outcome as well, in the same table or one beside it (`outcome_workflow_outcomes`, SPEC.md section 14).
+
 ## 1. Baseline measures
 
 | Measure | Expectation | Value | Target or direction | Notes |
