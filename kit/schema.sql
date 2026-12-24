@@ -254,8 +254,8 @@ CROSS JOIN LATERAL (
   WHERE p.kind = 'part_of' AND p.dst = src.id) conc
 WHERE src.kind IN ('outcome', 'decision', 'requirement') AND src.status <> 'superseded';
 
--- Jobs that pursue concepts and no criteria (SPEC.md section 7): no proof query can prove them; each waits for a
--- person to accept it once the reviewer has read it.
+-- Jobs that pursue concepts and no criteria (SPEC.md section 7): no proof query can prove them; each is accepted
+-- after the reviewer reads it, and goes to a person only in the cases of SPEC.md section 6.
 CREATE VIEW concept_only_jobs AS
 SELECT j.id FROM nodes j
 WHERE j.graph = 'prd' AND j.kind = 'job'
