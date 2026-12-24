@@ -482,6 +482,14 @@ SELECT pg_temp.expect('tree: a line no criterion serves keeps its outcome unmet'
   AND (SELECT status FROM done_when_status('{integration}') WHERE done_when_id = '00000000-0000-0000-0000-000000000114') = 'unserved');
 INSERT INTO nodes(id, graph, kind, title) VALUES
  ('00000000-0000-0000-0000-000000000125','prd','criterion','Untested');
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000133','prd','job','Tidy the modules'),
+ ('00000000-0000-0000-0000-000000000126','adr','concept','Keep modules small');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000133','00000000-0000-0000-0000-000000000126','pursues');
+SELECT pg_temp.expect('tree: a job may pursue a concept of a decision; with no criterion, it waits for a person',
+  (SELECT array_agg(id) FROM concept_only_jobs) = ARRAY['00000000-0000-0000-0000-000000000133'::uuid]
+  AND NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000133'));
 SELECT pg_temp.expect('tree: a criterion no test proves is a gap',
   (SELECT array_agg(id) FROM untested_criteria) = ARRAY['00000000-0000-0000-0000-000000000125'::uuid]);
 ROLLBACK;

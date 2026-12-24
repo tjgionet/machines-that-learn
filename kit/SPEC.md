@@ -6,7 +6,7 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 
 | Role | Responsibility |
 |---|---|
-| Product owner | Turns each outcome's Done when lines into acceptance criteria, and plans the jobs that pursue them, in the PRD graph. |
+| Product owner | Turns each outcome's Done when lines into acceptance criteria and concepts, and plans the jobs that pursue criteria and concepts of any source. |
 | Testing agent | Writes locked tests from the criteria. Each test names the criteria it proves. |
 | Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements and their scope, the criteria that manifest each, and the locked tests that prove those criteria, and they approve waivers (section 6, E14). |
 | Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
@@ -22,7 +22,9 @@ Workers are short-lived and hold no state. All memory lives in the graphs, which
 
 Graphs and their kinds:
 
-- **PRD graph:** persona, outcome, done_when, criterion, job. An outcome's Done when lines are its parts; each acceptance criterion serves one or more of them; a job is a tranche of work in pursuit of one or more criteria.
+- **PRD graph:** persona, outcome, done_when, criterion, concept, job. An outcome's Done when lines are its parts; each acceptance criterion serves one or more of them.
+
+**A job is one pass of the factory.** It is the content of one pass: a tranche of work in pursuit of one or more criteria or concepts, of any source, an outcome, an architecture decision, or an enterprise requirement. A job belongs to no PRD; it is stored beside them and names what it pursues.
 - **ADR graph:** decision, criterion, concept.
 
 **What a source is made of.** An outcome, an architecture decision, and an enterprise requirement are each made of criteria and concepts. A criterion is what code can check, proven by tests. A concept is guidance only judgment can check, such as "keep modules small enough to read at once"; it is pushed into the briefs it applies to and checked by the reviewer. No flag says whether a source is checkable: one with no concepts is checkable, one with both is partly, one with only concepts is guidance, and one with neither is empty, which is a gap (see `source_makeup` in `schema.sql`). Every part of a source that code can check is written as a criterion, not as a concept.
@@ -35,7 +37,7 @@ Edges are stored as src to dst:
 
 - `part_of`: done_when to outcome, or concept to its outcome, decision, or requirement.
 - `serves`: criterion to its source: a done_when line, an enterprise requirement, or an architecture decision. The criterion is one result the source needs.
-- `pursues`: job to criterion. The job is work toward the criterion. Several jobs may pursue one criterion, and one job may pursue several.
+- `pursues`: job to a criterion or concept of any source. The job is work toward it. Several jobs may pursue one criterion, and one job may pursue several.
 - `spawns`: intent to job. The intent was created to work on the job.
 - `proves`: test to criterion. The test checks the criterion.
 - `requires`: job to job. The source cannot be proven until the target is proven and merged.
@@ -138,6 +140,8 @@ Verification answers two separate questions, and each has one owner:
 
 Common enterprise requirements cover security, privacy and data handling, accessibility, observability and audit trails, reliability and recovery, software supply chain, compliance evidence, and performance and cost budgets.
 
+**Consistency of a change (V1, V6).** Every change is checked against the rest of the repository before it merges, in two parts. Code checks what code can: every ID, job, decision, and version a change cites exists; tables and indexes agree with the files they list; dependencies form no cycle; every source has criteria or concepts; every criterion is named by a test. These checks are required. A model then reads the change against the documents, decisions, and code it touches, and records each contradiction it finds with its place. A finding is a comment, unless the model places it in one of three cases, which go to a person and hold the change until the person decides: it shows a defect in the intent of the project as a whole; it stops the change from reaching its own outcome; or it would stop a fix from being made easily in the next release. The model only escalates; it never passes a change.
+
 **Deterministic validation (V1).** A worker's claim that something works is not evidence. The worker supplies evidence that code can check: a test run, a build result, a reproduction script and its exit code, or a tool's output. A validator checks it and records the result. An agent's opinion that work is correct is never recorded as passing evidence.
 
 **Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Such criteria are marked human-verified. A person records the result as evidence of check type `human`, and reports list human-verified criteria separately from criteria proven by code.
@@ -183,7 +187,7 @@ Everything else is computed from proven criteria:
 - **A source** proven through its criteria, meaning a Done when line, an enterprise requirement, or an architecture decision with criteria, is met when at least one criterion that is not superseded serves it and every such criterion is proven (`source_status`).
 - **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap.
 - **An outcome** is met when every one of its lines is met or replaced, and the jobs pursuing its criteria meet every source they inherit or hold a waiver. The product is complete when every required outcome is met.
-- **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven, every requirement and decision it inherits is met or waived, and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it.
+- **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven, every requirement and decision it inherits is met or waived, and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it. A job that pursues only concepts cannot be proven by code: it is listed for a person to accept once the reviewer has read it (see `concept_only_jobs` in `schema.sql`).
 
 Proof is a query (see `proven_criterion_ids`, `source_status`, `proven_job_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
@@ -271,6 +275,7 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Allowing a tool call | Allowlist check | None | H2 |
 | Issuing and expiring credentials | Scoped token issuance tied to the claim | None | H3 |
 | Building a worker's brief and index | Assembled from the intent, its anchors, concepts, hints, and must-know flags | None | E11 |
+| Checking a change's consistency with the repository | References, tables, cycles, makeup, and test links, checked by code and required | Reading the change against what it touches; a finding comments, or holds the change for a person in three cases (section 6) | V1, V6 |
 | Setting what a worker may read | Retrieval scope computed from anchors and job dependencies, enforced on every read | Choosing what to retrieve within the scope | E11, H3 |
 | Recording traces | Written by code as each call happens | None | E12 |
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
