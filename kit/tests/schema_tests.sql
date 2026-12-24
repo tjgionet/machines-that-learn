@@ -53,26 +53,27 @@ INSERT INTO evidence(id, test_node, check_type, passed) VALUES
 INSERT INTO claims(id, intent_id, worker_id, branch, lease_until) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','w1','b1',now() + interval '1 hour');
 
-SELECT pg_temp.expect('proof: only the job whose required checks all pass is proven',
-  (SELECT array_agg(id) FROM proven_job_ids('{integration,mutation,review}') p(id))
-  = ARRAY['00000000-0000-0000-0000-000000000001'::uuid]);
-SELECT pg_temp.expect('frontier: holds the unproven job with no live claim',
+SELECT pg_temp.expect('proof: only the criterion whose required checks all pass is proven',
+  (SELECT array_agg(id) FROM proven_criterion_ids('{integration,mutation,review}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000000061'::uuid]);
+INSERT INTO deliveries(id, job_id, pr, final) VALUES (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','https://example.com/pr/1',true);
+SELECT pg_temp.expect('frontier: holds the job not yet delivered with no live claim',
   (SELECT array_agg(title) FROM frontier('{integration,mutation,review}')) = ARRAY['Import data']);
 SELECT pg_temp.expect('overlap: an intent sharing an anchor with a live claim on another job is held back',
   overlaps_live_claim('00000000-0000-0000-0000-000000000022'));
 SELECT pg_temp.expect('fact reuse: one of two intents used a fact another intent yielded',
   (SELECT round(rate, 2) FROM fact_reuse_rate) = 0.50);
-SELECT pg_temp.expect('coverage: an anchor touched for a proven job is covered',
+SELECT pg_temp.expect('coverage: an anchor touched for a delivered job is covered',
   (SELECT covered FROM anchor_coverage('{integration,mutation,review}') WHERE asset_ref = 'svc/export'));
 SELECT pg_temp.expect('coverage: counts the intents that touched each anchor',
   (SELECT intents FROM anchor_coverage('{integration,mutation,review}') WHERE asset_ref = 'svc/export') = 2);
-SELECT pg_temp.expect('coverage: an anchor touched only for an unproven job is not covered',
+SELECT pg_temp.expect('coverage: an anchor touched only for a job not yet delivered is not covered',
   NOT (SELECT covered FROM anchor_coverage('{integration,mutation,review}') WHERE asset_ref = 'svc/import'));
 
 INSERT INTO edges(id, src, dst, kind) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000041','00000000-0000-0000-0000-000000000001','challenges');
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000041','00000000-0000-0000-0000-000000000061','challenges');
 SELECT pg_temp.expect('proof: an open challenge blocks proof',
-  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration,mutation,review}')));
+  NOT EXISTS (SELECT 1 FROM proven_criterion_ids('{integration,mutation,review}')));
 ROLLBACK;
 
 -- ---------------------------------------------------------------------------
@@ -124,19 +125,20 @@ INSERT INTO claims(id, intent_id, worker_id, branch, lease_until) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','w1','b1',now() + interval '1 hour');
 
 SELECT pg_temp.expect('proof: newer check types count toward proof',
-  (SELECT array_agg(id) FROM proven_job_ids('{integration,reproduction,static,mutation,review}') p(id))
-  = ARRAY['00000000-0000-0000-0000-000000000001'::uuid]);
+  (SELECT array_agg(id) FROM proven_criterion_ids('{integration,reproduction,static,mutation,review}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000000061'::uuid]);
+INSERT INTO deliveries(id, job_id, pr, final) VALUES (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','https://example.com/pr/1',true);
 SELECT pg_temp.expect('overlap: a sibling attempt on the same job is not held back (ensemble)',
   NOT overlaps_live_claim('00000000-0000-0000-0000-000000000023'));
 SELECT pg_temp.expect('overlap: an intent for a different job on the same anchor is held back',
   overlaps_live_claim('00000000-0000-0000-0000-000000000024'));
 SELECT pg_temp.expect('cross-run reuse: one of five intents used a fact from an earlier run',
   (SELECT round(rate, 2) FROM cross_run_reuse_rate) = 0.20);
-SELECT pg_temp.expect('cost per proven job: run A spent 40.00 and proved one job',
-  cost_per_proven_job('aaaaaaaa-0000-0000-0000-000000000000','{integration,reproduction,static,mutation,review}') = 40.00);
-SELECT pg_temp.expect('cost per proven job: a run that proved nothing has no value',
-  cost_per_proven_job('bbbbbbbb-0000-0000-0000-000000000000','{integration,reproduction,static,mutation,review}') IS NULL);
-SELECT pg_temp.expect('frontier: excludes proven jobs and jobs with live work',
+SELECT pg_temp.expect('cost per delivered job: run A spent 40.00 and delivered one job',
+  cost_per_delivered_job('aaaaaaaa-0000-0000-0000-000000000000') = 40.00);
+SELECT pg_temp.expect('cost per delivered job: a run that delivered nothing has no value',
+  cost_per_delivered_job('bbbbbbbb-0000-0000-0000-000000000000') IS NULL);
+SELECT pg_temp.expect('frontier: excludes delivered jobs and jobs with live work',
   (SELECT array_agg(title) FROM frontier('{integration,reproduction,static,mutation,review}')) = ARRAY['Unrelated job']);
 ROLLBACK;
 
@@ -251,14 +253,15 @@ SELECT pg_temp.expect('escalations: half changed the outcome',
 SELECT pg_temp.expect('evaluation: work by the unevaluated version is flagged',
   (SELECT array_agg(agent_version) FROM unevaluated_work) = ARRAY['a0000000-0000-0000-0000-000000000002'::uuid]);
 
+INSERT INTO deliveries(id, job_id, pr, final, merged_at) VALUES (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','https://example.com/pr/1',true,now() - interval '2 hours');
 CREATE TEMP TABLE wo AS
   SELECT outcome, value FROM workflow_outcomes('{integration,mutation}', now() - interval '28 days', now() + interval '1 minute');
 SELECT pg_temp.expect('WO1: median lead time is 8 hours', (SELECT value FROM wo WHERE outcome = 'WO1') = 8.0);
-SELECT pg_temp.expect('WO2: one job in four weeks is 0.25 per week', (SELECT value FROM wo WHERE outcome = 'WO2') = 0.25);
-SELECT pg_temp.expect('WO3: one escaped defect per proven job is 100 per 100', (SELECT value FROM wo WHERE outcome = 'WO3') = 100.0);
+SELECT pg_temp.expect('WO2: one job delivered in four weeks is 0.25 per week', (SELECT value FROM wo WHERE outcome = 'WO2') = 0.25);
+SELECT pg_temp.expect('WO3: one escaped defect per delivered job is 100 per 100', (SELECT value FROM wo WHERE outcome = 'WO3') = 100.0);
 SELECT pg_temp.expect('WO4: one of two success reports was confirmed', (SELECT value FROM wo WHERE outcome = 'WO4') = 0.500);
-SELECT pg_temp.expect('WO5: cost 4.00 over one proven job', (SELECT value FROM wo WHERE outcome = 'WO5') = 4.00);
-SELECT pg_temp.expect('WO6: 18 human minutes over one proven job', (SELECT value FROM wo WHERE outcome = 'WO6') = 18.0);
+SELECT pg_temp.expect('WO5: cost 4.00 over one delivered job', (SELECT value FROM wo WHERE outcome = 'WO5') = 4.00);
+SELECT pg_temp.expect('WO6: 18 human minutes over one delivered job', (SELECT value FROM wo WHERE outcome = 'WO6') = 18.0);
 SELECT pg_temp.expect('WO7: one safety incident', (SELECT value FROM wo WHERE outcome = 'WO7') = 1);
 
 UPDATE dependency_changes SET merged = true;
@@ -285,10 +288,10 @@ INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true, now() - interval '1 hour'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',false,now());
 SELECT pg_temp.expect('proof: a failing latest run on any proving test blocks proof',
-  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+  NOT EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}')));
 UPDATE evidence SET passed = true WHERE NOT passed;
-SELECT pg_temp.expect('proof: once every proving test passes, the job is proven',
-  EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+SELECT pg_temp.expect('proof: once every proving test passes, the criterion is proven',
+  EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}')));
 ROLLBACK;
 
 -- ---------------------------------------------------------------------------
@@ -301,6 +304,7 @@ INSERT INTO nodes(id, graph, kind, title, payload) VALUES
  ('00000000-0000-0000-0000-000000000002','prd','job','Show receipt','{}'),
  ('00000000-0000-0000-0000-000000000061','prd','criterion','A card payment succeeds','{}'),
  ('00000000-0000-0000-0000-000000000062','prd','criterion','A receipt is shown','{}'),
+ ('00000000-0000-0000-0000-000000000081','prd','done_when','A customer can pay and see a receipt','{}'),
  ('00000000-0000-0000-0000-000000000021','exploration','intent','build payment','{}'),
  ('00000000-0000-0000-0000-000000000022','exploration','intent','build receipt','{}'),
  ('00000000-0000-0000-0000-000000000051','enterprise','requirement','No secrets in logs','{"applies_to":"all"}'),
@@ -320,6 +324,8 @@ INSERT INTO nodes(id, graph, kind, title, payload) VALUES
  ('00000000-0000-0000-0000-000000000015','exploration','test','imports are standard','{}');
 INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000061','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000081','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000062','00000000-0000-0000-0000-000000000081','serves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000062','pursues'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
@@ -335,26 +341,26 @@ INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true);
 
-SELECT pg_temp.expect('sources: makeup is computed from content: checkable, guidance, empty; no flag',
-  (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'checkable'
-  AND (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000054') = 'guidance'
-  AND (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000056') = 'empty');
+SELECT pg_temp.expect('mandates: makeup is computed from content: checkable, guidance, empty; no flag',
+  (SELECT makeup FROM mandate_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'checkable'
+  AND (SELECT makeup FROM mandate_makeup WHERE id = '00000000-0000-0000-0000-000000000054') = 'guidance'
+  AND (SELECT makeup FROM mandate_makeup WHERE id = '00000000-0000-0000-0000-000000000056') = 'empty');
 INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000057','00000000-0000-0000-0000-000000000053','part_of');
-SELECT pg_temp.expect('sources: criteria and concepts together are partly checkable',
-  (SELECT makeup FROM source_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'partly');
-SELECT pg_temp.expect('sources: scope rule finds every job and source pair to attach; decisions made only of concepts are left out',
-  (SELECT count(*) FROM unattached_sources()) = 5
-  AND EXISTS (SELECT 1 FROM unattached_sources() WHERE job_id = '00000000-0000-0000-0000-000000000001' AND source_id = '00000000-0000-0000-0000-000000000052')
-  AND NOT EXISTS (SELECT 1 FROM unattached_sources() WHERE job_id = '00000000-0000-0000-0000-000000000002' AND source_id = '00000000-0000-0000-0000-000000000052')
-  AND NOT EXISTS (SELECT 1 FROM unattached_sources() WHERE source_id IN ('00000000-0000-0000-0000-000000000054','00000000-0000-0000-0000-000000000056')));
+SELECT pg_temp.expect('mandates: criteria and concepts together are partly checkable',
+  (SELECT makeup FROM mandate_makeup WHERE id = '00000000-0000-0000-0000-000000000053') = 'partly');
+SELECT pg_temp.expect('mandates: scope rule finds every criterion and mandate pair to attach; decisions made only of concepts are left out',
+  (SELECT count(*) FROM unattached_mandates()) = 5
+  AND EXISTS (SELECT 1 FROM unattached_mandates() WHERE criterion_id = '00000000-0000-0000-0000-000000000061' AND mandate_id = '00000000-0000-0000-0000-000000000052')
+  AND NOT EXISTS (SELECT 1 FROM unattached_mandates() WHERE criterion_id = '00000000-0000-0000-0000-000000000062' AND mandate_id = '00000000-0000-0000-0000-000000000052')
+  AND NOT EXISTS (SELECT 1 FROM unattached_mandates() WHERE mandate_id IN ('00000000-0000-0000-0000-000000000054','00000000-0000-0000-0000-000000000056')));
 INSERT INTO edges(id, src, dst, kind)
-  SELECT gen_random_uuid(), job_id, source_id, 'inherits' FROM unattached_sources();
-SELECT pg_temp.expect('sources: once attached, nothing is left unattached',
-  NOT EXISTS (SELECT 1 FROM unattached_sources()));
-SELECT pg_temp.expect('sources: an inherited source no criterion serves keeps the job unproven',
-  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}'))
-  AND (SELECT status FROM source_status('{integration}') WHERE source_id = '00000000-0000-0000-0000-000000000051') = 'unserved');
+  SELECT gen_random_uuid(), criterion_id, mandate_id, 'inherits' FROM unattached_mandates();
+SELECT pg_temp.expect('mandates: once attached, nothing is left unattached',
+  NOT EXISTS (SELECT 1 FROM unattached_mandates()));
+SELECT pg_temp.expect('mandates: an inherited mandate no criterion serves keeps the criterion unproven',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) IS NULL
+  AND (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000051') = 'unserved');
 
 INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000051','serves'),
@@ -364,26 +370,26 @@ INSERT INTO edges(id, src, dst, kind) VALUES
 INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','integration',true),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000015','integration',true);
-SELECT pg_temp.expect('sources: a job is proven once every source it inherits is met through its criteria',
-  (SELECT array_agg(id) FROM proven_job_ids('{integration}') p(id)) = ARRAY['00000000-0000-0000-0000-000000000002'::uuid]);
-SELECT pg_temp.expect('sources: four of five inherited pairs have a source with a tested criterion',
-  (SELECT round(served_share, 2) FROM source_coverage) = 0.80);
+SELECT pg_temp.expect('mandates: a criterion is proven once every mandate it inherits is met through its criteria',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) = ARRAY['00000000-0000-0000-0000-000000000062'::uuid]);
+SELECT pg_temp.expect('mandates: four of five inherited pairs have a source with a tested criterion',
+  (SELECT round(served_share, 2) FROM mandate_coverage) = 0.80);
 
-INSERT INTO waivers(id, job_id, source_id, approved_by, reason, expires_at) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() - interval '1 day');
-SELECT pg_temp.expect('sources: an expired waiver does not count',
-  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000001'));
-INSERT INTO waivers(id, job_id, source_id, approved_by, reason, expires_at) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() + interval '30 days');
-SELECT pg_temp.expect('sources: an active waiver from the owner lets the job be proven',
-  (SELECT count(*) FROM proven_job_ids('{integration}')) = 2
-  AND (SELECT active_waivers FROM source_coverage) = 1);
+INSERT INTO waivers(id, criterion_id, mandate_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() - interval '1 day');
+SELECT pg_temp.expect('mandates: an expired waiver does not count',
+  NOT EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000061'));
+INSERT INTO waivers(id, criterion_id, mandate_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000052','secops','vault migration pending', now() + interval '30 days');
+SELECT pg_temp.expect('mandates: an active waiver from the owner lets the criterion be proven',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) = ARRAY['00000000-0000-0000-0000-000000000061'::uuid, '00000000-0000-0000-0000-000000000062'::uuid]
+  AND (SELECT active_waivers FROM mandate_coverage) = 1);
 
 INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000015','integration',false, now() + interval '1 minute');
-SELECT pg_temp.expect('sources: a failing test of a decision''s criterion unproves every job that inherits it',
-  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}'))
-  AND (SELECT status FROM source_status('{integration}') WHERE source_id = '00000000-0000-0000-0000-000000000053') = 'unmet');
+SELECT pg_temp.expect('mandates: a failing test of a decision''s criterion unproves every criterion that inherits it',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id) WHERE id IN ('00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000062')) IS NULL
+  AND (SELECT status FROM mandate_status('{integration}') WHERE mandate_id = '00000000-0000-0000-0000-000000000053') = 'unmet');
 ROLLBACK;
 
 -- ---------------------------------------------------------------------------
@@ -433,8 +439,8 @@ INSERT INTO evidence(id, test_node, check_type, passed) VALUES
 SELECT pg_temp.expect('tree: a criterion with every proving test passing is proven; one failing test unproves only its own',
   (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id))
   = ARRAY['00000000-0000-0000-0000-000000000121'::uuid, '00000000-0000-0000-0000-000000000123'::uuid]);
-SELECT pg_temp.expect('tree: a job is proven only when every criterion it pursues is; two jobs may pursue one criterion',
-  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+SELECT pg_temp.expect('tree: a job is not proven; two jobs may pursue one criterion, and none is delivered yet',
+  NOT EXISTS (SELECT 1 FROM delivered_job_ids()));
 SELECT pg_temp.expect('tree: line status: unmet, met, replaced by a later outcome',
   (SELECT array_agg(status ORDER BY done_when_id) FROM done_when_status('{integration}') WHERE outcome_id IS NOT NULL)
   = ARRAY['unmet', 'met', 'replaced']);
@@ -444,9 +450,8 @@ SELECT pg_temp.expect('tree: a test that proves no criterion is a gap',
   (SELECT array_agg(id) FROM tests_without_criteria) = ARRAY['00000000-0000-0000-0000-000000000144'::uuid]);
 
 UPDATE evidence SET passed = true WHERE NOT passed;
-SELECT pg_temp.expect('tree: once its tests pass, every job is proven and the outcome is met',
-  (SELECT count(*) FROM proven_job_ids('{integration}')) = 2
-  AND (SELECT array_agg(id) FROM met_outcome_ids('{integration}') m(id)) = ARRAY['00000000-0000-0000-0000-000000000101'::uuid]);
+SELECT pg_temp.expect('tree: once its tests pass, the outcome is met',
+  (SELECT array_agg(id) FROM met_outcome_ids('{integration}') m(id)) = ARRAY['00000000-0000-0000-0000-000000000101'::uuid]);
 
 -- Measures per outcome: its work is both jobs, the intents spawned for them, and their escalations.
 UPDATE nodes SET created_at = now() - interval '6 hours' WHERE id = '00000000-0000-0000-0000-000000000101';
@@ -487,9 +492,8 @@ INSERT INTO nodes(id, graph, kind, title) VALUES
  ('00000000-0000-0000-0000-000000000126','adr','concept','Keep modules small');
 INSERT INTO edges(id, src, dst, kind) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000133','00000000-0000-0000-0000-000000000126','pursues');
-SELECT pg_temp.expect('tree: a job may pursue a concept of a decision; with no criterion, it waits for a person',
-  (SELECT array_agg(id) FROM concept_only_jobs) = ARRAY['00000000-0000-0000-0000-000000000133'::uuid]
-  AND NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000133'));
+SELECT pg_temp.expect('tree: a job may pursue a concept of a decision; with no criterion, it is accepted by review',
+  (SELECT array_agg(id) FROM concept_only_jobs) = ARRAY['00000000-0000-0000-0000-000000000133'::uuid]);
 SELECT pg_temp.expect('tree: a criterion no test proves is a gap',
   (SELECT array_agg(id) FROM untested_criteria) = ARRAY['00000000-0000-0000-0000-000000000125'::uuid]);
 ROLLBACK;

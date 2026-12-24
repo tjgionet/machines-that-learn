@@ -93,7 +93,7 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 
 **E7. The loop persists within a budget.**
 - Find the budgets, turn caps, cost caps, deadlines, and escalation triggers. Confirm each trigger halts or escalates.
-- Check that cost is recorded per run, so cost per proven job can be computed.
+- Check that cost is recorded per run, so cost per delivered job can be computed.
 - In the sandbox, stop a run partway and resume it. Check that it continues from where it stopped.
 - fail: no budget, no cost record, runs stop after one pass regardless of results, runs continue past a conflict, or a stopped run starts over.
 
@@ -167,7 +167,7 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 - Take the inventory list of places where an LLM call makes or approves a decision. Compare each with the table in SPEC.md section 10.
 - For each decision the table assigns to code that an LLM makes instead, look for a recorded reason.
 - Check whether any path lets work reach the main branch on an LLM's approval alone.
-- Count LLM calls per proven job, if the workflow records calls.
+- Count LLM calls per delivered job, if the workflow records calls.
 - pass: every decision in the table is made by code, or has a recorded exception. partial: some unrecorded exceptions in scheduling or housekeeping. fail: an LLM decides completion, merging, permissions, or credentials, or alone approves work for the main branch.
 
 **V7. The agents themselves are versioned and evaluated.**

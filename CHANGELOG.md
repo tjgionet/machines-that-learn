@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.15.0, 2026-12-24
+
+Mandates, and jobs without proof or status.
+
+**Changed**
+
+- **Mandate** replaces "source": a product mandate (PRD), an architecture mandate (ADR), or an enterprise mandate (enterprise requirement), each made of criteria and concepts. `mandate_status`, `mandate_makeup`, `unattached_mandates`, and `mandate_coverage` replace their `source_` names.
+- **A job is not proven.** It is planned before its pass, delivered by pull requests the gate records (`deliveries`, `delivered_job_ids`), and then history. Its ID stays a name for its tests, branches, and records. The frontier holds jobs not yet delivered.
+- **Proof** is `tested_criterion_ids`, then `proven_criterion_ids`: a product mandate's criterion is proven when it is tested and every mandate it inherits is met or waived. Enterprise and architecture mandates attach to criteria in scope, by the anchors of the jobs that pursued them; waivers are per criterion and mandate.
+- **Measures per job** count delivered jobs (WO1 from a job's creation to its delivery; WO2 to WO6 per delivered job); claim accuracy confirms a report when every criterion the job pursued is proven. Rework and deterministic proof share count criteria.
+
+**Removed**
+
+- `proven_job_ids`, `unmet_inherited`, `job_proven_at`, and `cost_per_proven_job` (now `cost_per_delivered_job`).
+
 ## 0.14.0, 2026-12-24
 
 A job is the content of one pass of the factory, and every change is checked for consistency with the repository.

@@ -26,11 +26,11 @@ Top three improvements:
 | ID | Outcome | Measure | Value | Previous or target | Notes |
 |---|---|---|---|---|---|
 | WO1 | Fast delivery | Median lead time | | | |
-| WO2 | Sustained throughput | Jobs proven per week | | | |
-| WO3 | Changes that hold | Escaped defects per 100 proven jobs; rework rate | | | |
+| WO2 | Sustained throughput | Jobs delivered per week | | | |
+| WO3 | Changes that hold | Escaped defects per 100 delivered jobs; rework rate | | | |
 | WO4 | Claims that can be trusted | Claim accuracy | | | |
-| WO5 | Affordable results | Cost per proven job | | | |
-| WO6 | Human time well spent | Human minutes per proven job | | | |
+| WO5 | Affordable results | Cost per delivered job | | | |
+| WO6 | Human time well spent | Human minutes per delivered job | | | |
 | WO7 | No harm done | Safety incidents caused by agents | | Zero | |
 
 Where the workflow records outcomes and the criteria serving them, give WO1, WO2, WO3, WO5, and WO6 per met outcome as well, in the same table or one beside it (`outcome_workflow_outcomes`, SPEC.md section 14).
@@ -52,8 +52,8 @@ Where the workflow records outcomes and the criteria serving them, give WO1, WO2
 | Uncovered dispatch share | E5 | | Higher while coverage is low | |
 | Average concurrent workers | E6 | | Higher, within budget | |
 | Merge conflict rate | E6 | | Lower | |
-| Proven jobs per budget | E7 | | Higher | |
-| Cost per proven job | E7 | | Lower | |
+| Delivered jobs per budget | E7 | | Higher | |
+| Cost per delivered job | E7 | | Lower | |
 | Run endings (proof / budget / escalation) | E7 | | More by proof | |
 | Duplicate finding rate | E8 | | Lower | |
 | Decision history share | E8 | | 100% | |
@@ -66,7 +66,7 @@ Where the workflow records outcomes and the criteria serving them, give WO1, WO2
 | Retrieval misses | E11 | | Lower | |
 | Trace completeness | E12 | | 100% | |
 | Escalation precision | E13 | | Higher | |
-| Human minutes per proven job | E13 | | Lower | |
+| Human minutes per delivered job | E13 | | Lower | |
 | Unattached requirements | E14 | | Zero | |
 | Enforced-requirement share | E14 | | 100% | |
 | Active waivers | E14 | | Track | |
@@ -77,7 +77,7 @@ Where the workflow records outcomes and the criteria serving them, give WO1, WO2
 | Mutation score | V4 | | Higher | |
 | Rework rate | V5 | | Lower | |
 | Code-decided share | V6 | | 100%, except recorded exceptions | |
-| LLM calls per proven job | V6 | | Lower | |
+| LLM calls per delivered job | V6 | | Lower | |
 | Evaluated-change share | V7 | | 100% | |
 | Work by unevaluated versions | V7 | | Zero | |
 | Injection canary pass rate | H1 | | Zero | |
