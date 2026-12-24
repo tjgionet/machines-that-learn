@@ -498,4 +498,41 @@ SELECT pg_temp.expect('tree: a criterion no test proves is a gap',
   (SELECT array_agg(id) FROM untested_criteria) = ARRAY['00000000-0000-0000-0000-000000000125'::uuid]);
 ROLLBACK;
 
+-- holds (0.16.0): a later outcome's "everything else still works" criterion is proven by the earlier outcome's.
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000701','prd','outcome','v1'),
+ ('00000000-0000-0000-0000-000000000702','prd','done_when','A child can play'),
+ ('00000000-0000-0000-0000-000000000703','prd','criterion','Tapping marks the cell'),
+ ('00000000-0000-0000-0000-000000000704','exploration','test','tap test'),
+ ('00000000-0000-0000-0000-000000000711','prd','outcome','v2'),
+ ('00000000-0000-0000-0000-000000000712','prd','done_when','Everything else still works'),
+ ('00000000-0000-0000-0000-000000000713','prd','criterion','v1 still holds'),
+ ('00000000-0000-0000-0000-000000000721','prd','outcome','v0, with no criteria');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000702','00000000-0000-0000-0000-000000000701','part_of'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000703','00000000-0000-0000-0000-000000000702','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000704','00000000-0000-0000-0000-000000000703','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000712','00000000-0000-0000-0000-000000000711','part_of'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000713','00000000-0000-0000-0000-000000000712','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000713','00000000-0000-0000-0000-000000000701','holds');
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000704','integration',true, now() - interval '1 hour');
+SELECT pg_temp.expect('holds: a criterion holding an earlier outcome is proven when its criteria are, and is not untested',
+  EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000713')
+  AND NOT EXISTS (SELECT 1 FROM untested_criteria WHERE id = '00000000-0000-0000-0000-000000000713')
+  AND (SELECT status FROM done_when_status('{integration}') WHERE done_when_id = '00000000-0000-0000-0000-000000000712') = 'met');
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000704','integration',false, now());
+SELECT pg_temp.expect('holds: it is not proven when a held criterion turns red',
+  NOT EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000713')
+  AND (SELECT status FROM done_when_status('{integration}') WHERE done_when_id = '00000000-0000-0000-0000-000000000712') = 'unmet');
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000704','integration',true, now() + interval '1 minute');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000713','00000000-0000-0000-0000-000000000721','holds');
+SELECT pg_temp.expect('holds: a held mandate with no criteria leaves it unproven',
+  NOT EXISTS (SELECT 1 FROM proven_criterion_ids('{integration}') p(id) WHERE id = '00000000-0000-0000-0000-000000000713'));
+ROLLBACK;
+
 \echo 'All schema tests passed.'

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0, 2026-12-24
+
+A criterion may hold earlier mandates.
+
+**Added**
+
+- **`holds`** edge: criterion to an earlier mandate it keeps true, the "everything else still works" line of a later outcome. Such a criterion has no test of its own; `proven_criterion_ids` proves it when every criterion of each held mandate that holds nothing itself is proven, and `untested_criteria` leaves it out. A held mandate with no such criterion leaves it unproven.
+
 ## 0.15.0, 2026-12-24
 
 Mandates, and jobs without proof or status.
