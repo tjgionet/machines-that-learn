@@ -498,4 +498,31 @@ SELECT pg_temp.expect('tree: a criterion no test proves is a gap',
   (SELECT array_agg(id) FROM untested_criteria) = ARRAY['00000000-0000-0000-0000-000000000125'::uuid]);
 ROLLBACK;
 
+-- 0.18.0: a criterion passes when all its tests pass; a test with no run of a required check has not passed it.
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000801','prd','criterion','Win detected on any line'),
+ ('00000000-0000-0000-0000-000000000802','exploration','test','row test'),
+ ('00000000-0000-0000-0000-000000000803','exploration','test','column test');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000802','00000000-0000-0000-0000-000000000801','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000803','00000000-0000-0000-0000-000000000801','proves');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000802','integration',true);
+SELECT pg_temp.expect('all tests pass: a test with no run holds its criterion back',
+  NOT EXISTS (SELECT 1 FROM tested_criterion_ids('{integration}') t(id) WHERE id = '00000000-0000-0000-0000-000000000801'));
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000803','integration',true);
+SELECT pg_temp.expect('all tests pass: once every test has passed, the criterion is tested',
+  EXISTS (SELECT 1 FROM tested_criterion_ids('{integration}') t(id) WHERE id = '00000000-0000-0000-0000-000000000801'));
+UPDATE nodes SET status = 'superseded' WHERE id = '00000000-0000-0000-0000-000000000803';
+INSERT INTO nodes(id, graph, kind, title) VALUES ('00000000-0000-0000-0000-000000000804','exploration','test','diagonal test');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000804','00000000-0000-0000-0000-000000000801','proves');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000804','integration',false);
+SELECT pg_temp.expect('all tests pass: one failing test fails it; a superseded test does not count',
+  NOT EXISTS (SELECT 1 FROM tested_criterion_ids('{integration}') t(id) WHERE id = '00000000-0000-0000-0000-000000000801'));
+ROLLBACK;
+
 \echo 'All schema tests passed.'
