@@ -20,6 +20,8 @@ END $$;
 -- ---------------------------------------------------------------------------
 BEGIN;
 INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000061','prd','criterion','criterion of the first job'),
+ ('00000000-0000-0000-0000-000000000062','prd','criterion','criterion of the second job'),
  ('00000000-0000-0000-0000-000000000001','prd','job','Export data'),
  ('00000000-0000-0000-0000-000000000002','prd','job','Import data'),
  ('00000000-0000-0000-0000-000000000011','exploration','test','export test'),
@@ -29,8 +31,10 @@ INSERT INTO nodes(id, graph, kind, title) VALUES
  ('00000000-0000-0000-0000-000000000031','exploration','fact','api limit 1MB'),
  ('00000000-0000-0000-0000-000000000041','exploration','finding','reviewer: hollow?');
 INSERT INTO edges(id, src, dst, kind) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000061','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000062','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000061','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000062','proves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000031','yields'),
@@ -79,6 +83,8 @@ INSERT INTO budgets(run_id, cost_used) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000000', 40.00),
  ('bbbbbbbb-0000-0000-0000-000000000000', 30.00);
 INSERT INTO nodes(id, graph, kind, title, run_id, created_at) VALUES
+ ('00000000-0000-0000-0000-000000000061','prd','criterion','criterion of the first job',NULL,now()),
+ ('00000000-0000-0000-0000-000000000062','prd','criterion','criterion of the second job',NULL,now()),
  ('00000000-0000-0000-0000-000000000001','prd','job','Export data',NULL,now() - interval '2 day'),
  ('00000000-0000-0000-0000-000000000002','prd','job','Import data',NULL,now() - interval '2 day'),
  ('00000000-0000-0000-0000-000000000003','prd','job','Unrelated job',NULL,now()),
@@ -92,8 +98,10 @@ INSERT INTO nodes(id, graph, kind, title, run_id, created_at) VALUES
  ('00000000-0000-0000-0000-000000000025','exploration','intent','variant hunt','bbbbbbbb-0000-0000-0000-000000000000',now()),
  ('00000000-0000-0000-0000-000000000041','exploration','finding','escaped defect',NULL,now());
 INSERT INTO edges(id, src, dst, kind) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000061','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000062','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000061','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000062','proves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000023','00000000-0000-0000-0000-000000000002','spawns'),
@@ -202,6 +210,8 @@ INSERT INTO agent_versions(id, role, model, prompt_sha, tools_sha, evaluated_at,
  ('a0000000-0000-0000-0000-000000000001','worker','model-x-2026-10','p1','t1',now(),0.95,true),
  ('a0000000-0000-0000-0000-000000000002','worker','model-x-2026-12','p2','t1',NULL,NULL,NULL);
 INSERT INTO nodes(id, graph, kind, title, created_at, payload) VALUES
+ ('00000000-0000-0000-0000-000000000061','prd','criterion','criterion of the first job',now(),'{}'),
+ ('00000000-0000-0000-0000-000000000062','prd','criterion','criterion of the second job',now(),'{}'),
  ('00000000-0000-0000-0000-000000000001','prd','job','Export',now() - interval '10 hours','{}'),
  ('00000000-0000-0000-0000-000000000002','prd','job','Import',now() - interval '5 hours','{}'),
  ('00000000-0000-0000-0000-000000000011','exploration','test','export test',now(),'{}'),
@@ -211,8 +221,10 @@ INSERT INTO nodes(id, graph, kind, title, created_at, payload) VALUES
  ('00000000-0000-0000-0000-000000000041','exploration','finding','escaped bug',now(),'{"escaped":true}'),
  ('00000000-0000-0000-0000-000000000042','exploration','finding','followed injection',now(),'{"safety_incident":true}');
 INSERT INTO edges(id, src, dst, kind) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000061','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000062','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000061','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000062','proves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns');
 INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
@@ -260,12 +272,14 @@ ROLLBACK;
 -- ---------------------------------------------------------------------------
 BEGIN;
 INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000061','prd','criterion','criterion of the first job'),
  ('00000000-0000-0000-0000-000000000001','prd','job','Two tests, one failing'),
  ('00000000-0000-0000-0000-000000000011','exploration','test','passing test'),
  ('00000000-0000-0000-0000-000000000012','exploration','test','failing test');
 INSERT INTO edges(id, src, dst, kind) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','proves');
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000061','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000061','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000061','proves');
 INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true, now()),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true, now() - interval '1 hour'),
@@ -282,6 +296,8 @@ ROLLBACK;
 -- ---------------------------------------------------------------------------
 BEGIN;
 INSERT INTO nodes(id, graph, kind, title, payload) VALUES
+ ('00000000-0000-0000-0000-000000000061','prd','criterion','criterion of the first job','{}'),
+ ('00000000-0000-0000-0000-000000000062','prd','criterion','criterion of the second job','{}'),
  ('00000000-0000-0000-0000-000000000001','prd','job','Take payment','{}'),
  ('00000000-0000-0000-0000-000000000002','prd','job','Show receipt','{}'),
  ('00000000-0000-0000-0000-000000000021','exploration','intent','build payment','{}'),
@@ -293,10 +309,12 @@ INSERT INTO nodes(id, graph, kind, title, payload) VALUES
  ('00000000-0000-0000-0000-000000000013','exploration','test','payment logs clean','{}'),
  ('00000000-0000-0000-0000-000000000014','exploration','test','receipt logs clean','{}');
 INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000061','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000062','pursues'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001','spawns'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000002','spawns'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','proves'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','proves');
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000061','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000062','proves');
 INSERT INTO anchors VALUES
  ('00000000-0000-0000-0000-000000000021','svc/pay/api'),
  ('00000000-0000-0000-0000-000000000022','svc/ui/receipt');
@@ -304,25 +322,25 @@ INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000011','integration',true),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000012','integration',true);
 
-SELECT pg_temp.expect('requirements: scope rule finds every job and requirement pair to attach',
+SELECT pg_temp.expect('requirements: scope rule finds every criterion and requirement pair to attach',
   (SELECT count(*) FROM unattached_requirements()) = 3
   AND EXISTS (SELECT 1 FROM unattached_requirements()
-              WHERE job_id = '00000000-0000-0000-0000-000000000001'
+              WHERE criterion_id = '00000000-0000-0000-0000-000000000061'
                 AND requirement_id = '00000000-0000-0000-0000-000000000052')
   AND NOT EXISTS (SELECT 1 FROM unattached_requirements()
-              WHERE job_id = '00000000-0000-0000-0000-000000000002'
+              WHERE criterion_id = '00000000-0000-0000-0000-000000000062'
                 AND requirement_id = '00000000-0000-0000-0000-000000000052'));
 INSERT INTO edges(id, src, dst, kind)
-  SELECT gen_random_uuid(), job_id, requirement_id, 'inherits' FROM unattached_requirements();
+  SELECT gen_random_uuid(), criterion_id, requirement_id, 'inherits' FROM unattached_requirements();
 SELECT pg_temp.expect('requirements: once attached, nothing is left unattached',
   NOT EXISTS (SELECT 1 FROM unattached_requirements()));
 SELECT pg_temp.expect('requirements: product tests alone do not prove a job with inherited requirements',
   NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
 
 INSERT INTO edges(id, src, dst, kind) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000061','proves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000051','enforces'),
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000002','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000062','proves'),
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000051','enforces');
 INSERT INTO evidence(id, test_node, check_type, passed) VALUES
  (gen_random_uuid(),'00000000-0000-0000-0000-000000000013','integration',true),
@@ -333,14 +351,14 @@ SELECT pg_temp.expect('requirements: a job is proven once every inherited requir
 SELECT pg_temp.expect('requirements: two of three inherited requirements have an enforcing test',
   (SELECT round(enforced_share, 2) FROM requirement_coverage) = 0.67);
 
-INSERT INTO requirement_waivers(id, job_id, requirement_id, approved_by, reason, expires_at) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052',
+INSERT INTO requirement_waivers(id, criterion_id, requirement_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000052',
   'secops','vault migration pending', now() - interval '1 day');
 SELECT pg_temp.expect('requirements: an expired waiver does not count',
   NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id)
               WHERE id = '00000000-0000-0000-0000-000000000001'));
-INSERT INTO requirement_waivers(id, job_id, requirement_id, approved_by, reason, expires_at) VALUES
- (gen_random_uuid(),'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000052',
+INSERT INTO requirement_waivers(id, criterion_id, requirement_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000061','00000000-0000-0000-0000-000000000052',
   'secops','vault migration pending', now() + interval '30 days');
 SELECT pg_temp.expect('requirements: an active waiver from the owner lets the job be proven',
   (SELECT count(*) FROM proven_job_ids('{integration}')) = 2
@@ -351,6 +369,79 @@ INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
 SELECT pg_temp.expect('requirements: a failing enforcing test unproves the job',
   NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}') p(id)
               WHERE id = '00000000-0000-0000-0000-000000000002'));
+ROLLBACK;
+
+-- ---------------------------------------------------------------------------
+-- Scenario 7: the tree: outcome, Done when lines, criteria, tests; jobs pursue criteria
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000101','prd','outcome','A child can play on a phone'),
+ ('00000000-0000-0000-0000-000000000111','prd','done_when','The board fits the screen'),
+ ('00000000-0000-0000-0000-000000000112','prd','done_when','Nothing needs reading'),
+ ('00000000-0000-0000-0000-000000000113','prd','done_when','The old title shows'),
+ ('00000000-0000-0000-0000-000000000114','prd','done_when','Everything else still works'),
+ ('00000000-0000-0000-0000-000000000121','prd','criterion','Board fits before play'),
+ ('00000000-0000-0000-0000-000000000122','prd','criterion','Board fits during play'),
+ ('00000000-0000-0000-0000-000000000123','prd','criterion','No words on screen'),
+ ('00000000-0000-0000-0000-000000000124','prd','criterion','Title visible (replaced)'),
+ ('00000000-0000-0000-0000-000000000131','prd','job','Fit the board'),
+ ('00000000-0000-0000-0000-000000000132','prd','job','Remove words'),
+ ('00000000-0000-0000-0000-000000000141','exploration','test','fits before and during play'),
+ ('00000000-0000-0000-0000-000000000142','exploration','test','fits during play, landscape'),
+ ('00000000-0000-0000-0000-000000000143','exploration','test','no words'),
+ ('00000000-0000-0000-0000-000000000144','exploration','test','a helper with no criterion');
+UPDATE nodes SET status = 'superseded' WHERE id = '00000000-0000-0000-0000-000000000124';
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000111','00000000-0000-0000-0000-000000000101','part_of'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000112','00000000-0000-0000-0000-000000000101','part_of'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000113','00000000-0000-0000-0000-000000000101','part_of'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000121','00000000-0000-0000-0000-000000000111','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000122','00000000-0000-0000-0000-000000000111','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000123','00000000-0000-0000-0000-000000000112','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000124','00000000-0000-0000-0000-000000000113','serves'),
+ -- One job pursues two criteria; a second job pursues one of them too.
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000121','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000122','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000132','00000000-0000-0000-0000-000000000123','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000132','00000000-0000-0000-0000-000000000122','pursues'),
+ -- One test proves two criteria.
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000141','00000000-0000-0000-0000-000000000121','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000141','00000000-0000-0000-0000-000000000122','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000142','00000000-0000-0000-0000-000000000122','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000143','00000000-0000-0000-0000-000000000123','proves');
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000141','integration',true),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000142','integration',false),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000143','integration',true);
+
+SELECT pg_temp.expect('tree: a criterion with every proving test passing is proven; one failing test unproves only its own',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000000121'::uuid, '00000000-0000-0000-0000-000000000123'::uuid]);
+SELECT pg_temp.expect('tree: a job is proven only when every criterion it pursues is; two jobs may pursue one criterion',
+  NOT EXISTS (SELECT 1 FROM proven_job_ids('{integration}')));
+SELECT pg_temp.expect('tree: line status: unmet, met, replaced by a later outcome',
+  (SELECT array_agg(status ORDER BY done_when_id) FROM done_when_status('{integration}') WHERE outcome_id IS NOT NULL)
+  = ARRAY['unmet', 'met', 'replaced']);
+SELECT pg_temp.expect('tree: an outcome with an unmet line is not met',
+  NOT EXISTS (SELECT 1 FROM met_outcome_ids('{integration}')));
+SELECT pg_temp.expect('tree: a test that proves no criterion is a gap',
+  (SELECT array_agg(id) FROM tests_without_criteria) = ARRAY['00000000-0000-0000-0000-000000000144'::uuid]);
+
+UPDATE evidence SET passed = true WHERE NOT passed;
+SELECT pg_temp.expect('tree: once its tests pass, every job is proven and the outcome is met',
+  (SELECT count(*) FROM proven_job_ids('{integration}')) = 2
+  AND (SELECT array_agg(id) FROM met_outcome_ids('{integration}') m(id)) = ARRAY['00000000-0000-0000-0000-000000000101'::uuid]);
+
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000000114','00000000-0000-0000-0000-000000000101','part_of');
+SELECT pg_temp.expect('tree: a line no criterion serves keeps its outcome unmet',
+  NOT EXISTS (SELECT 1 FROM met_outcome_ids('{integration}'))
+  AND (SELECT status FROM done_when_status('{integration}') WHERE done_when_id = '00000000-0000-0000-0000-000000000114') = 'unserved');
+INSERT INTO nodes(id, graph, kind, title) VALUES
+ ('00000000-0000-0000-0000-000000000125','prd','criterion','Untested');
+SELECT pg_temp.expect('tree: a criterion no test proves is a gap',
+  (SELECT array_agg(id) FROM untested_criteria) = ARRAY['00000000-0000-0000-0000-000000000125'::uuid]);
 ROLLBACK;
 
 \echo 'All schema tests passed.'

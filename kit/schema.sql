@@ -14,7 +14,7 @@ CREATE TABLE nodes (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   version     INT NOT NULL DEFAULT 1,
   CHECK (
-    (graph = 'prd' AND kind IN ('persona', 'job', 'outcome')) OR
+    (graph = 'prd' AND kind IN ('persona', 'outcome', 'done_when', 'criterion', 'job')) OR
     (graph = 'adr' AND kind IN ('decision', 'constraint')) OR
     (graph = 'enterprise' AND kind = 'requirement') OR
     (graph = 'exploration' AND kind IN ('intent', 'fact', 'finding', 'hint', 'test', 'digest'))
@@ -28,7 +28,8 @@ CREATE TABLE edges (
   kind        TEXT NOT NULL CHECK (kind IN (
                 'spawns', 'proves', 'requires', 'constrains',
                 'challenges', 'supersedes', 'derived_from', 'yields', 'uses',
-                'triggers', 'variant_of', 'inherits', 'enforces')),
+                'triggers', 'variant_of', 'inherits', 'enforces',
+                'part_of', 'serves', 'pursues')),
   created_by  TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -81,11 +82,11 @@ CREATE TABLE evidence (
 );
 CREATE INDEX evidence_latest ON evidence (test_node, check_type, run_at DESC);
 
--- Enterprise requirement waivers (SPEC.md section 6, E14). One job, one requirement, approved by the
--- requirement's owner, with an expiry. An expired waiver no longer counts, so the job is unproven again.
+-- Enterprise requirement waivers (SPEC.md section 6, E14). One criterion, one requirement, approved by the
+-- requirement's owner, with an expiry. An expired waiver no longer counts, so the criterion is unproven again.
 CREATE TABLE requirement_waivers (
   id              UUID PRIMARY KEY,
-  job_id          UUID NOT NULL REFERENCES nodes(id),
+  criterion_id    UUID NOT NULL REFERENCES nodes(id),
   requirement_id  UUID NOT NULL REFERENCES nodes(id),
   approved_by     TEXT NOT NULL,             -- the requirement's owner
   reason          TEXT NOT NULL,
@@ -112,65 +113,133 @@ SELECT DISTINCT ON (ev.test_node, ev.check_type)
 FROM evidence ev
 ORDER BY ev.test_node, ev.check_type, ev.run_at DESC;
 
--- Proof (SPEC.md section 7). Returns the ids of jobs proven under the given required check types.
+-- Proof (SPEC.md section 7). A criterion is what is proven. Returns the ids of the criteria, not superseded,
+-- proven under the given required check types.
+-- Example call: SELECT * FROM proven_criterion_ids('{integration,mutation,review}');
+CREATE FUNCTION proven_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT c.id
+  FROM nodes c
+  WHERE c.graph = 'prd' AND c.kind = 'criterion' AND c.status <> 'superseded'
+    AND NOT EXISTS (
+      SELECT 1 FROM edges ch JOIN nodes f ON f.id = ch.src
+      WHERE ch.kind = 'challenges' AND ch.dst = c.id AND f.status = 'open')
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest(required_checks) AS rq(check_type)
+      WHERE NOT EXISTS (
+          SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
+          WHERE p.kind = 'proves' AND p.dst = c.id
+            AND l.check_type = rq.check_type AND l.passed)
+        OR EXISTS (
+          SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
+          WHERE p.kind = 'proves' AND p.dst = c.id
+            AND l.check_type = rq.check_type AND NOT l.passed))
+    -- Every inherited enterprise requirement (E14), unless waived, has a passing enforcing test and no failing one.
+    AND NOT EXISTS (
+      SELECT 1 FROM edges h JOIN nodes r ON r.id = h.dst
+      WHERE h.kind = 'inherits' AND h.src = c.id AND r.status <> 'superseded'
+        AND NOT EXISTS (
+          SELECT 1 FROM requirement_waivers w
+          WHERE w.criterion_id = c.id AND w.requirement_id = r.id AND w.expires_at > now())
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM edges p
+            JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = r.id
+            JOIN latest_test_check l ON l.test_node = p.src
+            WHERE p.kind = 'proves' AND p.dst = c.id AND l.passed)
+          OR EXISTS (
+            SELECT 1 FROM edges p
+            JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = r.id
+            JOIN latest_test_check l ON l.test_node = p.src
+            WHERE p.kind = 'proves' AND p.dst = c.id AND NOT l.passed)));
+$$;
+
+-- A job is a tranche of work in pursuit of one or more criteria. It is proven when it pursues at least one
+-- criterion, every criterion it pursues that is not superseded is proven, and no challenge on the job is open.
 -- Example call: SELECT * FROM proven_job_ids('{integration,mutation,review}');
 CREATE FUNCTION proven_job_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
   SELECT j.id
   FROM nodes j
   WHERE j.graph = 'prd' AND j.kind = 'job'
+    AND EXISTS (
+      SELECT 1 FROM edges u JOIN nodes c ON c.id = u.dst
+      WHERE u.kind = 'pursues' AND u.src = j.id AND c.status <> 'superseded')
     AND NOT EXISTS (
-      SELECT 1 FROM edges c JOIN nodes r ON r.id = c.src
-      WHERE c.kind = 'challenges' AND c.dst = j.id AND r.status = 'open')
+      SELECT 1 FROM edges ch JOIN nodes f ON f.id = ch.src
+      WHERE ch.kind = 'challenges' AND ch.dst = j.id AND f.status = 'open')
     AND NOT EXISTS (
-      SELECT 1 FROM unnest(required_checks) AS rq(check_type)
-      WHERE NOT EXISTS (
-          SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
-          WHERE p.kind = 'proves' AND p.dst = j.id
-            AND l.check_type = rq.check_type AND l.passed)
-        OR EXISTS (
-          SELECT 1 FROM edges p JOIN latest_test_check l ON l.test_node = p.src
-          WHERE p.kind = 'proves' AND p.dst = j.id
-            AND l.check_type = rq.check_type AND NOT l.passed))
-    -- Every inherited enterprise requirement (E14), unless waived, has a passing enforcing test and no failing one.
-    AND NOT EXISTS (
-      SELECT 1 FROM edges h JOIN nodes r ON r.id = h.dst
-      WHERE h.kind = 'inherits' AND h.src = j.id AND r.status <> 'superseded'
-        AND NOT EXISTS (
-          SELECT 1 FROM requirement_waivers w
-          WHERE w.job_id = j.id AND w.requirement_id = r.id AND w.expires_at > now())
-        AND (
-          NOT EXISTS (
-            SELECT 1 FROM edges p
-            JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = r.id
-            JOIN latest_test_check l ON l.test_node = p.src
-            WHERE p.kind = 'proves' AND p.dst = j.id AND l.passed)
-          OR EXISTS (
-            SELECT 1 FROM edges p
-            JOIN edges e ON e.src = p.src AND e.kind = 'enforces' AND e.dst = r.id
-            JOIN latest_test_check l ON l.test_node = p.src
-            WHERE p.kind = 'proves' AND p.dst = j.id AND NOT l.passed)));
+      SELECT 1 FROM edges u JOIN nodes c ON c.id = u.dst
+      WHERE u.kind = 'pursues' AND u.src = j.id AND c.status <> 'superseded'
+        AND c.id NOT IN (SELECT proven_criterion_ids(required_checks)));
 $$;
 
--- Enterprise requirements in scope for a job but not yet attached (E14). Code attaches each pair returned
--- with an `inherits` edge; the count is a measure whose target is zero.
--- A requirement's scope is payload->>'applies_to': 'all', or an asset prefix matched against the anchors
--- of the job and of the intents spawned for it.
-CREATE FUNCTION unattached_requirements()
-RETURNS TABLE (job_id UUID, requirement_id UUID)
+-- A line of an outcome's Done when is met when at least one criterion that is not superseded serves it, and every
+-- such criterion is proven. A line whose every criterion is superseded was answered by a later outcome: it is
+-- replaced, not met, and does not hold its outcome back. An outcome is met when it has a line and every line that
+-- is not replaced is met. The product is complete when every required outcome is met.
+-- Example call: SELECT * FROM met_outcome_ids('{integration,mutation,review}');
+CREATE FUNCTION done_when_status(required_checks TEXT[])
+RETURNS TABLE (done_when_id UUID, outcome_id UUID, status TEXT)
 LANGUAGE sql STABLE AS $$
-  SELECT j.id, r.id
-  FROM nodes j CROSS JOIN nodes r
-  WHERE j.graph = 'prd' AND j.kind = 'job'
+  SELECT d.id, o.dst,
+    CASE
+      WHEN NOT EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.dst = d.id) THEN 'unserved'
+      WHEN NOT EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
+                       WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded') THEN 'replaced'
+      WHEN EXISTS (SELECT 1 FROM edges s JOIN nodes c ON c.id = s.src
+                   WHERE s.kind = 'serves' AND s.dst = d.id AND c.status <> 'superseded'
+                     AND c.id NOT IN (SELECT proven_criterion_ids(required_checks))) THEN 'unmet'
+      ELSE 'met'
+    END
+  FROM nodes d
+  LEFT JOIN edges o ON o.src = d.id AND o.kind = 'part_of'
+  WHERE d.graph = 'prd' AND d.kind = 'done_when';
+$$;
+
+CREATE FUNCTION met_outcome_ids(required_checks TEXT[]) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT o.id
+  FROM nodes o
+  WHERE o.graph = 'prd' AND o.kind = 'outcome'
+    AND EXISTS (SELECT 1 FROM done_when_status(required_checks) d WHERE d.outcome_id = o.id)
+    AND NOT EXISTS (SELECT 1 FROM done_when_status(required_checks) d
+                    WHERE d.outcome_id = o.id AND d.status IN ('unserved', 'unmet'));
+$$;
+
+-- Gaps in the tree (SPEC.md section 6, E1): criteria that are not superseded with no test that proves them, and
+-- tests that prove no criterion. Each count is a measure whose target is zero.
+CREATE VIEW untested_criteria AS
+SELECT c.id FROM nodes c
+WHERE c.graph = 'prd' AND c.kind = 'criterion' AND c.status <> 'superseded'
+  AND NOT EXISTS (SELECT 1 FROM edges p WHERE p.kind = 'proves' AND p.dst = c.id);
+
+CREATE VIEW tests_without_criteria AS
+SELECT t.id FROM nodes t
+WHERE t.graph = 'exploration' AND t.kind = 'test' AND t.status <> 'superseded'
+  AND NOT EXISTS (SELECT 1 FROM edges p JOIN nodes c ON c.id = p.dst
+                  WHERE p.kind = 'proves' AND p.src = t.id AND c.kind = 'criterion');
+
+-- Enterprise requirements in scope for a criterion but not yet attached (E14). Code attaches each pair returned
+-- with an `inherits` edge; the count is a measure whose target is zero.
+-- A requirement's scope is payload->>'applies_to': 'all', or an asset prefix matched against the anchors of the
+-- jobs that pursue the criterion and of the intents spawned for them.
+CREATE FUNCTION unattached_requirements()
+RETURNS TABLE (criterion_id UUID, requirement_id UUID)
+LANGUAGE sql STABLE AS $$
+  SELECT c.id, r.id
+  FROM nodes c CROSS JOIN nodes r
+  WHERE c.graph = 'prd' AND c.kind = 'criterion' AND c.status <> 'superseded'
     AND r.graph = 'enterprise' AND r.kind = 'requirement' AND r.status <> 'superseded'
     AND (r.payload->>'applies_to' = 'all'
          OR EXISTS (
-           SELECT 1 FROM anchors a
-           WHERE (a.node_id = j.id
-                  OR a.node_id IN (SELECT src FROM edges WHERE kind = 'spawns' AND dst = j.id))
+           SELECT 1 FROM edges u JOIN anchors a
+             ON a.node_id = u.src
+             OR a.node_id IN (SELECT src FROM edges WHERE kind = 'spawns' AND dst = u.src)
+           WHERE u.kind = 'pursues' AND u.dst = c.id
              AND a.asset_ref LIKE (r.payload->>'applies_to') || '%'))
     AND NOT EXISTS (
-      SELECT 1 FROM edges h WHERE h.kind = 'inherits' AND h.src = j.id AND h.dst = r.id);
+      SELECT 1 FROM edges h WHERE h.kind = 'inherits' AND h.src = c.id AND h.dst = r.id);
 $$;
 
 -- Enforced-requirement share and active waivers (E14).
@@ -187,7 +256,8 @@ SELECT
             WHERE h.kind = 'inherits' AND r.status <> 'superseded'), 0) AS enforced_share,
   (SELECT count(*) FROM requirement_waivers WHERE expires_at > now()) AS active_waivers;
 
--- Frontier (SPEC.md section 3): jobs not yet proven that have no live claim on any intent spawned for them.
+-- Frontier (SPEC.md section 3): jobs not yet proven, that is with a criterion they pursue not yet proven, that
+-- have no live claim on any intent spawned for them.
 -- Example call: SELECT * FROM frontier('{integration,mutation,review}');
 CREATE FUNCTION frontier(required_checks TEXT[])
 RETURNS TABLE (id UUID, title TEXT)
