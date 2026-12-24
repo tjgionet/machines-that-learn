@@ -29,7 +29,7 @@ CREATE TABLE edges (
                 'spawns', 'proves', 'requires', 'constrains',
                 'challenges', 'supersedes', 'derived_from', 'yields', 'uses',
                 'triggers', 'variant_of', 'inherits',
-                'part_of', 'serves', 'pursues', 'holds')),
+                'part_of', 'serves', 'pursues')),
   created_by  TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -182,34 +182,14 @@ $$;
 -- Example call: SELECT * FROM proven_criterion_ids('{integration,mutation,review}');
 CREATE FUNCTION proven_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
-  WITH base AS (
-    SELECT t.id
-    FROM tested_criterion_ids(required_checks) t(id)
-    WHERE NOT EXISTS (
-      SELECT 1 FROM edges h
-      JOIN mandate_status(required_checks) m ON m.mandate_id = h.dst
-      WHERE h.kind = 'inherits' AND h.src = t.id AND m.status <> 'met'
-        AND NOT EXISTS (SELECT 1 FROM waivers w
-                        WHERE w.criterion_id = t.id AND w.mandate_id = h.dst AND w.expires_at > now()))),
-  -- A criterion that holds earlier mandates (an outcome's "everything else still works") has no test of its own:
-  -- each held mandate's criteria that hold nothing themselves, serving the mandate or one of its lines.
-  held AS (
-    SELECT h.src AS holder, h.dst AS mandate, c.id AS criterion
-    FROM edges h
-    JOIN edges s ON s.kind = 'serves'
-      AND (s.dst = h.dst OR s.dst IN (SELECT l.src FROM edges l WHERE l.kind = 'part_of' AND l.dst = h.dst))
-    JOIN nodes c ON c.id = s.src AND c.kind = 'criterion' AND c.status <> 'superseded'
-    WHERE h.kind = 'holds'
-      AND NOT EXISTS (SELECT 1 FROM edges x WHERE x.kind = 'holds' AND x.src = c.id))
-  SELECT id FROM base
-  UNION
-  SELECT h.src
-  FROM edges h JOIN nodes c ON c.id = h.src AND c.status <> 'superseded'
-  WHERE h.kind = 'holds'
-  GROUP BY h.src
-  HAVING bool_and(EXISTS (SELECT 1 FROM held x WHERE x.holder = h.src AND x.mandate = h.dst)
-                  AND NOT EXISTS (SELECT 1 FROM held x WHERE x.holder = h.src AND x.mandate = h.dst
-                                    AND x.criterion NOT IN (SELECT id FROM base)));
+  SELECT t.id
+  FROM tested_criterion_ids(required_checks) t(id)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM edges h
+    JOIN mandate_status(required_checks) m ON m.mandate_id = h.dst
+    WHERE h.kind = 'inherits' AND h.src = t.id AND m.status <> 'met'
+      AND NOT EXISTS (SELECT 1 FROM waivers w
+                      WHERE w.criterion_id = t.id AND w.mandate_id = h.dst AND w.expires_at > now()));
 $$;
 
 -- A job is delivered when the gate has merged its final pull request. A job is not proven: what it pursued is.
@@ -286,8 +266,7 @@ WHERE j.graph = 'prd' AND j.kind = 'job'
 CREATE VIEW untested_criteria AS
 SELECT c.id FROM nodes c
 WHERE c.kind = 'criterion' AND c.status <> 'superseded'
-  AND NOT EXISTS (SELECT 1 FROM edges p WHERE p.kind = 'proves' AND p.dst = c.id)
-  AND NOT EXISTS (SELECT 1 FROM edges h WHERE h.kind = 'holds' AND h.src = c.id);
+  AND NOT EXISTS (SELECT 1 FROM edges p WHERE p.kind = 'proves' AND p.dst = c.id);
 
 CREATE VIEW tests_without_criteria AS
 SELECT t.id FROM nodes t

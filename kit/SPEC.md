@@ -38,7 +38,6 @@ Edges are stored as src to dst:
 - `part_of`: done_when to outcome, or concept to its outcome, decision, or requirement.
 - `serves`: criterion to its mandate: a done_when line of a product mandate, an enterprise requirement, or an architecture decision. The criterion is one result the mandate needs.
 - `pursues`: job to a criterion or concept of any mandate. The job is work toward it. Several jobs may pursue one criterion, and one job may pursue several.
-- `holds`: criterion to an earlier mandate it keeps true, such as an outcome's "everything else still works". The criterion has no test of its own: it is proven when every criterion of each held mandate that holds nothing itself is proven.
 - `spawns`: intent to job. The intent was created to work on the job.
 - `proves`: test to criterion. The test checks the criterion.
 - `requires`: job to job. The source is not dispatched until the target is delivered.
@@ -181,12 +180,12 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion is tested when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A criterion that holds earlier mandates is proven when every criterion of each mandate it holds, other than those that themselves hold, is proven; a held mandate with no such criterion leaves it unproven. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion is tested when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; and no challenge on it is open. A criterion of a product mandate is proven when it is tested and every mandate it inherits is met, or waived for it; a criterion of a decision or requirement is proven when it is tested. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
 - **An architecture or enterprise mandate** with criteria is met when at least one criterion that is not superseded serves it and every such criterion is tested (`mandate_status`). One made only of concepts is guidance and holds nothing back.
-- **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap.
+- **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap. A line or criterion that only restates what the proof check already requires, such as "everything earlier still works", adds nothing a criterion could prove that the earlier mandates' own criteria do not: cull it rather than serve it. A regression check with substance of its own, such as earlier behavior under a new condition, is an ordinary criterion with tests.
 - **An outcome** is met when every one of its lines is met or replaced. The product is complete when every required outcome is met.
 - **A job** is not proven. It is delivered when the gate merges its final pull request (`delivered_job_ids`), and what it pursued is proven, or not, like everything else. A job that pursues only concepts is accepted by review: the reviewer reads its work against the concepts, and it is accepted with the reviewer's comments, unless a finding falls in one of the cases that go to a person (section 6, consistency of a change; see `concept_only_jobs` in `schema.sql`).
 
