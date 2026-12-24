@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0, 2026-12-24
+
+A job is the content of one pass of the factory, and every change is checked for consistency with the repository.
+
+**Changed**
+
+- **Jobs belong to no PRD.** A job pursues criteria or concepts of any source: an outcome, an architecture decision, or an enterprise requirement. One that pursues only concepts is accepted after review, and goes to a person only in the cases below (`concept_only_jobs`).
+- **Consistency of a change (section 6).** Code checks references, tables, cycles, makeup, and test links, and is required. A model reads the change against what it touches; a finding is a comment, and holds the change for a person in four cases: a defect in the project's intent, a change that cannot reach its outcome, a fix made hard for the next release, or a source that contradicts another live fact of the project.
+
 ## 0.13.0, 2026-12-24
 
 A source is made of criteria and concepts. No flag says whether it is checkable.

@@ -254,6 +254,14 @@ CROSS JOIN LATERAL (
   WHERE p.kind = 'part_of' AND p.dst = src.id) conc
 WHERE src.kind IN ('outcome', 'decision', 'requirement') AND src.status <> 'superseded';
 
+-- Jobs that pursue concepts and no criteria (SPEC.md section 7): no proof query can prove them; each is accepted
+-- after the reviewer reads it, and goes to a person only in the cases of SPEC.md section 6.
+CREATE VIEW concept_only_jobs AS
+SELECT j.id FROM nodes j
+WHERE j.graph = 'prd' AND j.kind = 'job'
+  AND EXISTS (SELECT 1 FROM edges u JOIN nodes k ON k.id = u.dst AND k.kind = 'concept' WHERE u.kind = 'pursues' AND u.src = j.id)
+  AND NOT EXISTS (SELECT 1 FROM edges u JOIN nodes c ON c.id = u.dst AND c.kind = 'criterion' WHERE u.kind = 'pursues' AND u.src = j.id);
+
 -- Gaps in the tree (SPEC.md section 6, E1): criteria that are not superseded with no test that proves them, and
 -- tests that prove no criterion. Each count is a measure whose target is zero.
 CREATE VIEW untested_criteria AS
