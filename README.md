@@ -66,7 +66,7 @@ Those are exactly the habits an AISDLC needs. This kit turns them into **7 workf
 
 ## How the loop works
 
-The reference design in `kit/SPEC.md` is a loop: outcomes become provable jobs, a coordinator dispatches small units of work with a lean brief, workers pull what else they need from shared memory, and nothing counts as done until code has checked the evidence.
+The reference design in `kit/SPEC.md` is a loop: outcomes become provable criteria, pursued by jobs, a coordinator dispatches small units of work with a lean brief, workers pull what else they need from shared memory, and nothing counts as done until code has checked the evidence.
 
 ```mermaid
 flowchart TB
@@ -157,12 +157,12 @@ Seven workflow outcomes describe what the whole workflow delivers. They move onl
 
 | | Outcome | Measure | Moved mostly by |
 |:--|:--|:--|:--|
-| **WO1** | **Fast delivery** | Median lead time from a job's creation to its proof | E2 · E3 · E5 · E6 · E9 · E11 |
-| **WO2** | **Sustained throughput** | Jobs proven per week | E3 · E6 · E7 · E9 |
-| **WO3** | **Changes that hold** | Escaped defects per 100 proven jobs · rework rate | V1–V5 · E10 · E14 |
+| **WO1** | **Fast delivery** | Median lead time from a job's creation to its proof; also per outcome, to its being met | E2 · E3 · E5 · E6 · E9 · E11 |
+| **WO2** | **Sustained throughput** | Jobs proven per week; also outcomes met per week | E3 · E6 · E7 · E9 |
+| **WO3** | **Changes that hold** | Escaped defects per 100 proven jobs · rework rate; also per 100 met outcomes | V1–V5 · E10 · E14 |
 | **WO4** | **Claims that can be trusted** | Share of agents' "done" reports that proof confirmed | V1 · V2 · V3 · V6 · V7 |
-| **WO5** | **Affordable results** | Cost per proven job | E7 · E11 · V6 |
-| **WO6** | **Human time well spent** | Human minutes per proven job | E13 · V6 |
+| **WO5** | **Affordable results** | Cost per proven job; also per met outcome | E7 · E11 · V6 |
+| **WO6** | **Human time well spent** | Human minutes per proven job; also per met outcome | E13 · V6 |
 | **WO7** | **No harm done** | Safety incidents caused by agents → **0** | H1–H4 · E14 |
 
 <br>
@@ -175,7 +175,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 
 | | Expectation | Ask | Track |
 |:--|:--|:--|:--|
-| **E1** | **Goals are provable** | Is every outcome broken into jobs with acceptance criteria and linked tests? | Linked-test share |
+| **E1** | **Goals are provable** | Is every line of every outcome's Done when served by acceptance criteria, each with linked tests, and does every job name the criteria it pursues? | Linked-test share |
 | **E2** | **Planning adapts to every result** | Does a planner choose the next step after each result, and do new findings trigger follow-up work at once? | Result-to-dispatch time · planner dispatch share · triggered follow-ups |
 | **E3** | **Work units are small, workers stateless** | Can a worker finish and prove one intent in a single claim, using only what the graph gives it? | Single-claim share |
 | **E4** | **Knowledge compounds** | Do later intents and later runs receive what earlier ones learned, with stale facts held back? | Fact reuse · cross-run reuse · rediscovered facts |
@@ -188,7 +188,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 | **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
 | **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per proven job |
-| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, with their own tests, so no job is proven without them? | Unattached requirements → **0** · enforced-requirement share · active waivers |
+| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable criterion automatically, with their own tests, so no criterion, and no job pursuing it, is proven without them? | Unattached requirements → **0** · enforced-requirement share · active waivers |
 
 ### ⚖️ Loop honesty
 
@@ -196,7 +196,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 
 | | Expectation | Ask | Track |
 |:--|:--|:--|:--|
-| **V1** | **Code decides completion** | Is a job marked done only by a rule over evidence that validators have checked? | Rule-closed share · deterministic proof share |
+| **V1** | **Code decides completion** | Is a criterion, and so a job or an outcome, marked done only by a rule over evidence that validators have checked? | Rule-closed share · deterministic proof share |
 | **V2** | **Tests are locked** | Can the implementation change its own tests or verification config? | Test edits on implementation branches → **0** |
 | **V3** | **Proof resists stubs** | Does a deliberately hollow implementation fail the gate? | Stub canary pass rate → **0** |
 | **V4** | **Mutation testing is a gate** | Does the gate change the code on purpose, and do the tests catch it? | Mutation score |
@@ -422,7 +422,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Check type:** the kind of check that produced a result, such as unit, integration, reproduction, mutation, static analysis, or review. `kit/SPEC.md` section 6 lists them all.
 - **Evidence:** a recorded result of running a test for one check type.
 - **Proof:** the state in which, for every required check type, the latest evidence passes and no challenge is open.
-- **Human-verified:** a job whose acceptance criteria no code can check, proven by a person's recorded result.
+- **Human-verified:** an acceptance criterion no code can check, proven by a person's recorded result.
 - **Challenge:** a reviewer's finding that argues a proof is hollow. An open challenge blocks proof.
 - **Gate:** an automated check that must pass before work can merge or be marked proven.
 - **Retest:** re-running the checks after a fix, so the fix is proven rather than assumed.
