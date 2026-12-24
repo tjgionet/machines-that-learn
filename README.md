@@ -381,7 +381,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner and scope, and is manifested by criteria with their own tests.
 - **Mandate:** an approved statement of what must hold, from an owner with the authority to set it: a product mandate (a PRD: an outcome and its Done when), an architecture mandate (an ADR), or an enterprise mandate (an enterprise requirement). Each is made of criteria and concepts.
 - **Concept:** a part of a mandate only judgment can check, such as a design principle. It is pushed into the briefs it applies to and checked by the reviewer. A mandate with no concepts is wholly checkable.
-- **Enterprise graph:** the stored set of enterprise requirements and the criteria that manifest them, linked to the jobs that inherit them.
+- **Enterprise graph:** the stored set of enterprise requirements and the criteria that manifest them, each proven through its own criteria on every product in its scope.
 - **Waiver:** a recorded, time-limited exception to an enterprise requirement or architecture decision for one job, approved by its owner.
 
 </details>
