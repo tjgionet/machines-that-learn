@@ -236,7 +236,7 @@ Four expectations come from engineering practice, sharpened by the adversarial v
 - **E11** applies the least-privilege rule behind H3 to context: a worker carries only the context its task needs, and pulls the rest.
 - **V7** treats the agents as code. TermiBench and ARTEMIS score agents on fixed, realistic tasks, and a factory's own agents deserve the same before a change goes live.
 - **H4** comes from how attackers exploit agents: models sometimes invent package names, and attackers register those names so the next agent installs their code.
-- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are enforced by code on every job rather than remembered by each team.
+- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are held by code on every job rather than remembered by each team: each is manifested by criteria with their own tests, as an outcome's Done when is. Architecture constraints that code can check are held the same way.
 
 E13 draws on the systems above too: when validators confirm results first, people only see what needs their judgment.
 
@@ -374,7 +374,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Acceptance criterion:** one checkable result that serves a line of an outcome's Done when. The criterion is what is proven: by its tests' evidence, never by an agent's word.
 - **Job:** a tranche of work delivered by the factory, in pursuit of one or more criteria. A job is proven when every criterion it pursues is proven.
 - **PRD graph:** the stored set of personas, outcomes, their Done when lines, criteria, and jobs, linked to the tests that verify the criteria.
-- **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record) and the constraints they impose.
+- **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record), the constraints they impose, and the criteria that manifest the constraints code can check.
 - **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
 - **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner and scope, and is manifested by criteria with their own tests.

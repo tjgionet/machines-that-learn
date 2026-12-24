@@ -8,13 +8,13 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 |---|---|
 | Product owner | Turns each outcome's Done when lines into acceptance criteria, and plans the jobs that pursue them, in the PRD graph. |
 | Testing agent | Writes locked tests from the criteria. Each test names the criteria it proves. |
-| Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements, their scope, and the locked tests that enforce them, and they approve waivers (section 6, E14). |
+| Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements and their scope, the criteria that manifest each, and the locked tests that prove those criteria, and they approve waivers (section 6, E14). |
 | Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
 | Implementation worker | Claims one intent, works on its own branch, writes results and facts back, and stops. |
 | Validator | Deterministic code, not an agent. Checks the evidence a worker supplies and records whether it holds (section 6). |
 | Reviewer | An agent that looks for reasons a proof is hollow and records any challenge. It finds problems; validators decide. |
 | Reporter | Merges duplicate findings and keeps the output readable. |
-| Human | Owns architecture decisions, verifies criteria no code can check, adds hints, and resolves escalations. |
+| Human | Owns architecture decisions, marks the constraints code can check and writes or approves their criteria and tests, verifies criteria no code can check, adds hints, and resolves escalations. |
 
 Workers are short-lived and hold no state. All memory lives in the graphs, which is what lets workers run in parallel and be replaced freely (E3, E6).
 
@@ -273,7 +273,7 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
 | Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
 | Attaching enterprise requirements and checkable constraints to jobs | Scope rule over each source's scope and the job's anchors (`unattached_sources`) | Marking a constraint checkable is a person's decision | E14 |
-| Waiving an enterprise requirement | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
+| Waiving an enterprise requirement or checkable constraint for one job | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
 ## 11. Measures
@@ -348,7 +348,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E11 | Workers start with everything that might be relevant, such as every fact, file, or ticket on a topic; cannot retrieve more when they need it; or constraints are left for workers to find. |
 | E12 | A person cannot tell, or repeat, what an agent saw and did, or traces are reconstructed from the agent's own account. |
 | E13 | People review every diff, escalations arrive one at a time with no summary, or most escalations change nothing. |
-| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no tests of their own; a product team can drop one; or waivers have no owner or expiry. |
+| E14 | Security or other enterprise requirements are restated, or left out, in each product's PRD; they have no criteria and tests of their own; a product team can drop one; waivers have no owner or expiry; or an architecture constraint code could check is held only by review. |
 | V1 | A person's checkbox, or any agent's report or opinion, marks work done. |
 | V2 | Test changes appear in implementation branches without a separate, reviewed step. |
 | V3 | A canary stub passes the gate. |
@@ -376,7 +376,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 - How large each agent role's evaluation set should be, and how often it is refreshed from new work.
 - Which escalation risk score best predicts that a person will change the outcome.
 - What a good target is for each workflow outcome, which depends on the team and the product.
-- How enterprise requirements are best scoped: by the assets a job touches, by data classification, or by a risk tier set per product.
+- How enterprise requirements and checkable constraints are best scoped: by the assets a job touches, by data classification, or by a risk tier set per product; and which architecture constraints are worth making checkable.
 
 ## 14. Workflow outcomes (WO1 to WO7)
 

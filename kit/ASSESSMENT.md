@@ -127,10 +127,11 @@ For each expectation, run the probe and record one result: pass, partial, fail, 
 **E14. Enterprise requirements reach every job.**
 - List the enterprise requirements that apply to the workflow's products, such as security, privacy, and accessibility, and who owns each.
 - Pick three recent jobs. For each, check whether every applicable requirement was attached by a rule, or depended on the PRD restating it.
-- Check whether each requirement has its own locked tests, written by its owning team, and whether a failing one blocks the job.
+- Check whether each requirement is manifested by criteria of its own, proven by locked tests written by its owning team, and whether a failing one blocks the job.
+- List the architecture constraints code could check, such as allowed dependencies or no network in tests. Check whether each is held the same way, by criteria and tests, or only by review.
 - Check how exceptions are granted: who approves them, whether they are recorded, and whether they expire.
-- In the sandbox, add a job in the scope of one requirement without mentioning it in the job's criteria. Confirm the requirement is attached and that the job cannot be proven until its test passes.
-- pass: requirements attached by rule, enforced by their own tests, and waived only by their owner with an expiry, and the sandbox job is held. partial: requirements exist but reach jobs by hand, or lack tests, or waivers do not expire. fail: no shared requirements, or each product decides for itself whether to meet them.
+- In the sandbox, add a job in the scope of one requirement without mentioning it in the job's criteria. Confirm the requirement is attached and that the job cannot be proven until the requirement's criteria are proven.
+- pass: requirements and checkable constraints attached by rule, manifested by criteria with their own tests, and waived only by their owner with an expiry, and the sandbox job is held. partial: requirements exist but reach jobs by hand, or lack criteria or tests, checkable constraints are held only by review, or waivers do not expire. fail: no shared requirements, or each product decides for itself whether to meet them.
 
 ### Loop honesty
 
