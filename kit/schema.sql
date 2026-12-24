@@ -670,7 +670,7 @@ LANGUAGE sql STABLE AS $$
   SELECT 'WO4', 'Claim accuracy',
          round((SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.src = s.dst)
                                          AND NOT EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.src = s.dst
-                                                         AND u.dst NOT IN (SELECT proven_criterion_ids(required_checks)))))::numeric
+                                                         AND u.dst NOT IN (SELECT proven_criterion_ids(required_checks))))::numeric
                        / NULLIF(count(*), 0)
                 FROM claims c JOIN edges s ON s.src = c.intent_id AND s.kind = 'spawns'
                 WHERE c.reported_success AND c.claimed_at >= period_start AND c.claimed_at < period_end), 3)
