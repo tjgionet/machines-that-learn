@@ -369,15 +369,17 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 <br>
 
 - **Outcome:** a result a person wants, stated in their own terms, such as "a customer can export their data".
-- **Persona:** a type of user that a job serves.
-- **Job:** a unit of product value for one persona, with acceptance criteria. A job must be proven done.
-- **PRD graph:** the stored set of personas, jobs, and outcomes, linked to the tests that verify them.
+- **Persona:** a type of user an outcome serves.
+- **Done when:** the list of results that says an outcome is met. Each line is a node of the PRD graph.
+- **Acceptance criterion:** one checkable result that serves a line of an outcome's Done when. The criterion is what is proven: by its tests' evidence, never by an agent's word.
+- **Job:** a tranche of work delivered by the factory, in pursuit of one or more criteria. A job is proven when every criterion it pursues is proven.
+- **PRD graph:** the stored set of personas, outcomes, their Done when lines, criteria, and jobs, linked to the tests that verify the criteria.
 - **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record) and the constraints they impose.
 - **Exploration graph:** the stored record of intents, facts, findings, hints, tests, and their links during a run.
 - **Superseded:** a decision or requirement replaced by a newer version and kept for history.
 - **Enterprise requirement:** a requirement every applicable product must meet, set by an enterprise team such as security operations, privacy, or accessibility rather than by a product's PRD. It has its own owner, scope, and tests.
-- **Enterprise graph:** the stored set of enterprise requirements, linked to the jobs that inherit them and the tests that enforce them.
-- **Waiver:** a recorded, time-limited exception to an enterprise requirement for one job, approved by the requirement's owner.
+- **Enterprise graph:** the stored set of enterprise requirements, linked to the criteria that inherit them and the tests that enforce them.
+- **Waiver:** a recorded, time-limited exception to an enterprise requirement for one criterion, approved by the requirement's owner.
 
 </details>
 

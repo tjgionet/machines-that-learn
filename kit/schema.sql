@@ -501,13 +501,14 @@ SELECT c.id AS claim_id, c.intent_id, c.agent_version
 FROM claims c LEFT JOIN agent_versions v ON v.id = c.agent_version
 WHERE v.id IS NULL OR v.eval_passed IS NOT TRUE;
 
--- Proof time of each proven job: when its latest passing evidence was recorded.
+-- Proof time of each proven job: when the latest evidence for the criteria it pursues was recorded.
 CREATE FUNCTION job_proven_at(required_checks TEXT[])
 RETURNS TABLE (job_id UUID, created_at TIMESTAMPTZ, proven_at TIMESTAMPTZ)
 LANGUAGE sql STABLE AS $$
   SELECT j.id, j.created_at, max(ev.run_at)
   FROM nodes j
-  JOIN edges p ON p.dst = j.id AND p.kind = 'proves'
+  JOIN edges u ON u.src = j.id AND u.kind = 'pursues'
+  JOIN edges p ON p.dst = u.dst AND p.kind = 'proves'
   JOIN evidence ev ON ev.test_node = p.src AND ev.check_type = ANY (required_checks)
   WHERE j.id IN (SELECT proven_job_ids(required_checks))
   GROUP BY j.id, j.created_at;

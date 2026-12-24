@@ -6,8 +6,8 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 
 | Role | Responsibility |
 |---|---|
-| Product owner | Turns outcomes into jobs, personas, and acceptance criteria in the PRD graph. |
-| Testing agent | Writes locked tests from the PRD. |
+| Product owner | Turns each outcome's Done when lines into acceptance criteria, and plans the jobs that pursue them, in the PRD graph. |
+| Testing agent | Writes locked tests from the criteria. Each test names the criteria it proves. |
 | Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements, their scope, and the locked tests that enforce them, and they approve waivers (section 6, E14). |
 | Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
 | Implementation worker | Claims one intent, works on its own branch, writes results and facts back, and stops. |
@@ -22,7 +22,7 @@ Workers are short-lived and hold no state. All memory lives in the graphs, which
 
 Graphs and their kinds:
 
-- **PRD graph:** persona, job, outcome.
+- **PRD graph:** persona, outcome, done_when, criterion, job. An outcome's Done when lines are its parts; each acceptance criterion serves one or more of them; a job is a tranche of work in pursuit of one or more criteria.
 - **ADR graph:** decision, constraint.
 - **Enterprise graph:** requirement. Requirements every applicable product must meet, set by enterprise teams rather than by a product's PRD (E14).
 - **Exploration graph:** intent, fact, finding, hint, test, digest. A digest is a summary of many facts, used to keep worker context small.
@@ -31,18 +31,21 @@ Every node records the run that created it (`run_id`), so reuse across runs can 
 
 Edges are stored as src to dst:
 
+- `part_of`: done_when to outcome. The line is one of the outcome's Done when.
+- `serves`: criterion to done_when. The criterion is one result the line needs.
+- `pursues`: job to criterion. The job is work toward the criterion. Several jobs may pursue one criterion, and one job may pursue several.
 - `spawns`: intent to job. The intent was created to work on the job.
-- `proves`: test to job. The test checks the job.
+- `proves`: test to criterion. The test checks the criterion.
 - `requires`: job to job. The source cannot be proven until the target is proven and merged.
 - `constrains`: constraint to job or intent.
-- `challenges`: finding (from the reviewer) to job. An open challenge blocks proof.
+- `challenges`: finding (from the reviewer) to criterion or job. An open challenge blocks proof of what it challenges.
 - `supersedes`: new node to the old node it replaces.
 - `derived_from`: fact to the fact it was derived from.
 - `yields`: intent to a fact or finding it produced.
 - `uses`: intent to a fact or hint it was given and relied on (E4).
 - `triggers`: fact or finding to an intent it caused to be created (E2).
 - `variant_of`: intent to the escaped-defect finding whose variants it searches for (E10).
-- `inherits`: job to an enterprise requirement that applies to it (E14). Attached by code, never by the product owner.
+- `inherits`: criterion to an enterprise requirement that applies to it (E14). Attached by code, never by the product owner.
 - `enforces`: test to the enterprise requirement it checks (E14).
 
 Anchors link intents, facts, and findings to the assets they touch. They drive the coverage map (E5) and the overlap check (E6).
@@ -60,7 +63,7 @@ The loop is event-driven. Every write to the graphs wakes the coordinator, so ea
 
 **Follow-ups from facts.** When a new fact or finding matches a follow-up rule, the coordinator creates the follow-up intent at once and links it with `triggers`. For example, a finding that one endpoint skips an authorization check triggers an intent to check the other endpoints on the same anchors. Rules are written as code. An agent may propose new rules, which take effect only after a person approves them.
 
-The loop stops when every required job is proven, when a budget is reached, or when an escalation trigger fires (section 8).
+The loop stops when every required outcome is met, when a budget is reached, or when an escalation trigger fires (section 8).
 
 ## 4. Work units and parallelism (E3, E6, E9)
 
@@ -121,22 +124,22 @@ Tests are written from the PRD before implementation starts. Tests change only t
 Verification answers two separate questions, and each has one owner:
 
 - **Is what was claimed actually true? (precision, V1).** Validators answer this, and their answer can be trusted only if the checks are well written: a check asserts the effect the job is meant to have, such as stored data or a returned value, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page.
-- **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads each job's criteria against its outcome and personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves.
+- **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads the criteria against each Done when line and the personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves. Code lists the gaps no reviewer needs to find: a Done when line no criterion serves, a criterion no test proves, and a test that proves no criterion (see `done_when_status`, `untested_criteria`, and `tests_without_criteria` in `schema.sql`).
 
 **Enterprise requirements (E14).** A product's PRD is not the only source of requirements. Security, privacy, accessibility, and other enterprise teams set requirements that every applicable product must meet, and a job is not done until those are proven too.
 
-1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job or every job touching a given service. It is written once, not restated in each PRD.
-2. Code attaches each requirement to every job in its scope with an `inherits` edge (see `unattached_requirements` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
+1. Each requirement lives in the enterprise graph with an owner and a scope, such as every criterion, or every criterion pursued by work touching a given service. It is written once, not restated in each PRD.
+2. Code attaches each requirement to every criterion in its scope with an `inherits` edge (see `unattached_requirements` in `schema.sql`). The product owner cannot remove it, and the completeness review (E1) confirms the attachment before tests are locked.
 3. The owning team writes the tests that enforce each requirement. They are locked like product tests and linked with `enforces`.
-4. The proof query includes them (section 7): an inherited requirement with no passing enforcing test keeps the job unproven.
-5. An exception is a waiver for one job and one requirement, approved by the requirement's owner, with a reason and an expiry date (the `requirement_waivers` table). When a waiver expires, the job is unproven again until the requirement passes or the waiver is renewed.
-6. A changed requirement is a new version that supersedes the old one. Code attaches it to every job in scope, so the change reaches products already shipped.
+4. The proof query includes them (section 7): an inherited requirement with no passing enforcing test keeps the criterion unproven, and with it every job that pursues it.
+5. An exception is a waiver for one criterion and one requirement, approved by the requirement's owner, with a reason and an expiry date (the `requirement_waivers` table). When a waiver expires, the criterion is unproven again until the requirement passes or the waiver is renewed.
+6. A changed requirement is a new version that supersedes the old one. Code attaches it to every criterion in scope, so the change reaches products already shipped.
 
 Common enterprise requirements cover security, privacy and data handling, accessibility, observability and audit trails, reliability and recovery, software supply chain, compliance evidence, and performance and cost budgets.
 
 **Deterministic validation (V1).** A worker's claim that something works is not evidence. The worker supplies evidence that code can check: a test run, a build result, a reproduction script and its exit code, or a tool's output. A validator checks it and records the result. An agent's opinion that work is correct is never recorded as passing evidence.
 
-**Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Jobs with such criteria are marked human-verified. A person records the result as evidence of check type `human`, and reports list human-verified jobs separately from jobs proven by code.
+**Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Such criteria are marked human-verified. A person records the result as evidence of check type `human`, and reports list human-verified criteria separately from criteria proven by code.
 
 Check types, used by tests and recorded on evidence:
 
@@ -144,14 +147,14 @@ Check types, used by tests and recorded on evidence:
 |---|---|---|
 | `unit`, `integration`, `e2e` | Test runner | At least one integration or e2e test is required, against real dependencies. Mocks only at true external boundaries. |
 | `reproduction` | A script that demonstrates the behavior and exits with a known code | Required when the acceptance criteria describe a behavior a test does not cover. |
-| `mutation` | Mutation testing tool | Required. The job's tests must fail under mutations of the anchored code. |
+| `mutation` | Mutation testing tool | Required. The tests proving a criterion must fail under mutations of the code its jobs anchor. |
 | `static` | Linter or static analysis rules, including patterns added by variant search | Required. |
 | `type_check` | Type checker | Required where the language has one. |
 | `fuzz` | Fuzzer on the anchored inputs | Advisory, or required for parsers and input handling. |
 | `review` | Reviewer agent | Required. A pass means the reviewer raised no challenge. A challenge it raises must be resolved by new evidence or a recorded human dismissal. |
 | `coverage` | Coverage tool on anchored files | Advisory. |
 | `stub_scan` | Pattern check for empty bodies, hardcoded returns, and not-implemented markers | Advisory. A heuristic, easy to game. |
-| `human` | A person | Required only for human-verified jobs. |
+| `human` | A person | Required only for human-verified criteria. |
 
 **Retest after a fix (V5).** A new commit on a job's branch triggers a re-run of that job's checks automatically. A challenge is resolved only when new evidence, recorded after the fix, passes. A person may dismiss a challenge, and the dismissal is recorded with a reason.
 
@@ -172,13 +175,19 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-A job is proven when, for every required check type, at least one proving test's latest run of that check passes, no proving test's latest run of that check fails, no challenge on the job is open, and every enterprise requirement it inherits, unless waived, has at least one enforcing test whose latest run passes and none whose latest run fails. The product is complete when every required job is proven.
+The criterion is what is proven. A criterion is proven when, for every required check type, at least one test that proves it has a latest run of that check that passes, and no test that proves it has a latest run of that check that fails; no challenge on it is open; and every enterprise requirement it inherits, unless waived, has at least one enforcing test proving it whose latest run passes and none whose latest run fails. A superseded criterion is neither proven nor required.
 
-Proof is a query (see `proven_job_ids` in `schema.sql`). The `status` field on a job is a cache of that query and must never override it.
+Everything else is computed from proven criteria:
+
+- **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap.
+- **An outcome** is met when every one of its lines is met or replaced. The product is complete when every required outcome is met.
+- **A job** is a tranche of work delivered by the factory, in pursuit of one or more criteria. It is proven when every criterion it pursues is proven and no challenge on the job is open. Several jobs may pursue one criterion, so a criterion broken by later work unproves every job that pursued it.
+
+Proof is a query (see `proven_criterion_ids`, `proven_job_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
 ## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
-Each run has token, turn, cost, and deadline caps stored in the `budgets` table. The loop continues until every required job is proven or a cap is reached. When a cap is reached, the run stops with the frontier and graphs intact, so it can resume.
+Each run has token, turn, cost, and deadline caps stored in the `budgets` table. The loop continues until every required outcome is met or a cap is reached. When a cap is reached, the run stops with the frontier and graphs intact, so it can resume.
 
 Escalate to a person for: a constraint conflict, an ADR that needs revision, a test that looks wrong, an open challenge, repeated failure on the same job after an ensemble, or an action that untrusted input appears to request (section 9).
 
@@ -238,7 +247,7 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 
 | Area | Decided by code | Where an LLM helps | Expectation |
 |---|---|---|---|
-| Marking a job proven | The proof query over evidence | None | V1 |
+| Marking a criterion proven, and the jobs and outcomes computed from it | The proof query over evidence | None | V1 |
 | Checking that work does what it claims | Validators: test results, build results, reproduction script exit codes | Producing the evidence | V1 |
 | Running tests and recording evidence | Test runner writes evidence rows | Writing the tests from acceptance criteria, before they are locked | V1, V2 |
 | Blocking test edits by the implementation | Path rule in the merge gate | None | V2 |
@@ -263,7 +272,7 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
 | Evaluating a new agent version | Running the evaluation set and scoring checkable results | Grading free-text output against a written rubric, spot-checked by a person | V7 |
 | Verifying a new dependency | Registry, name, policy, license, and vulnerability checks; lockfile pinning | Explaining why the dependency is needed | H4 |
-| Attaching enterprise requirements to jobs | Scope rule over each requirement's scope and the job's anchors (`unattached_requirements`) | None | E14 |
+| Attaching enterprise requirements to criteria | Scope rule over each requirement's scope and the anchors of the jobs pursuing each criterion (`unattached_requirements`) | None | E14 |
 | Waiving an enterprise requirement | A recorded waiver with owner, reason, and expiry; expiry checked by the proof query | Drafting the waiver's reason | E14 |
 | Taking measures | The queries in `schema.sql` and section 11 | Explaining trends | All |
 
@@ -273,7 +282,7 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 
 | Measure | Expectation | Definition |
 |---|---|---|
-| Linked-test share | E1 | Jobs with at least one `proves` edge, divided by all jobs. |
+| Linked-test share | E1 | Criteria with at least one `proves` edge, divided by all criteria that are not superseded (`untested_criteria`). Also: Done when lines no criterion serves (`done_when_status`), target zero. |
 | Result-to-dispatch time | E2 | Median time from a write-back to the next dispatch. |
 | Planner dispatch share | E2 | Dispatches made by the coordinator, divided by all dispatches. The rest were made by hand. |
 | Triggered follow-up share | E2 | Intents created by a `triggers` edge, divided by all intents. |
