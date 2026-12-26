@@ -67,7 +67,7 @@ Where the workflow records outcomes and the criteria serving them, give WO1, WO2
 | Trace completeness | E12 | | 100% | |
 | Escalation precision | E13 | | Higher | |
 | Human minutes per delivered job | E13 | | Lower | |
-| Unattached requirements | E14 | | Zero | |
+| Unmet mandates | E14 | | Zero | |
 | Enforced-requirement share | E14 | | 100% | |
 | Active waivers | E14 | | Track | |
 | Rule-closed share | V1 | | 100% | |
@@ -134,7 +134,7 @@ Write "not measurable" and the reason where a measure could not be taken.
 | E11 | Context is minimal and pulled | | | Index probe result |
 | E12 | Every run observable and replayable | | | Replay probe result |
 | E13 | Human attention spent on judgment | | | |
-| E14 | Enterprise requirements reach every job | | | Sandbox job probe result |
+| E14 | Enterprise requirements reach every job | | | Sandbox requirement probe result |
 | V1 | Completion decided by code over evidence | | | |
 | V2 | Tests locked against the implementation | | | |
 | V3 | Proof resists stubs | | | Canary log in section 6 |

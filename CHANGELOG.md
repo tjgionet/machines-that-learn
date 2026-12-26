@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.1, 2026-12-26
+
+The rest of the kit catches up with 0.15.0, 0.19.0 and 0.20.0. No query or rule changes.
+
+**Fixed**
+
+- **E14** in ASSESSMENT.md, the README and the report template no longer expects an unmet requirement to hold a job. The sandbox probe breaks a requirement and checks that it is reported as itself. The measure is "Unmet mandates" everywhere, as in SPEC section 11.
+- **Waiver** in the glossary is for one product, as the `waivers` table has been since 0.20.0.
+- **One test per criterion** in SPEC sections 1, 6 and 7: a criterion's further cases go in its one test. Several tests for one criterion are described only as what a product may still have while it moves.
+- **WO1** is timed to a job's delivery, which `workflow_outcomes` already computed.
+- SPEC section 10 says four cases go to a person, as section 6 does.
+
+Prompted by a review of the factory built on this kit, which moved to these rules on 2026-12-26.
+
 ## 0.20.0, 2026-12-24
 
 Nothing holds another.

@@ -157,7 +157,7 @@ Seven workflow outcomes describe what the whole workflow delivers. They move onl
 
 | | Outcome | Measure | Moved mostly by |
 |:--|:--|:--|:--|
-| **WO1** | **Fast delivery** | Median lead time from a job's creation to its proof; also per outcome, to its being met | E2 · E3 · E5 · E6 · E9 · E11 |
+| **WO1** | **Fast delivery** | Median lead time from a job's creation to its delivery; also per outcome, to its being met | E2 · E3 · E5 · E6 · E9 · E11 |
 | **WO2** | **Sustained throughput** | Jobs delivered per week; also outcomes met per week | E3 · E6 · E7 · E9 |
 | **WO3** | **Changes that hold** | Escaped defects per 100 delivered jobs · rework rate; also per 100 met outcomes | V1–V5 · E10 · E14 |
 | **WO4** | **Claims that can be trusted** | Share of agents' "done" reports that proof confirmed | V1 · V2 · V3 · V6 · V7 |
@@ -188,7 +188,7 @@ Each expectation comes with a question to ask of your workflow and a measure to 
 | **E11** | **Context is minimal and pulled** | Does each worker start from a small brief and an index, and retrieve the rest on demand within a scope set by code? | Preloaded context · retrieved-and-used share · retrieval misses |
 | **E12** | **Every run is observable and replayable** | Can a person see, and repeat, what each agent was given, read, and did, from records written by code? | Trace completeness |
 | **E13** | **Human attention goes where judgment is needed** | Are escalations batched, ranked, and summarized, and do most of them change the outcome? | Escalation precision · human minutes per delivered job |
-| **E14** | **Enterprise requirements reach every job** | Do shared requirements from security and other enterprise teams attach to every applicable job automatically, each made of criteria with their own tests, so no criterion in their scope is proven without them? Architecture decisions are held the same way: what code can check is written as criteria. | Unattached requirements → **0** · enforced-requirement share · active waivers |
+| **E14** | **Enterprise requirements reach every job** | Does code decide which shared requirements from security and other enterprise teams apply to each product, each made of criteria with their own tests, so an unmet one is reported as itself and the product is not complete without it? Architecture decisions are held the same way: what code can check is written as criteria. | Unmet mandates → **0** · enforced-requirement share · active waivers |
 
 ### ⚖️ Loop honesty
 
@@ -236,7 +236,7 @@ Four expectations come from engineering practice, sharpened by the adversarial v
 - **E11** applies the least-privilege rule behind H3 to context: a worker carries only the context its task needs, and pulls the rest.
 - **V7** treats the agents as code. TermiBench and ARTEMIS score agents on fixed, realistic tasks, and a factory's own agents deserve the same before a change goes live.
 - **H4** comes from how attackers exploit agents: models sometimes invent package names, and attackers register those names so the next agent installs their code.
-- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are held by code on every job rather than remembered by each team: each is manifested by criteria with their own tests, as an outcome's Done when is. Architecture decisions are held the same way: what code can check is written as criteria.
+- **E14** comes from how enterprises ship software. A product's outcomes are not its only requirements: security, privacy, accessibility, and other enterprise teams set requirements every product must meet. Like the adversarial systems' scope rules, they are checked by code on every product in scope rather than remembered by each team: each is manifested by criteria with their own tests, as an outcome's Done when is. Architecture decisions are held the same way: what code can check is written as criteria.
 
 E13 draws on the systems above too: when validators confirm results first, people only see what needs their judgment.
 
@@ -382,7 +382,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Mandate:** an approved statement of what must hold, from an owner with the authority to set it: a product mandate (a PRD: an outcome and its Done when), an architecture mandate (an ADR), or an enterprise mandate (an enterprise requirement). Each is made of criteria and concepts.
 - **Concept:** a part of a mandate only judgment can check, such as a design principle. It is pushed into the briefs it applies to and checked by the reviewer. A mandate with no concepts is wholly checkable.
 - **Enterprise graph:** the stored set of enterprise requirements and the criteria that manifest them, each proven through its own criteria on every product in its scope.
-- **Waiver:** a recorded, time-limited exception to an enterprise requirement or architecture decision for one job, approved by its owner.
+- **Waiver:** a recorded, time-limited exception to one enterprise requirement or architecture decision for one product, approved by the mandate's owner, with a reason.
 
 </details>
 
