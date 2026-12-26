@@ -7,7 +7,7 @@ Status: Draft. This is the reference design behind workflow outcomes WO1 to WO7 
 | Role | Responsibility |
 |---|---|
 | Product owner | Turns each outcome's Done when lines into acceptance criteria and concepts, and plans the jobs that pursue criteria and concepts of any mandate. |
-| Testing agent | Writes locked tests from the criteria. Each test names the criteria it proves. |
+| Testing agent | Writes locked tests from the criteria, one per criterion. Each test names the one criterion it proves. |
 | Enterprise requirement owners | Teams such as security operations, privacy, and accessibility. They write enterprise requirements and their scope, the criteria that manifest each, and the locked tests that prove those criteria, and they approve waivers (section 6, E14). |
 | Coordinator | Reads the shared graphs, chooses the next intent after every result, builds each worker's brief, and enforces budgets and escalation. Its decisions are computed by code wherever section 10 says so. |
 | Implementation worker | Claims one intent, works on its own branch, writes results and facts back, and stops. |
@@ -128,11 +128,11 @@ Tests are written from the PRD before implementation starts. Tests change only t
 Verification answers two separate questions, and each has one owner:
 
 - **Is what was claimed actually true? (precision, V1).** Validators answer this, and their answer can be trusted only if the checks are well written: a check asserts the effect the job is meant to have, such as stored data or a returned value, not a signal that usually comes with it. A success status, a log line, or a message that reads like success can come from something else, such as a redirect to an error or login page.
-- **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because its job stays unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads the criteria against each Done when line and the personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves. Code lists the gaps no reviewer needs to find: a Done when line no criterion serves, a criterion no test proves, a test that proves no criterion, and a criterion with more than one test or a test with more than one criterion (see `done_when_status`, `untested_criteria`, `tests_without_criteria`, `redundant_criterion_tests`, and `tests_with_many_criteria` in `schema.sql`).
+- **Was everything that matters checked? (completeness, E1).** The acceptance criteria answer this. A worker cannot stop early, because the criteria its job pursues stay unproven until every required check passes, so workers need no separate rule to be thorough. But a behavior no criterion names is never checked. Before tests are locked, a reviewer reads the criteria against each Done when line and the personas and records any missing behavior, edge case, or failure path as a challenge, which the product owner resolves. Code lists the gaps no reviewer needs to find: a Done when line no criterion serves, a criterion no test proves, a test that proves no criterion, and a criterion with more than one test or a test with more than one criterion (see `done_when_status`, `untested_criteria`, `tests_without_criteria`, `redundant_criterion_tests`, and `tests_with_many_criteria` in `schema.sql`).
 
 **Mandates beyond the PRD (E14).** A product mandate is not the only source of criteria. Security, privacy, accessibility, and other enterprise teams set requirements every applicable product must meet, and architecture decisions set rules for how products are built, some of which code can check, such as "only the standard library" or "no network in tests". Both are made the same way as an outcome, of criteria and concepts, and proven the same way: the criteria by tests, and the tests by evidence.
 
-1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A decision lives in the ADR graph, with a scope too. Whatever part of a requirement or decision code can check is written as a criterion with tests; only what judgment alone can check is a concept. An empty mandate, and a criterion no test proves, are gaps (see `mandate_makeup` and `untested_criteria` in `schema.sql`). A requirement or decision not yet worked out lists a concept until it is: guidance does not hold any job back, while an empty requirement does.
+1. Each requirement lives in the enterprise graph with an owner and a scope, such as every job, or every job touching a given service. It is written once, not restated in each PRD. A decision lives in the ADR graph, with a scope too. Whatever part of a requirement or decision code can check is written as a criterion with tests; only what judgment alone can check is a concept. An empty mandate, and a criterion no test proves, are gaps (see `mandate_makeup` and `untested_criteria` in `schema.sql`). A requirement or decision not yet worked out lists a concept until it is: guidance does not count against the product, while an empty requirement is unserved and does.
 2. The owner writes the mandate's criteria and concepts, and the tests that prove the criteria, linked with `serves` and `proves`. They are locked like product tests.
 3. Code decides which requirements and decisions are in scope for a product, from each one's scope and the anchors of the product's jobs (see `mandates_in_scope` in `schema.sql`). The product owner cannot remove one from scope.
 4. Each is proven only through its own criteria, and reported as itself: an unmet requirement is one red item, not a red mark on every product criterion. Nothing holds another: no criterion's proof waits on another mandate. The product is complete when every required outcome is met and every mandate in scope is met or waived (section 7).
@@ -181,7 +181,7 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion passes when all its tests pass: it is tested when at least one test proves it, every test that proves it has a latest run of every required check type that passes (a test with no run of a check has not passed it), and no challenge on it is open. More tests do not make a criterion more proven; each one is another case it could fail, so a test is kept only for a case the criterion promises that no other test covers. A criterion is proven when it is tested; nothing holds another, so no criterion's proof waits on another mandate. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion has one test (section 6), and is tested when that test has a latest run of every required check type that passes (a test with no run of a check has not passed it) and no challenge on it is open. While a product still has criteria with several tests, such a criterion passes only when all of them pass. More tests do not make a criterion more proven: another case it promises belongs in its one test. A criterion is proven when it is tested; nothing holds another, so no criterion's proof waits on another mandate. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
@@ -192,7 +192,7 @@ Everything else is computed from proven criteria:
 
 Proof is a query (see `tested_criterion_ids`, `mandate_status`, `proven_criterion_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
-**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every Done when line is met or replaced and every mandate in scope is met or waived, which means every live criterion is named by tests that all pass, and no line or mandate is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
+**The proof check.** A product's CI says whether its tests pass; it does not know whether every criterion has one. So the workflow posts the proof query's answer as a check of its own on every commit to main, required like the others: green only when every Done when line is met or replaced and every mandate in scope is met or waived, which means every live criterion is named by a test, every test naming it passes, and no line or mandate is unserved. A job's tests-first pull request is held to the same rule as its failing tests: it may merge while only its own job's criteria are red.
 
 ## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
@@ -276,7 +276,7 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Allowing a tool call | Allowlist check | None | H2 |
 | Issuing and expiring credentials | Scoped token issuance tied to the claim | None | H3 |
 | Building a worker's brief and index | Assembled from the intent, its anchors, concepts, hints, and must-know flags | None | E11 |
-| Checking a change's consistency with the repository | References, tables, cycles, makeup, and test links, checked by code and required | Reading the change against what it touches; a finding comments, or holds the change for a person in three cases (section 6) | V1, V6 |
+| Checking a change's consistency with the repository | References, tables, cycles, makeup, and test links, checked by code and required | Reading the change against what it touches; a finding comments, or holds the change for a person in four cases (section 6) | V1, V6 |
 | Setting what a worker may read | Retrieval scope computed from anchors and job dependencies, enforced on every read | Choosing what to retrieve within the scope | E11, H3 |
 | Recording traces | Written by code as each call happens | None | E12 |
 | Ranking and batching escalations | Trigger list and computed risk score | Writing the summary a person reads | E13 |
@@ -394,7 +394,7 @@ Expectations describe how a workflow works. Workflow outcomes describe what it d
 
 | ID | Outcome | Measure | Moved mostly by |
 |---|---|---|---|
-| WO1 | Fast delivery | Lead time: median time from a job's creation to its proof | E2, E3, E5, E6, E9, E11 |
+| WO1 | Fast delivery | Lead time: median time from a job's creation to its delivery | E2, E3, E5, E6, E9, E11 |
 | WO2 | Sustained throughput | Jobs newly delivered per week | E3, E6, E7, E9 |
 | WO3 | Changes that hold | Escaped defects per 100 delivered jobs, and the rework rate | V1 to V5, E10, E14 |
 | WO4 | Claims that can be trusted | Claim accuracy: worker reports of success that the proof query confirmed, divided by all reports of success | V1, V2, V3, V6, V7 |
