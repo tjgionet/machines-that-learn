@@ -304,6 +304,7 @@ machines-that-learn/
 │   ├── QUICK_ASSESSMENT.md   eleven questions, about an hour, to see where to start
 │   ├── ASSESSMENT.md         step-by-step assessment procedure
 │   ├── MEASURING.md          how to take each measure from git, CI, trackers, and agent logs
+│   ├── ADOPTING.md           instructions for an agent moving a factory to the latest version
 │   ├── REPORT_TEMPLATE.md    the report an assessment produces
 │   ├── SPEC.md               reference design, code-vs-LLM decision table, measure definitions
 │   ├── schema.sql            PostgreSQL schema, proof and scheduling functions, measure queries
@@ -334,6 +335,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 
 | If you are… | Start with |
 |:--|:--|
+| an **agent or team** moving a factory to the latest version | `kit/ADOPTING.md` |
 | a **team lead** setting improvement targets | `kit/QUICK_ASSESSMENT.md`, then [the expectations](#the-expectations) and `kit/ASSESSMENT.md` |
 | an **agent** asked to assess a workflow | `kit/ASSESSMENT.md`, filling in `kit/REPORT_TEMPLATE.md` |
 | a **builder** of AISDLC tooling | `kit/SPEC.md` and `kit/schema.sql` |
@@ -372,7 +374,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Persona:** a type of user an outcome serves.
 - **Done when:** the list of results that says an outcome is met. Each line is a node of the PRD graph.
 - **Acceptance criterion:** one result code can check, part of a mandate: it serves a line of an outcome's Done when, an enterprise requirement, or an architecture decision. The criterion is what is proven: by its tests' evidence, never by an agent's word.
-- **Job:** the content of one pass of the factory: a tranche of work in pursuit of one or more criteria or concepts of any mandate. It belongs to no PRD, is planned before the pass and delivered by pull requests, and is then history: its pull requests are its record. A job is not proven; what it pursued is. One that pursues only concepts is accepted by review, and goes to a person only in the cases that hold a change for one.
+- **Job:** the content of one pass of the factory: a tranche of work in pursuit of one or more criteria or concepts of any mandate. It belongs to no PRD, is planned before the pass and delivered by pull requests, and is then history: its pull requests are its record. If a criterion it pursued is not proven, it is re-queued, up to five times. A job is not proven; what it pursued is. One that pursues only concepts is accepted by review, and goes to a person only in the cases that hold a change for one.
 - **Delivered:** a job whose final pull request the gate has merged.
 - **PRD graph:** the stored set of personas, outcomes, their Done when lines, criteria, and jobs, linked to the tests that verify the criteria.
 - **ADR graph:** the stored set of architecture decisions (ADR means architecture decision record), each made of criteria and concepts.
@@ -391,7 +393,8 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 <br>
 
 - **Intent:** one small unit of work, dispatched to one worker.
-- **Frontier:** the set of jobs not yet delivered with no live work on them.
+- **Frontier:** the set of jobs with work left and no live work on them: those not yet delivered, and those re-queued.
+- **Re-queue:** another pass at a job whose criteria are not proven, given what failed before and told to use a different strategy. After five in a row, the job goes to a person.
 - **Claim:** a worker's reservation of an intent. A claim is live while it is unreleased and its lease has not expired. A lease is a time limit that expires if the worker stops responding.
 - **Anchor:** a module, file, service, or route that an intent or fact touches.
 - **Coverage map:** the record, built from anchors, of which parts of the system have proven work and which do not.
@@ -424,9 +427,9 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 - **Test:** a check written from the PRD before implementation. Tests are locked against the implementation.
 - **Check type:** the kind of check that produced a result, such as unit, integration, reproduction, mutation, static analysis, or review. `kit/SPEC.md` section 6 lists them all.
 - **Evidence:** a recorded result of running a test for one check type.
-- **Proof:** the state in which, for every required check type, the latest evidence passes and no challenge is open.
+- **Proof:** the state in which, for every check type a criterion's kind requires, the latest evidence passes and no challenge is open.
 - **Human-verified:** an acceptance criterion no code can check, proven by a person's recorded result.
-- **Challenge:** a reviewer's finding that argues a proof is hollow. An open challenge blocks proof.
+- **Challenge:** a reviewer's finding that argues the proof of a criterion is hollow. An open challenge blocks that criterion's proof.
 - **Gate:** an automated check that must pass before work can merge or be marked proven.
 - **Retest:** re-running the checks after a fix, so the fix is proven rather than assumed.
 - **Rework:** a criterion that was proven and later turned red again.

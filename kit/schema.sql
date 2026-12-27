@@ -105,6 +105,19 @@ CREATE TABLE deliveries (
   merged_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Attempts (SPEC.md section 4). One row per pass at a job, written by the coordinator; an ensemble is one attempt.
+-- When the pass ends, code records whether every live criterion the job pursues was proven. A job whose criteria are
+-- not proven is re-queued, up to five times, with what failed and the strategies already tried (retry_brief).
+CREATE TABLE attempts (
+  id          UUID PRIMARY KEY,
+  job_id      UUID NOT NULL REFERENCES nodes(id),
+  strategy    TEXT NOT NULL,                 -- the approach taken, so the next attempt can choose another
+  started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ended_at    TIMESTAMPTZ,
+  succeeded   BOOLEAN,                       -- NULL until it ends; set from the proof query, never by the worker
+  CHECK ((ended_at IS NULL) = (succeeded IS NULL))
+);
+
 -- Per-run budgets.
 CREATE TABLE budgets (
   run_id        UUID PRIMARY KEY,
@@ -124,8 +137,22 @@ SELECT DISTINCT ON (ev.test_node, ev.check_type)
 FROM evidence ev
 ORDER BY ev.test_node, ev.check_type, ev.run_at DESC;
 
--- Proof (SPEC.md section 7). A criterion is what is proven. First, tested: for every required check type, at least
--- one test proving it passed at its latest run and none failed, and no challenge on it is open.
+-- The checks a criterion must pass depend on what kind of thing it states (SPEC.md section 6), in payload->>'proof':
+--   'behavior' (the default): every required check type.
+--   'static', a rule about the code itself, such as "only the standard library": static, and review where required.
+--   'human', what no code can check: a person's recorded result.
+-- Any other value is treated as behavior, so a mistake can only make proof stricter.
+CREATE FUNCTION criterion_checks(payload JSONB, required_checks TEXT[]) RETURNS TEXT[]
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE payload->>'proof'
+    WHEN 'human' THEN ARRAY['human']
+    WHEN 'static' THEN CASE WHEN 'review' = ANY (required_checks) THEN ARRAY['static', 'review'] ELSE ARRAY['static'] END
+    ELSE required_checks
+  END;
+$$;
+
+-- Proof (SPEC.md section 7). A criterion is what is proven. First, tested: every live test proving it passed the
+-- latest run of every check its kind requires, and no challenge on it is open.
 CREATE FUNCTION tested_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE AS $$
   -- A criterion passes when all its tests pass: it has at least one live test, and every live test that proves it has
@@ -141,7 +168,7 @@ LANGUAGE sql STABLE AS $$
       WHERE p.kind = 'proves' AND p.dst = c.id AND t.status <> 'superseded')
     AND NOT EXISTS (
       SELECT 1 FROM edges p JOIN nodes t ON t.id = p.src
-      CROSS JOIN unnest(required_checks) AS rq(check_type)
+      CROSS JOIN unnest(criterion_checks(c.payload, required_checks)) AS rq(check_type)
       WHERE p.kind = 'proves' AND p.dst = c.id AND t.status <> 'superseded'
         AND NOT EXISTS (
           SELECT 1 FROM latest_test_check l
@@ -323,19 +350,118 @@ SELECT
   / NULLIF((SELECT count(*) FROM mandates_in_scope('{}')), 0) AS served_share,
   (SELECT count(*) FROM waivers WHERE expires_at > now()) AS active_waivers;
 
--- Frontier (SPEC.md section 3): jobs not yet delivered, with no live claim on any intent spawned for them.
+-- Criteria the product still needs proven: live, not proven, and serving a Done when line, a mandate in scope that is
+-- unmet and not waived, or nothing yet.
+CREATE FUNCTION open_criterion_ids(required_checks TEXT[]) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT c.id
+  FROM nodes c
+  WHERE c.kind = 'criterion' AND c.status <> 'superseded'
+    AND c.id NOT IN (SELECT proven_criterion_ids(required_checks))
+    AND (NOT EXISTS (SELECT 1 FROM edges s WHERE s.kind = 'serves' AND s.src = c.id)
+         OR EXISTS (SELECT 1 FROM edges s JOIN nodes d ON d.id = s.dst AND d.kind = 'done_when'
+                    WHERE s.kind = 'serves' AND s.src = c.id)
+         OR EXISTS (SELECT 1 FROM edges s JOIN mandates_in_scope(required_checks) m ON m.mandate_id = s.dst
+                    WHERE s.kind = 'serves' AND s.src = c.id AND m.status = 'unmet'));
+$$;
+
+-- Open criteria no job pursues, such as those of a requirement added after the product shipped. The product owner
+-- plans a job for each; target zero.
+CREATE FUNCTION unpursued_criteria(required_checks TEXT[]) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT c.id FROM open_criterion_ids(required_checks) c(id)
+  WHERE NOT EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.dst = c.id);
+$$;
+
+-- Jobs with work left: not yet delivered, or delivered with an open criterion. Where several jobs pursued an open
+-- criterion, only one returns: none while a job not yet delivered pursues it, otherwise the one delivered last.
+CREATE FUNCTION unfinished_job_ids(required_checks TEXT[]) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT j.id FROM nodes j
+  WHERE j.graph = 'prd' AND j.kind = 'job' AND j.id NOT IN (SELECT delivered_job_ids())
+  UNION
+  SELECT last.job_id
+  FROM open_criterion_ids(required_checks) c(id)
+  CROSS JOIN LATERAL (
+    SELECT d.job_id FROM edges u JOIN deliveries d ON d.job_id = u.src AND d.final
+    WHERE u.kind = 'pursues' AND u.dst = c.id
+    ORDER BY d.merged_at DESC, d.job_id LIMIT 1) last
+  WHERE NOT EXISTS (
+    SELECT 1 FROM edges u
+    WHERE u.kind = 'pursues' AND u.dst = c.id AND u.src NOT IN (SELECT delivered_job_ids()));
+$$;
+
+-- Re-queues each job has used: failed attempts since it last succeeded. A job that has never succeeded had a first
+-- pass, which is not a re-queue.
+CREATE FUNCTION job_requeues() RETURNS TABLE (job_id UUID, requeues INT)
+LANGUAGE sql STABLE AS $$
+  SELECT j.id, greatest(count(a.id) - CASE WHEN s.at IS NULL THEN 1 ELSE 0 END, 0)::int
+  FROM nodes j
+  LEFT JOIN LATERAL (SELECT max(ended_at) AS at FROM attempts WHERE job_id = j.id AND succeeded) s ON true
+  LEFT JOIN attempts a ON a.job_id = j.id AND NOT a.succeeded AND (s.at IS NULL OR a.ended_at > s.at)
+  WHERE j.graph = 'prd' AND j.kind = 'job'
+  GROUP BY j.id, s.at;
+$$;
+
+-- Frontier (SPEC.md section 3): unfinished jobs with re-queues left and no live claim on any intent spawned for them.
 -- Example call: SELECT * FROM frontier('{integration,mutation,review}');
-CREATE FUNCTION frontier(required_checks TEXT[])
+CREATE FUNCTION frontier(required_checks TEXT[], max_requeues INT DEFAULT 5)
 RETURNS TABLE (id UUID, title TEXT)
 LANGUAGE sql STABLE AS $$
   SELECT j.id, j.title
-  FROM nodes j
-  WHERE j.graph = 'prd' AND j.kind = 'job'
-    AND j.id NOT IN (SELECT delivered_job_ids())
+  FROM nodes j JOIN job_requeues() q ON q.job_id = j.id
+  WHERE j.id IN (SELECT unfinished_job_ids(required_checks))
+    AND q.requeues < max_requeues
     AND NOT EXISTS (
       SELECT 1 FROM edges s JOIN claims c ON c.intent_id = s.src
       WHERE s.kind = 'spawns' AND s.dst = j.id
         AND c.released_at IS NULL AND c.lease_until > now());
+$$;
+
+-- Unfinished jobs that have used every re-queue (SPEC.md section 8). Each is escalated to a person.
+CREATE FUNCTION exhausted_job_ids(required_checks TEXT[], max_requeues INT DEFAULT 5) RETURNS SETOF UUID
+LANGUAGE sql STABLE AS $$
+  SELECT q.job_id FROM job_requeues() q
+  WHERE q.requeues >= max_requeues AND q.job_id IN (SELECT unfinished_job_ids(required_checks));
+$$;
+
+-- What a re-queued job's brief adds (SPEC.md section 5): the instruction to choose another strategy, each strategy
+-- tried, the last failure of each check in each attempt with its evidence, and open challenges. Covers the attempts
+-- since the job last succeeded, and that success, whose strategy did not hold. Empty for a first attempt.
+-- Example call: SELECT * FROM retry_brief('<job uuid>');
+CREATE FUNCTION retry_brief(job UUID)
+RETURNS TABLE (attempt INT, item TEXT, detail TEXT, artifact TEXT)
+LANGUAGE sql STABLE AS $$
+  WITH numbered AS (
+    SELECT row_number() OVER (ORDER BY a.started_at, a.id)::int AS n, a.* FROM attempts a WHERE a.job_id = job),
+  tried AS (
+    SELECT * FROM numbered
+    WHERE ended_at IS NOT NULL AND n >= coalesce((SELECT max(n) FROM numbered WHERE succeeded), 1)),
+  crit AS (
+    SELECT c.id, c.title FROM edges u JOIN nodes c ON c.id = u.dst AND c.kind = 'criterion' AND c.status <> 'superseded'
+    WHERE u.kind = 'pursues' AND u.src = job),
+  failures AS (
+    SELECT DISTINCT ON (t.n, ev.test_node, ev.check_type)
+           t.n, crit.title, ev.check_type, ev.summary, ev.artifact
+    FROM crit
+    JOIN edges p ON p.kind = 'proves' AND p.dst = crit.id
+    JOIN nodes tn ON tn.id = p.src AND tn.status <> 'superseded'
+    JOIN evidence ev ON ev.test_node = p.src AND NOT ev.passed
+    CROSS JOIN LATERAL (SELECT x.n FROM numbered x WHERE x.started_at <= ev.run_at ORDER BY x.n DESC LIMIT 1) t
+    WHERE t.n IN (SELECT n FROM tried)
+    ORDER BY t.n, ev.test_node, ev.check_type, ev.run_at DESC)
+  SELECT NULL::int, 'instruction',
+         'Earlier attempts did not hold. Read what failed, then choose a strategy different from every one listed.', NULL::text
+  WHERE EXISTS (SELECT 1 FROM tried)
+  UNION ALL
+  SELECT n, 'strategy', strategy, NULL FROM tried
+  UNION ALL
+  SELECT n, 'failure', concat_ws(': ', title, check_type, summary), artifact FROM failures
+  UNION ALL
+  SELECT NULL, 'challenge', concat_ws(': ', crit.title, f.title), NULL
+  FROM crit JOIN edges ch ON ch.kind = 'challenges' AND ch.dst = crit.id
+  JOIN nodes f ON f.id = ch.src AND f.status = 'open'
+  WHERE EXISTS (SELECT 1 FROM tried);
 $$;
 
 -- Dispatch check (SPEC.md section 4): true if the candidate intent's anchors overlap a live claim.
@@ -372,14 +498,18 @@ WHERE i.graph = 'exploration' AND i.kind = 'intent';
 
 -- Measure: anchor coverage (SPEC.md section 5 and section 11, E5).
 -- For each anchor touched by an intent: how many intents touched it, and whether
--- any of them was spawned for a delivered job.
+-- any of them was spawned for a delivered job whose live criteria are all proven.
 -- Example call: SELECT * FROM anchor_coverage('{integration,mutation,review}');
 CREATE FUNCTION anchor_coverage(required_checks TEXT[])
 RETURNS TABLE (asset_ref TEXT, intents BIGINT, covered BOOLEAN)
 LANGUAGE sql STABLE AS $$
   SELECT a.asset_ref,
          count(DISTINCT a.node_id),
-         coalesce(bool_or(s.dst IN (SELECT delivered_job_ids())), false)
+         coalesce(bool_or(s.dst IN (SELECT delivered_job_ids())
+           AND NOT EXISTS (
+             SELECT 1 FROM edges u JOIN nodes c ON c.id = u.dst AND c.kind = 'criterion' AND c.status <> 'superseded'
+             WHERE u.kind = 'pursues' AND u.src = s.dst
+               AND c.id NOT IN (SELECT proven_criterion_ids(required_checks)))), false)
   FROM anchors a
   JOIN nodes n ON n.id = a.node_id AND n.kind = 'intent'
   LEFT JOIN edges s ON s.src = a.node_id AND s.kind = 'spawns'
@@ -449,7 +579,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 -- Brief and index for an intent. 'pushed' items go into the brief in full:
--- constraints on the intent or its job, hints, and must-know facts.
+-- concepts on the intent or its job, hints, and must-know facts. A re-queued job's brief adds retry_brief.
 -- 'indexed' items appear as titles only, for the worker to retrieve if needed.
 -- Example call: SELECT * FROM brief_index('<intent uuid>');
 CREATE FUNCTION brief_index(intent UUID)
@@ -588,7 +718,7 @@ LANGUAGE sql STABLE AS $$
   JOIN edges s ON s.dst = po.src AND s.kind = 'serves'
   JOIN nodes c ON c.id = s.src AND c.status <> 'superseded'
   JOIN edges p ON p.dst = c.id AND p.kind = 'proves'
-  JOIN evidence ev ON ev.test_node = p.src AND ev.check_type = ANY (required_checks)
+  JOIN evidence ev ON ev.test_node = p.src AND ev.check_type = ANY (criterion_checks(c.payload, required_checks))
   WHERE o.id IN (SELECT met_outcome_ids(required_checks))
   GROUP BY o.id, o.created_at;
 $$;
@@ -655,6 +785,8 @@ $$;
 -- Workflow outcomes WO1 to WO7 for a period (SPEC.md section 14).
 -- Escaped defects are findings with payload {"escaped": true}; safety incidents are
 -- findings with payload {"safety_incident": true}.
+-- WO4 judges a report by the live criteria its job pursues. Concepts and superseded criteria are not proven by the
+-- query, so a job that pursues nothing else is left out rather than counted as a false claim.
 -- Example call: SELECT * FROM workflow_outcomes('{integration,mutation,review}', now() - interval '28 days', now());
 CREATE FUNCTION workflow_outcomes(required_checks TEXT[], period_start TIMESTAMPTZ, period_end TIMESTAMPTZ)
 RETURNS TABLE (outcome TEXT, measure TEXT, value NUMERIC)
@@ -675,12 +807,16 @@ LANGUAGE sql STABLE AS $$
                / NULLIF((SELECT jobs FROM n), 0), 1)
   UNION ALL
   SELECT 'WO4', 'Claim accuracy',
-         round((SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.src = s.dst)
-                                         AND NOT EXISTS (SELECT 1 FROM edges u WHERE u.kind = 'pursues' AND u.src = s.dst
-                                                         AND u.dst NOT IN (SELECT proven_criterion_ids(required_checks))))::numeric
-                       / NULLIF(count(*), 0)
+         round((SELECT count(*) FILTER (WHERE g.live > 0 AND g.live = g.proven)::numeric / NULLIF(count(*), 0)
                 FROM claims c JOIN edges s ON s.src = c.intent_id AND s.kind = 'spawns'
-                WHERE c.reported_success AND c.claimed_at >= period_start AND c.claimed_at < period_end), 3)
+                CROSS JOIN LATERAL (
+                  SELECT count(*) AS pursued,
+                         count(*) FILTER (WHERE n.kind = 'criterion' AND n.status <> 'superseded') AS live,
+                         count(*) FILTER (WHERE n.id IN (SELECT proven_criterion_ids(required_checks))) AS proven
+                  FROM edges u JOIN nodes n ON n.id = u.dst
+                  WHERE u.kind = 'pursues' AND u.src = s.dst) g
+                WHERE c.reported_success AND c.claimed_at >= period_start AND c.claimed_at < period_end
+                  AND (g.live > 0 OR g.pursued = 0)), 3)
   UNION ALL
   SELECT 'WO5', 'Cost per delivered job',
          round(((SELECT coalesce(sum(t.cost), 0) FROM tool_calls t

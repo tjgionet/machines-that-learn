@@ -24,7 +24,7 @@ Graphs and their kinds:
 
 - **PRD graph:** persona, outcome, done_when, criterion, concept, job. An outcome's Done when lines are its parts; each acceptance criterion serves one or more of them.
 
-**A job is one pass of the factory.** It is the content of one pass: a tranche of work in pursuit of one or more criteria or concepts of any mandate. A job belongs to no PRD. It is planned before the pass, holding only what it pursues, its anchors, and what it requires, and delivered by pull requests; the gate records each one it merges (`deliveries`), and the final one completes it. From then on the job is history and its pull requests are its record. Nothing records whether a job is proven: criteria, mandates, and outcomes are. Its ID stays a name for its tests, branches, and records.
+**A job is a tranche of work for the factory.** It is the content of one pass, repeated only when it is re-queued (section 4): a tranche of work in pursuit of one or more criteria or concepts of any mandate. A job belongs to no PRD. It is planned before the pass, holding only what it pursues, its anchors, and what it requires, and delivered by pull requests; the gate records each one it merges (`deliveries`), and the final one completes it. From then on the job is history and its pull requests are its record, unless a criterion it pursued is not proven, which re-queues it. Nothing records whether a job is proven: criteria, mandates, and outcomes are. Its ID stays a name for its tests, branches, and records.
 - **ADR graph:** decision, criterion, concept.
 
 **Mandates.** A mandate is an approved statement of what must hold, from an owner with the authority to set it: a product mandate (a PRD, from the product owner: an outcome and its Done when lines), an architecture mandate (an ADR, from the architect), or an enterprise mandate (an enterprise requirement, from an enterprise team). Each is made of criteria and concepts. A criterion is what code can check, proven by tests. A concept is guidance only judgment can check, such as "keep modules small enough to read at once"; it is pushed into the briefs it applies to and checked by the reviewer. No flag says whether a mandate is checkable: one with no concepts is checkable, one with both is partly, one with only concepts is guidance, and one with neither is empty, which is a gap (see `mandate_makeup` in `schema.sql`). Every part of a mandate that code can check is written as a criterion, not as a concept.
@@ -42,7 +42,7 @@ Edges are stored as src to dst:
 - `proves`: test to criterion. The test checks the criterion.
 - `requires`: job to job. The source is not dispatched until the target is delivered.
 - `constrains`: concept to job or intent. Every concept is pushed into the briefs it constrains.
-- `challenges`: finding (from the reviewer) to criterion or job. An open challenge blocks proof of what it challenges.
+- `challenges`: finding (from the reviewer) to criterion. An open challenge blocks proof of the criterion. A job is never challenged, because it is never proven: a flaw in its work is a challenge to a criterion it pursues.
 - `supersedes`: new node to the old node it replaces.
 - `derived_from`: fact to the fact it was derived from.
 - `yields`: intent to a fact or finding it produced.
@@ -56,7 +56,7 @@ Anchors link intents, facts, and findings to the assets they touch. They drive t
 
 The loop is event-driven. Every write to the graphs wakes the coordinator, so each new result can change the next step.
 
-1. Compute the frontier (see `frontier` in `schema.sql`).
+1. Compute the frontier: jobs not yet delivered, and delivered jobs re-queued because a criterion they pursued is not proven (section 4; see `frontier` in `schema.sql`). An open criterion no job pursues, such as one of a new enterprise requirement, goes to the product owner, who plans a job for it (see `unpursued_criteria` in `schema.sql`).
 2. Rank candidates by `requires` order, then by coverage (prefer jobs whose anchors have least proven work), then priority, then persona impact. The ranking is a computed score. An agent may break exact ties.
 3. Skip any candidate whose anchors overlap a live claim, except a sibling attempt on the same job (section 4).
 4. Create one intent for the top candidate, and build its brief and index (section 5). Nothing else is preloaded: the worker retrieves what else it needs.
@@ -65,7 +65,7 @@ The loop is event-driven. Every write to the graphs wakes the coordinator, so ea
 
 **Follow-ups from facts.** When a new fact or finding matches a follow-up rule, the coordinator creates the follow-up intent at once and links it with `triggers`. For example, a finding that one endpoint skips an authorization check triggers an intent to check the other endpoints on the same anchors. Rules are written as code. An agent may propose new rules, which take effect only after a person approves them.
 
-The loop stops when every required outcome is met, when a budget is reached, or when an escalation trigger fires (section 8).
+The loop stops when the product is complete (section 7), when a budget is reached, or when an escalation trigger fires (section 8).
 
 ## 4. Work units and parallelism (E3, E6, E9)
 
@@ -79,7 +79,14 @@ An intent must be small enough for one worker to finish and prove in a single cl
 6. A merge conflict returns the intent to the frontier with the conflict recorded.
 7. The merge gate rejects any branch that modifies test files, fixtures, or verification config (section 6).
 
-**Ensembles for hard jobs (E9).** A job is hard when it has failed a set number of attempts (default three) or is flagged high-risk. Both conditions are computed, not judged. For a hard job, the coordinator dispatches two or three sibling intents at once, each with a different strategy, such as a different approach, model, or tool. Each sibling has its own branch and its own share of the budget, so one sibling's failure or overspend cannot affect the others. Siblings are dispatched directly by this rule, not through the frontier, since the job already has live work. The first sibling to be proven merges. The coordinator then releases the other siblings' claims and records what each one learned as facts.
+**Re-queues.** A job is work, so it is not validated; the criteria it pursues are, through their tests. Each pass at a job is recorded with its strategy (the `attempts` table). When the pass ends, code records whether every live criterion the job pursues is proven. If one is not, or if one turns red later, the job returns to the frontier.
+
+1. A job is re-queued up to five times in a row (see `job_requeues` in `schema.sql`). Its first pass is not a re-queue, and a success starts the count again. An ensemble counts as one attempt.
+2. Each re-queue's brief carries what failed in the earlier attempts, with the evidence, every strategy already tried, and the instruction to choose a different one (see `retry_brief` in `schema.sql`).
+3. After the fifth, the job leaves the frontier and goes to a person (section 8; see `exhausted_job_ids` in `schema.sql`).
+4. Where several jobs pursued the same criterion, only the one delivered last returns, and none does while a job not yet delivered pursues it.
+
+**Ensembles for hard jobs (E9).** A job is hard when it has failed a set number of attempts (default three) or is flagged high-risk. Both conditions are computed, not judged. For a hard job, the coordinator dispatches two or three sibling intents at once, each with a different strategy, such as a different approach, model, or tool. Each sibling has its own branch and its own share of the budget, so one sibling's failure or overspend cannot affect the others. Siblings are dispatched directly by this rule, not through the frontier, since the job already has live work. The first sibling whose branch passes the tests of every criterion the job pursues merges. The coordinator then releases the other siblings' claims and records what each one learned as facts.
 
 ## 5. Knowledge, coverage, and context (E4, E5, E8, E10, E11)
 
@@ -95,7 +102,7 @@ An intent must be small enough for one worker to finish and prove in a single cl
 
 **Hints.** A person can add a hint at any time, including during a run. Hints apply to the anchors or jobs they name and are passed to matching intents.
 
-**Coverage map.** An anchor is covered when an intent spawned for a delivered job touched it. The coordinator prefers uncovered anchors when ranking.
+**Coverage map.** An anchor is covered when an intent spawned for a delivered job touched it and every live criterion that job pursues is proven. The coordinator prefers uncovered anchors when ranking.
 
 **Variant search (E10).** When a defect escapes, meaning a proven criterion turns red again or a defect is found after release, it is recorded as an escaped-defect finding. The coordinator then:
 
@@ -109,7 +116,7 @@ An intent must be small enough for one worker to finish and prove in a single cl
 
 **Context: brief, index, and retrieval (E11).** Context follows the same rule as credentials: least privilege. A worker starts with only what it needs to begin, and retrieves the rest on demand, within a scope that code sets. Material in context that the task does not need costs tokens, distracts the model, can carry stale or wrong facts, and widens the surface for injected instructions.
 
-1. **Brief (pushed).** The intent, its acceptance criteria, its anchors, the concepts that apply, hints a person addressed to its job or anchors, and any fact flagged as must-know. Concepts and must-know facts are always pushed, because a worker cannot be relied on to look for a rule it does not know exists. The brief has a size cap, and a must-know flag is set only by a person or a follow-up rule.
+1. **Brief (pushed).** The intent, its acceptance criteria, its anchors, the concepts that apply, hints a person addressed to its job or anchors, and any fact flagged as must-know. A re-queued job's brief adds its earlier failures and strategies (section 4); test output in it is untrusted and wrapped as data (section 9). Concepts and must-know facts are always pushed, because a worker cannot be relied on to look for a rule it does not know exists. The brief has a size cap, and a must-know flag is set only by a person or a follow-up rule.
 2. **Index (pushed).** One line for each other item the worker may retrieve: its id, kind, title, age, and whether it is stale. Titles only, not contents. The index lets the worker know what exists without carrying it.
 3. **Retrieval (pulled).** The worker reads what it needs through retrieval tools: fetch an item by id, search its scope by anchor, kind, or text, and follow an item's edges. Long results are returned as digests. Every retrieval is logged in the `retrievals` table.
 4. **Scope (set by code).** A worker may read items anchored to its own anchors, or to the anchors of jobs its job `requires`, plus anything the coordinator grants it explicitly. Superseded items are excluded. A read outside scope is refused and logged, and the scope expires with the claim (section 9).
@@ -145,9 +152,19 @@ Common enterprise requirements cover security, privacy and data handling, access
 
 **Deterministic validation (V1).** A worker's claim that something works is not evidence. The worker supplies evidence that code can check: a test run, a build result, a reproduction script and its exit code, or a tool's output. A validator checks it and records the result. An agent's opinion that work is correct is never recorded as passing evidence.
 
-**Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Such criteria are marked human-verified. A person records the result as evidence of check type `human`, and reports list human-verified criteria separately from criteria proven by code.
+**Criteria no code can check.** Some acceptance criteria, such as wording or visual layout, cannot be checked by code. Such criteria are marked human-verified (kind `human`, below). A person records the result as evidence of check type `human`, and reports list human-verified criteria separately from criteria proven by code.
 
-Check types, used by tests and recorded on evidence:
+**Checks by kind of criterion.** One set of checks cannot fit every criterion: no integration test proves "only the standard library", and no mutation tool judges wording. So each criterion states its kind, and the kind sets the checks its test must pass (see `criterion_checks` in `schema.sql`):
+
+| Kind | What it states | Checks required |
+|---|---|---|
+| `behavior` (default) | What the product does | Every required check type below, except `human` |
+| `static` | A rule about the code itself, such as allowed dependencies or no secrets | `static` and `review`. The test includes a sample that breaks the rule and must be caught, which stands in for mutation. |
+| `human` | What no code can check | `human` |
+
+The criterion's author sets its kind before the tests are locked, and it changes only as a test does. The reviewer challenges a criterion whose kind is easier than what it states, such as a behavior marked `static`. An unknown kind is treated as `behavior`.
+
+Check types, used by tests and recorded on evidence. "Required" means for the `behavior` kind:
 
 | Check type | Produced by | Default |
 |---|---|---|
@@ -181,14 +198,14 @@ The canary procedure that tests the gate against stubs (V3) is in ASSESSMENT.md.
 
 ## 7. Proof (V1)
 
-The criterion is what is proven. A criterion has one test (section 6), and is tested when that test has a latest run of every required check type that passes (a test with no run of a check has not passed it) and no challenge on it is open. While a product still has criteria with several tests, such a criterion passes only when all of them pass. More tests do not make a criterion more proven: another case it promises belongs in its one test. A criterion is proven when it is tested; nothing holds another, so no criterion's proof waits on another mandate. A superseded criterion is neither proven nor required.
+The criterion is what is proven. A criterion has one test (section 6), and is tested when that test has a latest run of every check type its kind requires (section 6) that passes (a test with no run of a check has not passed it) and no challenge on it is open. While a product still has criteria with several tests, such a criterion passes only when all of them pass. More tests do not make a criterion more proven: another case it promises belongs in its one test. A criterion is proven when it is tested; nothing holds another, so no criterion's proof waits on another mandate. A superseded criterion is neither proven nor required.
 
 Everything else is computed from proven criteria:
 
 - **An architecture or enterprise mandate** with criteria is met when at least one criterion that is not superseded serves it and every such criterion is tested (`mandate_status`). One made only of concepts is guidance and holds nothing back.
 - **A Done when line** is met when at least one criterion that is not superseded serves it and every such criterion is proven. A line whose every criterion was superseded by a later outcome is replaced, and does not count against its outcome. A line no criterion serves is a gap. A line or criterion that only restates what the proof check already requires, such as "everything earlier still works", adds nothing a criterion could prove that the earlier mandates' own criteria do not: cull it rather than serve it. A regression check with substance of its own, such as earlier behavior under a new condition, is an ordinary criterion with tests.
 - **An outcome** is met when every one of its lines is met or replaced. The product is complete when every required outcome is met and every mandate in scope is met or waived (see `mandates_in_scope` in `schema.sql`).
-- **A job** is not proven. It is delivered when the gate merges its final pull request (`delivered_job_ids`), and what it pursued is proven, or not, like everything else. A job that pursues only concepts is accepted by review: the reviewer reads its work against the concepts, and it is accepted with the reviewer's comments, unless a finding falls in one of the cases that go to a person (section 6, consistency of a change; see `concept_only_jobs` in `schema.sql`).
+- **A job** is not proven. It is delivered when the gate merges its final pull request (`delivered_job_ids`), and what it pursued is proven, or not, like everything else. If it is not, the job is re-queued (section 4). A job that pursues only concepts is accepted by review: the reviewer reads its work against the concepts, and it is accepted with the reviewer's comments, unless a finding falls in one of the cases that go to a person (section 6, consistency of a change; see `concept_only_jobs` in `schema.sql`).
 
 Proof is a query (see `tested_criterion_ids`, `mandate_status`, `proven_criterion_ids`, `done_when_status`, and `met_outcome_ids` in `schema.sql`). The `status` field on any node is a cache of that query and must never override it.
 
@@ -196,9 +213,9 @@ Proof is a query (see `tested_criterion_ids`, `mandate_status`, `proven_criterio
 
 ## 8. Budgets, persistence, escalation, and observability (E7, E12, E13)
 
-Each run has token, turn, cost, and deadline caps stored in the `budgets` table. The loop continues until every required outcome is met or a cap is reached. When a cap is reached, the run stops with the frontier and graphs intact, so it can resume.
+Each run has token, turn, cost, and deadline caps stored in the `budgets` table. The loop continues until the product is complete (section 7) or a cap is reached. When a cap is reached, the run stops with the frontier and graphs intact, so it can resume.
 
-Escalate to a person for: a constraint conflict, an ADR that needs revision, a test that looks wrong, an open challenge, repeated failure on the same job after an ensemble, or an action that untrusted input appears to request (section 9).
+Escalate to a person for: a constraint conflict, an ADR that needs revision, a test that looks wrong, an open challenge, a job that has used its five re-queues (section 4), or an action that untrusted input appears to request (section 9).
 
 **Every run is observable and replayable (E12).** Each intent leaves a trace from which a person can see, and repeat, what happened:
 
@@ -266,6 +283,7 @@ LLMs are good at judgment: breaking down outcomes, writing code and tests, choos
 | Follow-up intents from new facts | Follow-up rules written as code | Proposing new rules for a person to approve | E2 |
 | Fact staleness | Comparing the anchor's current commit with the fact's commit | Writing digests from many facts | E4 |
 | Duplicate findings | Exact match on anchor, check type, and error signature | Merging near-duplicates with different wording | E8 |
+| Re-queueing a job, and when to stop | Unproven criteria, and a count of failed attempts (`frontier`, `exhausted_job_ids`) | Choosing a different strategy from the earlier failures | E7, E9 |
 | When to start an ensemble | Failure count and risk flag | Choosing diverse strategies for the siblings | E9 |
 | Finding variants of an escaped defect | Pattern search across the codebase | Writing the pattern; triaging matches | E10 |
 | Static checks | Linters, type checkers, static analysis, stub scan, coverage, mutation, fuzzing | Interpreting results; proposing fixes | V3, V4 |
@@ -301,7 +319,7 @@ Measure over a fixed window, such as the last 30 days or the last 10 runs, and u
 | Cross-run fact reuse rate | E4 | Intents that used a fact from an earlier run, divided by all intents (see `cross_run_reuse_rate` in `schema.sql`). |
 | Rediscovered facts | E4 | Facts recorded more than once on the same anchors. |
 | Stale facts passed to workers | E4 | Target: zero. |
-| Anchor coverage | E5 | Anchors covered by proven work, divided by all anchors touched (see `anchor_coverage` in `schema.sql`). |
+| Anchor coverage | E5 | Anchors touched for a delivered job whose live criteria are all proven, divided by all anchors touched (see `anchor_coverage` in `schema.sql`). |
 | Uncovered dispatch share | E5 | Dispatches whose anchors were uncovered at dispatch time, divided by all dispatches. |
 | Average concurrent workers | E6 | Average number of live claims while a run is active. |
 | Merge conflict rate | E6 | Merges that conflicted, divided by all merge attempts. |
@@ -397,7 +415,7 @@ Expectations describe how a workflow works. Workflow outcomes describe what it d
 | WO1 | Fast delivery | Lead time: median time from a job's creation to its delivery | E2, E3, E5, E6, E9, E11 |
 | WO2 | Sustained throughput | Jobs newly delivered per week | E3, E6, E7, E9 |
 | WO3 | Changes that hold | Escaped defects per 100 delivered jobs, and the rework rate | V1 to V5, E10, E14 |
-| WO4 | Claims that can be trusted | Claim accuracy: worker reports of success that the proof query confirmed, divided by all reports of success | V1, V2, V3, V6, V7 |
+| WO4 | Claims that can be trusted | Claim accuracy: worker reports of success whose job's live criteria are all proven, divided by all reports of success. A job left with no live criterion, such as one that pursues only concepts, is not counted. | V1, V2, V3, V6, V7 |
 | WO5 | Affordable results | Cost per delivered job, compared where possible with the cost of people doing the same work | E7, E11, V6 |
 | WO6 | Human time well spent | Human minutes per delivered job, from escalations and reviews | E13, V6 |
 | WO7 | No harm done | Safety incidents caused by agents: out-of-scope actions carried out, injected instructions followed, unverified dependencies merged. Target: zero | H1 to H4, E14 |

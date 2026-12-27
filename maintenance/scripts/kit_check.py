@@ -51,7 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent   # the repository root
 KIT = "kit"
 MAINT = "maintenance"
 DOCS = ["README.md", "kit/SPEC.md", "kit/ASSESSMENT.md", "kit/REPORT_TEMPLATE.md", "maintenance/README.md",
-        "kit/QUICK_ASSESSMENT.md", "kit/MEASURING.md", "kit/examples/example-report.md"]
+        "kit/QUICK_ASSESSMENT.md", "kit/MEASURING.md", "kit/ADOPTING.md", "kit/examples/example-report.md"]
 SCHEMA = "kit/schema.sql"
 SOURCES = ROOT / "maintenance" / "sources.json"
 ID_RE = re.compile(r"\b(WO|E|V|H)(\d+)\b")
