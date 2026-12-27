@@ -46,7 +46,7 @@ jobs:
       agent_action: ${{ steps.agent.outputs.agent_action }}
       needs_attention: ${{ steps.report.outputs.needs_attention }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0              # full history: agent health and the reverted-lines check read it
           persist-credentials: false  # no git credential left on disk for later steps
@@ -126,7 +126,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/kit-maintenance.yml/enable"
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.review.outputs.base_sha }}   # the commit the review job worked from
 
