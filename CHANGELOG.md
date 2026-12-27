@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.21.0, 2026-12-26
+
+Unproven work comes back, and every kind of criterion can be proven.
+
+**Added**
+
+- **Re-queues** (SPEC section 4). A job whose criteria are not proven, or turn red after delivery, returns to the frontier, up to five times in a row, then goes to a person. Since 0.15.0 a delivered job never returned. Each re-queue's brief carries the earlier failures with their evidence, the strategies tried, and the instruction to choose another. New: the `attempts` table, `job_requeues`, `retry_brief`, `unfinished_job_ids`, and `exhausted_job_ids`.
+- **`unpursued_criteria`** lists open criteria no job pursues, such as those of a requirement added after the product shipped.
+- **Checks by kind of criterion** (SPEC section 6): `behavior` (the default) needs every required check, `static` needs static and review, and `human` needs a person's result. Since 0.18.0 every test needed every check, so a static rule or a human-verified criterion could never be proven. New: `criterion_checks`.
+
+**Changed**
+
+- **Challenges** are to criteria only. A job is work and is not validated.
+- **`anchor_coverage`** counts an anchor as covered only while the job's live criteria are proven.
+- The loop stops when the product is complete, mandates included, not when its outcomes alone are met.
+
+**Fixed**
+
+- **Claim accuracy (WO4)** no longer counts a true report as false because its job also pursues a concept or a superseded criterion.
+
+**To move**: give an agent `kit/ADOPTING.md`, step-by-step instructions for bringing these changes into a running factory, with the points where a person decides.
+
 ## 0.20.1, 2026-12-26
 
 The rest of the kit catches up with 0.15.0, 0.19.0 and 0.20.0. No query or rule changes.

@@ -544,4 +544,128 @@ SELECT pg_temp.expect('one test per criterion: a test of two criteria is listed,
   AND (SELECT array_agg(criterion_id) FROM redundant_criterion_tests) = ARRAY['00000000-0000-0000-0000-000000000901'::uuid]);
 ROLLBACK;
 
+-- ---------------------------------------------------------------------------
+-- 0.21.0: re-queues, checks by kind of criterion, claim accuracy
+-- ---------------------------------------------------------------------------
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title, payload) VALUES
+ ('00000000-0000-0000-0000-000000001001','prd','outcome','Exports work','{}'),
+ ('00000000-0000-0000-0000-000000001002','prd','done_when','An export opens','{}'),
+ ('00000000-0000-0000-0000-000000001003','prd','criterion','File opens','{}'),
+ ('00000000-0000-0000-0000-000000001004','prd','job','First job','{}'),
+ ('00000000-0000-0000-0000-000000001005','prd','job','Later job','{}'),
+ ('00000000-0000-0000-0000-000000001006','exploration','test','open test','{}'),
+ ('00000000-0000-0000-0000-000000001007','exploration','intent','first work','{}'),
+ ('00000000-0000-0000-0000-000000001008','exploration','intent','later work','{}');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001002','00000000-0000-0000-0000-000000001001','part_of'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001003','00000000-0000-0000-0000-000000001002','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001004','00000000-0000-0000-0000-000000001003','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001005','00000000-0000-0000-0000-000000001003','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001006','00000000-0000-0000-0000-000000001003','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001007','00000000-0000-0000-0000-000000001004','spawns'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001008','00000000-0000-0000-0000-000000001005','spawns');
+INSERT INTO anchors VALUES ('00000000-0000-0000-0000-000000001008','svc/export');
+INSERT INTO deliveries(id, job_id, pr, final, merged_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001004','pr/1',true, now() - interval '20 days'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001005','pr/2',true, now() - interval '19 days');
+INSERT INTO attempts(id, job_id, strategy, started_at, ended_at, succeeded) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001005','stream the file', now() - interval '20 days', now() - interval '19 days', true);
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001006','integration',true, now() - interval '19 days');
+SELECT pg_temp.expect('requeue: a delivered job whose criteria are proven stays out of the frontier',
+  NOT EXISTS (SELECT 1 FROM frontier('{integration}'))
+  AND (SELECT covered FROM anchor_coverage('{integration}') WHERE asset_ref = 'svc/export'));
+INSERT INTO evidence(id, test_node, check_type, passed, run_at, summary, artifact) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001006','integration',false, now() - interval '10 days','truncated at 1MB','log/1');
+SELECT pg_temp.expect('requeue: when a criterion turns red, only the job delivered last returns, and its anchor is uncovered',
+  (SELECT array_agg(title) FROM frontier('{integration}')) = ARRAY['Later job']
+  AND NOT (SELECT covered FROM anchor_coverage('{integration}') WHERE asset_ref = 'svc/export'));
+SELECT pg_temp.expect('requeue: the brief carries the failure, its evidence, the strategy tried, and the instruction',
+  (SELECT count(*) FROM retry_brief('00000000-0000-0000-0000-000000001005') WHERE item = 'instruction') = 1
+  AND (SELECT detail FROM retry_brief('00000000-0000-0000-0000-000000001005') WHERE item = 'strategy') = 'stream the file'
+  AND (SELECT detail || ' ' || artifact FROM retry_brief('00000000-0000-0000-0000-000000001005') WHERE item = 'failure')
+      = 'File opens: integration: truncated at 1MB log/1');
+SELECT pg_temp.expect('requeue: a job with no finished attempt has no retry brief',
+  NOT EXISTS (SELECT 1 FROM retry_brief('00000000-0000-0000-0000-000000001004')));
+INSERT INTO attempts(id, job_id, strategy, started_at, ended_at, succeeded)
+ SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000001005','strategy ' || i,
+        now() - interval '9 days' + i * interval '1 day', now() - interval '8 days 12 hours' + i * interval '1 day', false
+ FROM generate_series(1, 4) i;
+SELECT pg_temp.expect('requeue: after four failed re-queues the job may be tried once more',
+  (SELECT array_agg(title) FROM frontier('{integration}')) = ARRAY['Later job']
+  AND NOT EXISTS (SELECT 1 FROM exhausted_job_ids('{integration}')));
+INSERT INTO attempts(id, job_id, strategy, started_at, ended_at, succeeded) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001005','strategy 5', now() - interval '3 days', now() - interval '2 days', false);
+SELECT pg_temp.expect('requeue: after five, it leaves the frontier and goes to a person',
+  NOT EXISTS (SELECT 1 FROM frontier('{integration}'))
+  AND (SELECT array_agg(id) FROM exhausted_job_ids('{integration}') e(id)) = ARRAY['00000000-0000-0000-0000-000000001005'::uuid]);
+INSERT INTO nodes(id, graph, kind, title) VALUES ('00000000-0000-0000-0000-000000001009','prd','job','New job');
+INSERT INTO attempts(id, job_id, strategy, started_at, ended_at, succeeded)
+ SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000001009','s' || i, now() + i * interval '1 minute', now() + i * interval '1 minute', false
+ FROM generate_series(1, 5) i;
+SELECT pg_temp.expect('requeue: a first pass is not a re-queue, so a new job gets one pass and five re-queues',
+  (SELECT requeues FROM job_requeues() WHERE job_id = '00000000-0000-0000-0000-000000001009') = 4
+  AND EXISTS (SELECT 1 FROM frontier('{integration}') WHERE title = 'New job'));
+ROLLBACK;
+
+BEGIN;
+INSERT INTO nodes(id, graph, kind, title, payload) VALUES
+ ('00000000-0000-0000-0000-000000001101','prd','criterion','Behavior','{}'),
+ ('00000000-0000-0000-0000-000000001102','adr','criterion','Only the standard library','{"proof": "static"}'),
+ ('00000000-0000-0000-0000-000000001103','prd','criterion','The wording is kind','{"proof": "human"}'),
+ ('00000000-0000-0000-0000-000000001104','prd','criterion','Unknown kind','{"proof": "trust me"}'),
+ ('00000000-0000-0000-0000-000000001111','exploration','test','t1','{}'),
+ ('00000000-0000-0000-0000-000000001112','exploration','test','t2','{}'),
+ ('00000000-0000-0000-0000-000000001113','exploration','test','t3','{}'),
+ ('00000000-0000-0000-0000-000000001114','exploration','test','t4','{}'),
+ ('00000000-0000-0000-0000-000000001121','enterprise','requirement','No secrets in code','{"applies_to": "all"}'),
+ ('00000000-0000-0000-0000-000000001122','enterprise','criterion','Secret scan is clean','{"proof": "static"}'),
+ ('00000000-0000-0000-0000-000000001131','prd','job','Mixed job','{}'),
+ ('00000000-0000-0000-0000-000000001132','adr','concept','Keep modules small','{}'),
+ ('00000000-0000-0000-0000-000000001133','exploration','intent','mixed work','{}');
+INSERT INTO edges(id, src, dst, kind) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001111','00000000-0000-0000-0000-000000001101','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001112','00000000-0000-0000-0000-000000001102','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001113','00000000-0000-0000-0000-000000001103','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001114','00000000-0000-0000-0000-000000001104','proves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001122','00000000-0000-0000-0000-000000001121','serves'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001131','00000000-0000-0000-0000-000000001103','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001131','00000000-0000-0000-0000-000000001132','pursues'),
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001133','00000000-0000-0000-0000-000000001131','spawns');
+INSERT INTO evidence(id, test_node, check_type, passed)
+ SELECT gen_random_uuid(), t::uuid, k, true FROM (VALUES
+  ('00000000-0000-0000-0000-000000001111','static'), ('00000000-0000-0000-0000-000000001111','review'),
+  ('00000000-0000-0000-0000-000000001112','static'),
+  ('00000000-0000-0000-0000-000000001113','human'),
+  ('00000000-0000-0000-0000-000000001114','static'), ('00000000-0000-0000-0000-000000001114','human')) v(t, k);
+SELECT pg_temp.expect('kinds: a static rule still needs its review, and behavior and unknown kinds need every check',
+  (SELECT array_agg(id) FROM proven_criterion_ids('{integration,mutation,review}') p(id)) = ARRAY['00000000-0000-0000-0000-000000001103'::uuid]);
+INSERT INTO evidence(id, test_node, check_type, passed) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001112','review',true);
+SELECT pg_temp.expect('kinds: a static rule is proven by static and review, a human one by a person',
+  (SELECT array_agg(id ORDER BY id) FROM proven_criterion_ids('{integration,mutation,review}') p(id))
+  = ARRAY['00000000-0000-0000-0000-000000001102'::uuid, '00000000-0000-0000-0000-000000001103'::uuid]);
+
+SELECT pg_temp.expect('plan: an open criterion of a requirement in scope that no job pursues is listed',
+  '00000000-0000-0000-0000-000000001122' IN (SELECT unpursued_criteria('{integration,mutation,review}')));
+INSERT INTO waivers(id, mandate_id, approved_by, reason, expires_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001121','secops','later', now() + interval '1 day');
+SELECT pg_temp.expect('plan: a waived requirement asks for no job',
+  '00000000-0000-0000-0000-000000001122' NOT IN (SELECT unpursued_criteria('{integration,mutation,review}')));
+
+INSERT INTO claims(id, intent_id, worker_id, branch, lease_until, released_at, reported_success) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001133','w1','b1', now(), now(), true);
+SELECT pg_temp.expect('WO4: a concept the job also pursues does not make a true report false',
+  (SELECT value FROM workflow_outcomes('{integration,mutation,review}', now() - interval '1 day', now() + interval '1 day') WHERE outcome = 'WO4') = 1);
+UPDATE nodes SET status = 'superseded' WHERE id = '00000000-0000-0000-0000-000000001103';
+SELECT pg_temp.expect('WO4: a report whose criteria were all superseded is left out',
+  (SELECT value FROM workflow_outcomes('{integration,mutation,review}', now() - interval '1 day', now() + interval '1 day') WHERE outcome = 'WO4') IS NULL);
+UPDATE nodes SET status = 'open' WHERE id = '00000000-0000-0000-0000-000000001103';
+INSERT INTO evidence(id, test_node, check_type, passed, run_at) VALUES
+ (gen_random_uuid(),'00000000-0000-0000-0000-000000001113','human',false, now() + interval '1 minute');
+SELECT pg_temp.expect('WO4: a report of success on a red criterion is false',
+  (SELECT value FROM workflow_outcomes('{integration,mutation,review}', now() - interval '1 day', now() + interval '1 day') WHERE outcome = 'WO4') = 0);
+ROLLBACK;
+
 \echo 'All schema tests passed.'
