@@ -15,17 +15,21 @@ on:
         required: true
 
 permissions:
-  contents: write           # create the tag and the release
+  contents: read
 
 jobs:
   release:
+    # Only the owner, only in this repository. A tag push or a manual run by anyone else does nothing.
+    if: github.repository == 'tjgionet/machines-that-learn' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
+    permissions:
+      contents: write           # create the tag and the release
     env:
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
 
