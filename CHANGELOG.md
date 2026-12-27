@@ -2,10 +2,11 @@
 
 ## 0.21.1, 2026-12-26
 
-The maintenance machinery now meets the kit's own expectations where it fell short. Nothing a factory uses changes.
+The maintenance machinery now meets the kit's own expectations where it fell short, and every release tells an agent how to adopt it. No query, rule, or measure changes.
 
 **Added**
 
+- **Adoption guides.** `kit/ADOPTING.md` tells an agent integrated with a factory how to move it to a newer version, across one release or many. `kit/adopting/` has a guide for each release since 0.8.0: the data to migrate, what to change, where a person decides, and how to check. The consistency check fails, and so a release cannot be published, when a version has no guide.
 - **Started only by the owner (H1, H3).** The consistency check fails if any workflow can be started by an event anyone can cause on a public repository (issues, comments, `pull_request_target`, forks, and similar), if a workflow with a secret or write access runs on anything but a schedule, a manual run, or a push, or if such a job lacks a guard limiting it to this repository and its owner. The maintenance and release workflows carry that guard. `maintenance/README.md` lists the repository settings code cannot check.
 - **Least privilege (H3).** The weekly run is split into a read-only review job, which holds the model credential, and a publish job, which can write but holds no model credential and reaches main only by pull request. `kit_check.py patch-check` refuses any part of the review job's patch outside the kit's documents, `sources.json`, page snapshots, and the agent log.
 - **Pinned dependencies (H4).** Every action is pinned to a commit, the CI database image to a digest, and Claude Code to an exact version; the consistency check enforces all three. Dependabot proposes action updates as pull requests.
@@ -15,7 +16,8 @@ The maintenance machinery now meets the kit's own expectations where it fell sho
 
 **Tested**
 
-- 21 new offline tests, 51 in all. Each new check was broken on purpose to confirm a test fails.
+- 27 new offline tests, 57 in all. Each new check was broken on purpose to confirm a test fails.
+- The adoption guides' SQL, run one release at a time and as a single jump from every published version: each ends with the same tables, constraints, functions, and views as a fresh install.
 
 ## 0.21.0, 2026-12-26
 
@@ -37,7 +39,7 @@ Unproven work comes back, and every kind of criterion can be proven.
 
 - **Claim accuracy (WO4)** no longer counts a true report as false because its job also pursues a concept or a superseded criterion.
 
-**To move**: give an agent `kit/ADOPTING.md`, step-by-step instructions for bringing these changes into a running factory, with the points where a person decides.
+**To move**: give an agent `kit/ADOPTING.md` and `kit/adopting/0.21.0.md`.
 
 ## 0.20.1, 2026-12-26
 

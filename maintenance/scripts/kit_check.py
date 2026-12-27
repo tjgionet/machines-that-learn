@@ -198,7 +198,11 @@ def check():
             if obj not in defined:
                 problem(name, f"names {obj}, which schema.sql does not define")
 
-    # 9. The sources registry is valid.
+    # 9. Every release tells an integrated agent how to adopt it.
+    for where, what in guide_problems():
+        problem(where, what)
+
+    # 10. The sources registry is valid.
     try:
         data = load_sources()
     except (OSError, json.JSONDecodeError) as exc:
@@ -225,11 +229,46 @@ def check():
                 if ident not in known:
                     problem("sources.json", f"{sid} shaped {ident}, which is not defined in README.md")
 
-    # 10. The maintenance workflows follow the kit's own hardening (H3, H4).
+    # 11. The maintenance workflows follow the kit's own hardening (H3, H4).
     for where, what in workflow_problems():
         problem(where, what)
 
     return problems
+
+
+# ---------------------------------------------------------------------------
+# adoption guides
+# ---------------------------------------------------------------------------
+
+FIRST_RELEASE = (0, 8, 0)      # the first published version, so there is nothing to adopt it from
+GUIDE_SECTIONS = ("What changes", "Data", "Do this", "Check")
+
+
+def guide_problems():
+    """Each version in the changelog after the first release has a guide in kit/adopting/ with every section
+    filled in, listed in kit/ADOPTING.md; and no guide is for a version the changelog does not have."""
+    out = []
+    versions = re.findall(r"^## (\d+\.\d+\.\d+)\b", read("CHANGELOG.md"), re.M)
+    needed = [v for v in versions if tuple(map(int, v.split("."))) > FIRST_RELEASE]
+    index = read("kit/ADOPTING.md")
+    for v in needed:
+        name = f"kit/adopting/{v}.md"
+        if not (ROOT / name).exists():
+            out.append((name, f"is missing: version {v} has no adoption guide"))
+            continue
+        text = read(name)
+        if not text.startswith(f"# Adopting {v}\n"):
+            out.append((name, f"does not start with '# Adopting {v}'"))
+        for section in GUIDE_SECTIONS:
+            m = re.search(rf"^## {section}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+            if not m or not m.group(1).strip():
+                out.append((name, f"has no '{section}' section, or an empty one"))
+        if f"`adopting/{v}.md`" not in index:
+            out.append(("kit/ADOPTING.md", f"does not list the guide for {v}"))
+    for path in sorted((ROOT / "kit" / "adopting").glob("*.md")):
+        if path.stem not in needed:
+            out.append((f"kit/adopting/{path.name}", "is for a version the changelog does not have"))
+    return out
 
 
 # ---------------------------------------------------------------------------
