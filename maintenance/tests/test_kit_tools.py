@@ -103,6 +103,35 @@ class TestConsistency(KitCopy):
         self.assertTrue(any("E99" in p["problem"] for p in self.kc.check()))
 
 
+class TestAdoptionGuides(KitCopy):
+    def problems(self):
+        return [f"{p['where']}: {p['problem']}" for p in self.kc.check()]
+
+    def test_every_release_has_a_guide(self):
+        self.assertEqual(self.kc.guide_problems(), [])
+
+    def test_a_new_version_without_a_guide_fails_the_check(self):
+        self.write("CHANGELOG.md", self.read("CHANGELOG.md").replace("# Changelog\n", "# Changelog\n\n## 9.9.9, 2030-01-01\n\nNew.\n", 1))
+        self.assertTrue(any("9.9.9 has no adoption guide" in p for p in self.problems()))
+
+    def test_an_automated_entry_needs_no_guide(self):
+        self.ka.add_changelog(["a change"], "2030-01-01")
+        self.assertEqual(self.kc.guide_problems(), [])
+
+    def test_an_empty_section_fails_the_check(self):
+        text = self.read("kit/adopting/0.21.0.md")
+        self.write("kit/adopting/0.21.0.md", text[:text.index("## Check\n")] + "## Check\n")
+        self.assertTrue(any("no 'Check' section" in p for p in self.problems()))
+
+    def test_an_unlisted_guide_fails_the_check(self):
+        self.write("kit/ADOPTING.md", self.read("kit/ADOPTING.md").replace("`adopting/0.20.0.md`", "`x`"))
+        self.assertTrue(any("does not list the guide for 0.20.0" in p for p in self.problems()))
+
+    def test_a_guide_for_no_version_fails_the_check(self):
+        shutil.copy(self.root / "kit/adopting/0.20.0.md", self.root / "kit/adopting/7.7.7.md")
+        self.assertTrue(any("7.7.7.md: is for a version" in p for p in self.problems()))
+
+
 class TestPages(KitCopy):
     def test_markup_churn_is_ignored_and_text_changes_are_kept(self):
         a = b'<!DOCTYPE html><html><head><meta name="csrf" content="1"></head><body><script nonce="a">x</script><h1>T</h1><p>One.</p></body></html>'

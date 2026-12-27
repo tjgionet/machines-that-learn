@@ -57,6 +57,7 @@ jobs:
         run: |
           version="${TAG#v}"
           awk -v v="## $version," 'index($0, v) == 1 {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          printf '\n\n**Adopting this version:** give the agent integrated with your factory `kit/ADOPTING.md`, which leads it to `kit/adopting/%s.md` and the guide for each release on the way.\n' "$version" >> notes.md
           printf '\n\nThis release contains the kit only. The maintenance machinery and review agent stay in the repository under `maintenance/`.\n' >> notes.md
 
       - name: Publish

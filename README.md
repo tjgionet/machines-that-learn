@@ -304,7 +304,8 @@ machines-that-learn/
 │   ├── QUICK_ASSESSMENT.md   eleven questions, about an hour, to see where to start
 │   ├── ASSESSMENT.md         step-by-step assessment procedure
 │   ├── MEASURING.md          how to take each measure from git, CI, trackers, and agent logs
-│   ├── ADOPTING.md           instructions for an agent moving a factory to the latest version
+│   ├── ADOPTING.md           instructions for an agent moving a factory to a newer version
+│   ├── adopting/             one guide per release: data to migrate, what to change, how to check
 │   ├── REPORT_TEMPLATE.md    the report an assessment produces
 │   ├── SPEC.md               reference design, code-vs-LLM decision table, measure definitions
 │   ├── schema.sql            PostgreSQL schema, proof and scheduling functions, measure queries
@@ -335,7 +336,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 
 | If you are… | Start with |
 |:--|:--|
-| an **agent or team** moving a factory to the latest version | `kit/ADOPTING.md` |
+| an **agent** integrated with a factory, moving it to a newer version | `kit/ADOPTING.md`, then the guide for each release on the way in `kit/adopting/` |
 | a **team lead** setting improvement targets | `kit/QUICK_ASSESSMENT.md`, then [the expectations](#the-expectations) and `kit/ASSESSMENT.md` |
 | an **agent** asked to assess a workflow | `kit/ASSESSMENT.md`, filling in `kit/REPORT_TEMPLATE.md` |
 | a **builder** of AISDLC tooling | `kit/SPEC.md` and `kit/schema.sql` |

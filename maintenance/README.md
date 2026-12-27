@@ -187,8 +187,9 @@ When you add or change a query, add a check for it with a known answer. Then bre
 
 1. Run `python3 maintenance/scripts/kit_check.py check` and fix anything it reports.
 2. Add an entry to `CHANGELOG.md`: the version, the date, what changed, which sources prompted it, and how it was tested.
-3. Use a minor version for new or changed expectations, and a patch version for fixes and wording.
-4. Tag the version and push the tag, for example `git tag v0.8.0 && git push origin v0.8.0`, or open the Actions tab, choose **Kit release**, select **Run workflow**, and type the version (the workflow creates the tag itself). The Kit release workflow then publishes a release containing only the kit: the top-level README, LICENSE, CHANGELOG, the banner images, and `kit/`. Teams can adopt that without the maintenance machinery or the review agent.
+3. Write a guide in `kit/adopting/`, named for the version, for the agents integrated with factories, and list it in `kit/ADOPTING.md`. It says what changes, the data to migrate, what to do, where a person decides, and how to check. If nothing is needed, it says so. Run its SQL on a database built from the previous release's schema, with sample data, and confirm the result matches a fresh install. Where it undoes an earlier release, add a "Going further than" line to that release's guide. The consistency check fails without a guide, so the release cannot be published.
+4. Use a minor version for new or changed expectations, and a patch version for fixes and wording.
+5. Tag the version and push the tag, for example `git tag v0.8.0 && git push origin v0.8.0`, or open the Actions tab, choose **Kit release**, select **Run workflow**, and type the version (the workflow creates the tag itself). The Kit release workflow then publishes a release containing only the kit: the top-level README, LICENSE, CHANGELOG, the banner images, and `kit/`. Teams can adopt that without the maintenance machinery or the review agent.
 
 ## Cadence
 
