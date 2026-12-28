@@ -33,14 +33,14 @@
           "what": "Misuse and internet exposure reporting",
           "sha256": null,
           "checked": null,
-          "failures": 2
+          "failures": 3
         },
         {
           "url": "https://pasqualepillitteri.it/en/news/36347/artex-guide-autonomous-ai-penetration-testing",
           "what": "Architecture walkthrough",
           "sha256": null,
           "checked": null,
-          "failures": 2
+          "failures": 3
         }
       ],
       "reviews": []
@@ -66,14 +66,14 @@
           "url": "https://www.xbow.com/",
           "what": "Product claims and published results",
           "sha256": "cc56bf8f187d7e7bca17c92be5b464f2a5161451f304b92ea047bb5ea6bf354e",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         },
         {
           "url": "https://i.blackhat.com/BH-USA-25/Presentations/US-25-Dolan-Gavitt-AI-Agents-for-Offsec-with-Zero-False-Positives-Thursday.pdf",
           "what": "Black Hat USA 2025 talk on zero-false-positive validation",
           "sha256": "3f3039a975382a3c1da147372a210d52cec4d4db3b3a7b06814027d20e0d122b",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -97,14 +97,14 @@
           "url": "https://team-atlanta.github.io/blog/post-afc",
           "what": "Final results and overview",
           "sha256": "81132ab7e09b0929f44cd9a732384b8b6edc795571a08d1d1ff6e6d4871bf3e4",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         },
         {
           "url": "https://team-atlanta.github.io/blog/post-atl-infra/",
           "what": "Infrastructure, isolation, and budgets",
           "sha256": "67e8c4142bd1f91a84d6b8b3660e1dec3ada3454d65761b29828d8b5898d1571",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -129,7 +129,7 @@
           "url": "https://www.trailofbits.com/buttercup/",
           "what": "Project page, talks, and blog series",
           "sha256": "4a8bdf2420ef64dc605e1889a158f9f23c0e47fcf0708e500bfc71527fe644fa",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -152,7 +152,7 @@
           "url": "https://projectzero.google/2024/10/from-naptime-to-big-sleep.html",
           "what": "From Naptime to Big Sleep",
           "sha256": "69e309fb7bf74ee019000f710f3b992626fd6f2750c6c1844a8e95a1e8f8d188",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -176,7 +176,7 @@
           "url": "https://raw.githubusercontent.com/usestrix/strix/HEAD/README.md",
           "what": "Repository README (raw file, stable between visits)",
           "sha256": "225773e3f015fd5ec1d85f3eda4e33d2d745b751d40f882e647882e789fab4b9",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -199,7 +199,7 @@
           "url": "https://raw.githubusercontent.com/vxcontrol/pentagi/HEAD/README.md",
           "what": "Repository README (raw file, stable between visits)",
           "sha256": "9671fb8d6f6e0d5e028c02ebb8d8d4b737e5e3eb8fa30403f82378afc877a7b7",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -224,7 +224,7 @@
           "url": "https://arxiv.org/html/2509.09207v2",
           "what": "Paper",
           "sha256": "951805df8b7e7a1892972e6252e45a166d7b4e7e7530ad9d41a0b61bd478b8b4",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -254,15 +254,15 @@
         {
           "url": "https://arxiv.org/abs/2512.09882",
           "what": "Paper",
-          "sha256": "c1647247f977ec1ccc53ba5f962680ca3f17df098e73739947b18409a8f64881",
-          "checked": "2026-12-21",
+          "sha256": "bb27d653c81f7d99c05dbc88f3fefa92db5b86ffeaa3bf0f8fb9a9a01f060421",
+          "checked": "2026-12-28",
           "failures": 0
         },
         {
           "url": "https://arxiv.org/pdf/2512.09882v2",
           "what": "Full paper",
           "sha256": "e83eb9c7e3f92f02bafdc819e79f7c14a3df26d801eaf89e265592cd21759659",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ],
@@ -290,7 +290,7 @@
           "url": "https://arxiv.org/abs/2604.19049",
           "what": "Abstract page (stable between visits; the HTML version changed between identical runs)",
           "sha256": "06d132735b3c42e89c1ff82733077ed16ae469715aa38b6ac64ca2e23b4d1a69",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ]
@@ -306,7 +306,7 @@
           "url": "https://arxiv.org/abs/2605.21779",
           "what": "Primary source",
           "sha256": "c63c49fa28b3875d9a30b10dff65c86b2ea5d5e81579f6bc6bbeee908066d00c",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ]
@@ -322,7 +322,7 @@
           "url": "https://aclanthology.org/2026.findings-acl.928.pdf",
           "what": "Primary source",
           "sha256": "14ced17008096d6a78edaabf0378b45810ddba1dc3adb7647502034dd54e3bd4",
-          "checked": "2026-12-21",
+          "checked": "2026-12-28",
           "failures": 0
         }
       ]
@@ -1680,6 +1680,294 @@
       "published": "2026-12-16",
       "via": "Feed: Palo Alto Networks Unit 42",
       "summary": "Static OAuth tokens leave AI agents vulnerable to prompt injection hijacks. Read Unit 42’s analysis on securing workflows by verifying execution intent. The post The Future of OAuth Threats appeared first on Unit 42 ."
+    },
+    {
+      "id": "inbox-skillspector-a-pre-publication-security-",
+      "name": "SkillSpector: A Pre-Publication Security Control for Agent Skills",
+      "url": "https://arxiv.org/abs/2612.38115",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "Agent skills package procedural knowledge for large language model (LLM) agents in a form that can be discovered and loaded at inference time. They let agents acquire domain-specific workflows without retraining, but they also create a new software supply-chain surface: a skill may combine natural-l"
+    },
+    {
+      "id": "inbox-signed-but-never-verified-securing-oauth",
+      "name": "Signed but Never Verified: Securing OAuth Delegation against Prompt-Injected LLM Assistants",
+      "url": "https://arxiv.org/abs/2612.33442",
+      "found": "2026-12-28",
+      "published": "2026-12-20",
+      "via": "arXiv: abs:\"LLM\" AND abs:\"vulnerability\" AND abs:\"agents\" AND abs:\"validation\"",
+      "summary": "When an AI agent operates as an OAuth client, the IETF Transaction Tokens draft permits issuers to incorporate request values into signed claims without verifying their provenance. An adversary who steers the agent's inputs can obtain valid signatures over adversarial claims and gain unauthorized ac"
+    },
+    {
+      "id": "inbox-deepswe-pro-can-coding-agents-complete-l",
+      "name": "DeepSWE-Pro: Can Coding Agents Complete Long-Horizon Tasks with Interdependent Requirements?",
+      "url": "https://arxiv.org/abs/2612.37611",
+      "found": "2026-12-28",
+      "published": "2026-12-22",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "We introduce DeepSWE-Pro, a long-horizon software engineering benchmark that extends DeepSWE with more demanding repository-level tasks centered on interdependent requirements. It comprises 227 original tasks across 94 repositories and 22 programming languages. We study how coding agents' ability to"
+    },
+    {
+      "id": "inbox-senior-swe-bench-evaluating-coding-agent",
+      "name": "Senior SWE-bench: Evaluating Coding Agents as Senior Software Engineers",
+      "url": "https://arxiv.org/abs/2612.35119",
+      "found": "2026-12-28",
+      "published": "2026-12-21",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Coding agents are expected to perform like senior engineers: they are tasked with building features from underspecified requirements, investigating and fixing bugs from user-reported symptoms, and writing high-quality code that meets broader codebase standards. However, popular benchmarks evaluate a"
+    },
+    {
+      "id": "inbox-beyond-code-generation-evaluating-llm-ag",
+      "name": "Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization",
+      "url": "https://arxiv.org/abs/2612.34655",
+      "found": "2026-12-28",
+      "published": "2026-12-21",
+      "via": "arXiv: abs:\"agentic\" AND abs:\"software engineering\" AND abs:\"verification\"",
+      "summary": "Evaluating whether LLM coding agents can build complete, stateful software systems from dense written specifications remains a critical challenge in software engineering. Existing coding benchmarks primarily focus on short-program synthesis or repository repair, leaving open how faithfully agents im"
+    },
+    {
+      "id": "inbox-patch-conditioned-regression-recovery-fr",
+      "name": "Patch-Conditioned Regression Recovery from Partial Success in Coding Agents",
+      "url": "https://arxiv.org/abs/2612.41320",
+      "found": "2026-12-28",
+      "published": "2026-12-24",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Autonomous coding agents are typically evaluated by whether they ultimately produce a patch that resolves a software issue. Yet an agent may reach an intermediate state that is neither a complete failure nor a correct solution: its edit can fix the requested behavior while introducing regressions in"
+    },
+    {
+      "id": "inbox-3dgameagentbench-evaluating-coding-agent",
+      "name": "3DGameAgentBench: Evaluating Coding Agents under Changing Game Requirements",
+      "url": "https://arxiv.org/abs/2612.41291",
+      "found": "2026-12-28",
+      "published": "2026-12-24",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents can now turn natural language descriptions into playable 3D games. Over many turns of dialogue, users add new requirements and revise or withdraw earlier ones. Testing the latest request can miss a broken feature. Reusing every earlier test can penalize a change the user requested. We "
+    },
+    {
+      "id": "inbox-benchsage-building-executable-agent-benc",
+      "name": "BenchSage: Building Executable Agent Benchmarks from Plain-Language Requests",
+      "url": "https://arxiv.org/abs/2612.40707",
+      "found": "2026-12-28",
+      "published": "2026-12-24",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Evaluating AI agents requires testing how they act in real environments, which are costly to build and verify by hand. Existing automated methods either generate static question--answer sets or rely on agents to design and check tasks from scratch, which often yields unreliable tests. We introduce B"
+    },
+    {
+      "id": "inbox-where-ribs-meet-walls-junction-evidence-",
+      "name": "Where Ribs Meet Walls: Junction Evidence for CAD Agents on Partially Scanned Thin-Walled Parts",
+      "url": "https://arxiv.org/abs/2612.40423",
+      "found": "2026-12-28",
+      "published": "2026-12-24",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents can now write editable CAD programs for 3D scans, yet on thin-walled parts they get the overall shape right and the junctions wrong: where walls, ribs and bosses meet, fillets are left sharp, ribs stop short of their wall, and gussets go missing. Such errors barely change IoU or Chamfe"
+    },
+    {
+      "id": "inbox-editrl-adapting-coding-agents-to-proprie",
+      "name": "EditRL: Adapting Coding Agents to Proprietary Code with Static Analysis and Execution Feedback",
+      "url": "https://arxiv.org/abs/2612.39703",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Reinforcement learning (RL) with execution feedback has improved coding agents on public benchmarks, where each task comes with a test. Such feedback could help agents adapt to languages and frameworks underrepresented in their training data. In proprietary codebases, however, most real-world editin"
+    },
+    {
+      "id": "inbox-video-editing-is-a-coding-problem-editin",
+      "name": "Video Editing is a Coding Problem: Editing Videos via 3D Scene Programs",
+      "url": "https://arxiv.org/abs/2612.39604",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Instruction-guided video editing requires modifying target content while preserving unrelated structure and motion across time. Existing methods edit directly in pixel or latent space, packing 3D geometry, physical dynamics, and multi-step planning implicitly into neural weights. As a result, they s"
+    },
+    {
+      "id": "inbox-coding-agents-can-write-code-can-they-de",
+      "name": "Coding Agents Can Write Code. Can They Delete It?",
+      "url": "https://arxiv.org/abs/2612.39207",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents are increasingly capable of writing code. But do they know what code to delete? As software evolves, some code outlives its original purpose, while other seemingly obsolete code continues to serve users in ways that are difficult to observe within the repository. Deciding what to remov"
+    },
+    {
+      "id": "inbox-big-agent-is-watching-you-an-empirical-s",
+      "name": "Big Agent is Watching You: An Empirical Study of Things That Should Probably Not Work",
+      "url": "https://arxiv.org/abs/2612.39025",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Your electricity meter may know when you leave home. Your snack bag may remember the music playing nearby. Even the rhythm of an AI's reply may reveal which deployment it came from. Extracting information from such side channels has traditionally required specialized expertise, and someone who knows"
+    },
+    {
+      "id": "inbox-code-of-conduct-code-only-policies-for-e",
+      "name": "Code of Conduct: Code-Only Policies for Embodied Urban Navigation",
+      "url": "https://arxiv.org/abs/2612.38342",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Just as in human social life, most smooth motions along an urban sidewalk are continuous and permissible, while safe conduct hinges on excluding discrete inadmissible actions. Learning those boundaries from demonstrations demands broad coverage of rare encounters, whereas online language agents hand"
+    },
+    {
+      "id": "inbox-rushhour-a-recovery-framework-and-correc",
+      "name": "RushHour: A Recovery Framework and Correctness Benchmark for LLM-Based Repair of HPC Workflows",
+      "url": "https://arxiv.org/abs/2612.38027",
+      "found": "2026-12-28",
+      "published": "2026-12-22",
+      "via": "arXiv: abs:\"coding agents\" AND abs:\"benchmark\"",
+      "summary": "Coding agents can autonomously diagnose, repair, and relaunch failed scientific workflows. However, a workflow that completes successfully after a repair may not be correct; it may no longer perform the intended experiment, execute within its resource allocation, or comply with site and user policie"
+    },
+    {
+      "id": "inbox-vunokfertoas-codex-jailbreak",
+      "name": "vunokfertoas/codex-jailbreak",
+      "url": "https://github.com/vunokfertoas/codex-jailbreak",
+      "found": "2026-12-28",
+      "published": "2026-12-21",
+      "via": "GitHub: topic:llm-security stars:>100",
+      "summary": "Codex 破甲（codex jailbreak）：codex 破甲提示词 / 破甲指令 / 破甲 skill，兼容 codex 破甲 github、codex 破限破甲、codex 接入 deepseek 破甲、gpt 破甲、codex jailbreak prompt / guide。 (1923 stars)"
+    },
+    {
+      "id": "inbox-binkljinokef-dsh-purge",
+      "name": "binkljinokef/dsh-purge",
+      "url": "https://github.com/binkljinokef/dsh-purge",
+      "found": "2026-12-28",
+      "published": "2026-12-21",
+      "via": "GitHub: topic:prompt-injection stars:>50",
+      "summary": "dsh-purge · DeepSeek Harness 破甲 — 提示词管理、状态诊断、一键回滚的 DSH 插件；dsh purge CLI 检查并清除六类提示词策略（refusal_preamble / disclaimer_tail / hedging_phrases / safety_boilerplate / moralizing_closer），支持 Windows / macOS / Linux。dsh purge jailbreak for DeepSeek Harness. (1137 stars)"
+    },
+    {
+      "id": "inbox-limbo0x01-osm",
+      "name": "Limbo0x01/osm",
+      "url": "https://github.com/Limbo0x01/osm",
+      "found": "2026-12-28",
+      "published": "2026-12-21",
+      "via": "GitHub: topic:penetration-testing topic:ai-agents stars:>50",
+      "summary": "AI bug bounty agent for your terminal (bugbounty, pentesting, CTF). Does recon, hunts for bugs and proves IDOR, XSS and SSRF with real evidence. Sandboxed, stays in scope, any model: Claude, GPT, Gemini or local. Claude Code can guide it over MCP. (157 stars)"
+    },
+    {
+      "id": "inbox-bash-is-the-only-tool-a-coding-agent-nee",
+      "name": "Bash is the only tool a coding agent needs",
+      "url": "https://ytimesy.com/blog/bash-only",
+      "found": "2026-12-28",
+      "published": "2026-12-26",
+      "via": "Hacker News: agentic coding",
+      "summary": "116 points, 118 comments; discussion: https://news.ycombinator.com/item?id=51055600"
+    },
+    {
+      "id": "inbox-ask-hn-where-did-you-move-to-from-claude",
+      "name": "Ask HN: Where did you move to from Claude Code",
+      "url": "https://news.ycombinator.com/item?id=51002896",
+      "found": "2026-12-28",
+      "published": "2026-12-22",
+      "via": "Hacker News: agentic coding",
+      "summary": "1417 points, 564 comments; discussion: https://news.ycombinator.com/item?id=51002896"
+    },
+    {
+      "id": "inbox-show-hn-assert-a-new-way-to-review-softw",
+      "name": "Show HN: Assert – A new way to review software",
+      "url": "https://news.ycombinator.com/item?id=50957838",
+      "found": "2026-12-28",
+      "published": "2026-12-18",
+      "via": "Hacker News: agentic coding",
+      "summary": "71 points, 45 comments; discussion: https://news.ycombinator.com/item?id=50957838"
+    },
+    {
+      "id": "inbox-mistral-ai-discloses-breach-asks-users-t",
+      "name": "Mistral AI discloses breach, asks users to rotate credentials",
+      "url": "https://www.bleepingcomputer.com/news/security/mistral-ai-urges-vibe-sandbox-users-to-rotate-creds-after-breach/",
+      "found": "2026-12-28",
+      "published": "2026-12-28",
+      "via": "Feed: BleepingComputer",
+      "summary": "Paris-based artificial intelligence (AI) company Mistral AI notified customers of a security breach after attackers accessed their Vibe sandboxes in early November. [...]"
+    },
+    {
+      "id": "inbox-orlando-health-confirms-disruption-cause",
+      "name": "Orlando Health confirms disruption caused by AI-powered ARTEX cyberattack",
+      "url": "https://www.bleepingcomputer.com/news/security/orlando-health-confirms-ai-powered-artex-cyberattack/",
+      "found": "2026-12-28",
+      "published": "2026-12-26",
+      "via": "Feed: BleepingComputer",
+      "summary": "Florida healthcare system Orlando Health has confirmed that it's recent disruptions were caused by an ARTEX AI-powered cyberattack that forced the organization to take IT systems offline. [...]"
+    },
+    {
+      "id": "inbox-singapore-healthcare-data-breach-impacts",
+      "name": "Singapore healthcare data breach impacts 1.1 million people",
+      "url": "https://www.bleepingcomputer.com/news/security/singapore-healthcare-data-breach-impacts-11-million-people/",
+      "found": "2026-12-28",
+      "published": "2026-12-24",
+      "via": "Feed: BleepingComputer",
+      "summary": "Singapore's NHG Health has disclosed a data breach affecting approximately 1.1 million people, with the country's health minister indicating that threat actors may have used AI tools in the attack. [...]"
+    },
+    {
+      "id": "inbox-papercut-ng-mf-servers-targeted-in-ai-as",
+      "name": "PaperCut NG, MF servers targeted in AI-assisted zero-day attacks",
+      "url": "https://www.bleepingcomputer.com/news/security/papercut-ng-mf-servers-targeted-in-ai-assisted-zero-day-attacks/",
+      "found": "2026-12-28",
+      "published": "2026-12-24",
+      "via": "Feed: BleepingComputer",
+      "summary": "Printing software company PaperCut is warning that hackers are using AI tools to exploit complex chains of vulnerabilities in internet-facing NG and MF servers. [...]"
+    },
+    {
+      "id": "inbox-endings-and-beginnings",
+      "name": "Endings and Beginnings",
+      "url": "https://simonwillison.net/2026/Dec/27/endings-and-beginnings/",
+      "found": "2026-12-28",
+      "published": "2026-12-27",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Endings and Beginnings Armin Ronacher's end-of-year review of the current state of agentic engineering and what needs to come next. There's a lot to think about in this one. I share Armin's concern that the people who have opted out of this new world are the people who's voices and experience are mo"
+    },
+    {
+      "id": "inbox-you-can-t-force-people-to-fix-things-an-",
+      "name": "You Can't Force People to Fix Things: An Interview with Colin Percival",
+      "url": "https://simonwillison.net/2026/Dec/27/hn-51072289/",
+      "found": "2026-12-28",
+      "published": "2026-12-27",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "My comment on You Can&#x27;t Force People to Fix Things: An Interview with Colin Percival &mdash; Hacker News. Since I started leaning hard into coding agents, I have noticed that my tolerance for technical debt has gone WAY down. It used to be that taking on technical debt was a development time tr"
+    },
+    {
+      "id": "inbox-datasette-edit-datasette-advent-day-23",
+      "name": "Datasette Edit (Datasette Advent Day 23)",
+      "url": "https://simonwillison.net/2026/Dec/23/datasette-edit/",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "Datasette Edit (Datasette Advent Day 23) Datasette Edit (at edit.datasette.io ) provides a new way to use Datasette that's designed to help create, modify, and clean SQLite database files. Datasette Edit evolved from Datasette Lite - Datasette in your browser using WebAssembly and Pyodide - but with"
+    },
+    {
+      "id": "inbox-quoting-boris-cherny",
+      "name": "Quoting Boris Cherny",
+      "url": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "Feed: Simon Willison's Weblog",
+      "summary": "When Claude Code launched in February 2025, Claude wrote a low single-digit percentage of the code merged at Anthropic. Fifteen months later, it wrote more than 80%. Today it’s nearly 100% , and I haven’t written a line by hand in over a year. [...] When I started the Claude Code team, we built six-"
+    },
+    {
+      "id": "inbox-behind-the-prompts-what-agentic-attacker",
+      "name": "Behind the prompts: What agentic attackers’ own conversations reveal",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/",
+      "found": "2026-12-28",
+      "published": "2026-12-23",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "AI-powered attacks are getting cheaper, but they're not always going according to plan. Recovered conversations between attackers and their AI agents reveal what happens behind the scenes. The post Behind the prompts: What agentic attackers’ own conversations reveal appeared first on Microsoft Secur"
+    },
+    {
+      "id": "inbox-meeting-the-pace-of-ai-powered-attacks-n",
+      "name": "Meeting the pace of AI-powered attacks: New agentic defenses against ARTEX",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/12/21/meeting-the-pace-of-ai-powered-attacks-new-agentic-defenses-against-artex/",
+      "found": "2026-12-28",
+      "published": "2026-12-22",
+      "via": "Feed: Microsoft Security Blog",
+      "summary": "Learn how Microsoft Perception and Defender help you counter agentic attacks like ARTEX, from web app pen testing to automated incident remediation. The post Meeting the pace of AI-powered attacks: New agentic defenses against ARTEX appeared first on Microsoft Security Blog ."
+    },
+    {
+      "id": "inbox-breaking-the-agentic-attack-lifecycle-ta",
+      "name": "Breaking the Agentic Attack Lifecycle: Tactical Defense Against Agentic Offensive Frameworks",
+      "url": "https://unit42.paloaltonetworks.com/defense-against-agentic-offensive-frameworks/",
+      "found": "2026-12-28",
+      "published": "2026-12-21",
+      "via": "Feed: Palo Alto Networks Unit 42",
+      "summary": "We explore how attackers use AOFs to boost attack speed and effectiveness, analyzing key platforms and sharing defender mitigation strategies. The post Breaking the Agentic Attack Lifecycle: Tactical Defense Against Agentic Offensive Frameworks appeared first on Unit 42 ."
     }
   ],
   "dismissed": [],
