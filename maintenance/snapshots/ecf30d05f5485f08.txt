@@ -36,6 +36,8 @@ View PDF
 HTML (experimental)
 TeX Source
 view license
+Additional Features
+Audio Summary
 Current browse context:
 cs.AI
 < prev
@@ -50,7 +52,7 @@ cs
 cs.CR
 cs.CY
 References & Citations
-NASA ADS
+SciX
 Google Scholar
 Semantic Scholar
 export BibTeX citation
@@ -109,23 +111,14 @@ Both individuals and organizations that work with arXivLabs have embraced and ac
 Have an idea for a project that will add value for arXiv's community? Learn more about arXivLabs.
 Which authors of this paper are endorsers? |
 Disable MathJax (What is MathJax?)
-We gratefully acknowledge support from
-our major funders,
+We gratefully acknowledge support from our major funders,
 member institutions, ,
 and all contributors.
-About
-·
-Help
-·
-Contact
-·
-Subscribe
-·
-Copyright
-·
-Privacy
-·
-Accessibility
-·
+About ·
+Help ·
+Contact ·
+Subscribe ·
+Copyright ·
+Privacy ·
+Accessibility ·
 Operational Status (opens in new tab)
-Major funding support from
