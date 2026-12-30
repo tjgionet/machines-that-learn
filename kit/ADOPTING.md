@@ -23,6 +23,7 @@ Give the agent this file, the guides from the release after the factory's versio
 | `adopting/0.20.1.md` | Wording | No | No |
 | `adopting/0.21.0.md` | Re-queues; checks by kind of criterion | Yes | Yes |
 | `adopting/0.21.1.md` | Nothing required | No | No |
+| `adopting/0.22.0.md` | Start with something to use; key promises found before tests | No | Yes |
 
 0.8.0 was the first published version. A factory older than that adopts the target version fresh.
 

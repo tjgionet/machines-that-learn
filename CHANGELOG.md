@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.0, 2026-12-29
+
+A new product starts with something its owner can use, and its key promises are found before any test is written. No query or measure changes.
+
+**Added**
+
+- **A new product starts with something to use** (SPEC section 2). The kit began at written Done when lines and never said how to find them. Now the owner uses a working version first, and the lines are written from what they say about it. The version they liked may become the product's first version, unless a mistake would be costly.
+- **A product mandate holds promises, not a description** (SPEC section 2). Each promise is identified, clarified, and simplified with the owner in discovery. The initiative decides how many there are. How it works and numbers chosen by taste stay in the code, or in a concept.
+- **One exception to tests first** (SPEC section 6). A liked first version already has its code, so each promise's test must be shown to fail on a copy that breaks the promise.
+- A sign of a gap for E1, and an open question on when promises are clear enough to write tests from.
+
+**Why**
+
+A small game was built both ways by one factory. From its written description: about 140 criteria, 1,274 lines of code, 5,427 of tests, about 34 dollars, and not finished. From a version its owner played and liked: 11 criteria, 208 lines of code, 166 of tests. Its owner preferred the second. The second had the first's lessons, and its conversation's cost was not counted, so this is one case and not a measurement.
+
 ## 0.21.1, 2026-12-26
 
 The maintenance machinery now meets the kit's own expectations where it fell short, and every release tells an agent how to adopt it. No query, rule, or measure changes.
