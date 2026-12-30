@@ -28,6 +28,10 @@ Graphs and their kinds:
 - **ADR graph:** decision, criterion, concept.
 
 **Mandates.** A mandate is an approved statement of what must hold, from an owner with the authority to set it: a product mandate (a PRD, from the product owner: an outcome and its Done when lines), an architecture mandate (an ADR, from the architect), or an enterprise mandate (an enterprise requirement, from an enterprise team). Each is made of criteria and concepts. A criterion is what code can check, proven by tests. A concept is guidance only judgment can check, such as "keep modules small enough to read at once"; it is pushed into the briefs it applies to and checked by the reviewer. No flag says whether a mandate is checkable: one with no concepts is checkable, one with both is partly, one with only concepts is guidance, and one with neither is empty, which is a gap (see `mandate_makeup` in `schema.sql`). Every part of a mandate that code can check is written as a criterion, not as a concept.
+
+**A product mandate holds promises, not a description.** A Done when line says what the owner would be upset to lose. How the product works, and numbers chosen by taste, stay out of the mandate: they live in the code, where they are free to change, or in a concept when they matter without being a promise. The key promises are found in discovery, before any test is written. With the owner, each one is identified (they would be upset to lose it), clarified (it has one meaning, in their words, and code or a person can tell whether it holds), and simplified (promises that say the same become one, and one that only says how the product works is dropped). The initiative decides how many there are: no number is a rule. An enterprise or architecture mandate holds as many rules as its risk needs.
+
+**A new product starts with something to use.** People often learn what they want by using something, not by reading a description of it. So before an outcome's Done when lines are written, the owner says who it is for, how it should feel, and what must never happen, and gets a working version with a switch for each open choice. It is changed until they say it is right, and the lines are written from what they said. It has a small budget of its own, and it proves nothing. The version the owner liked may then become the product's first version, once it passes the type and static checks, a review, and every mandate in scope (section 6 says how its tests are made). Where a mistake is costly, as with money, personal data, safety, or an act that cannot be undone, it is not kept: the product is built tests first. The owner says which before the version is made. A later change that only use can judge is tried on a copy in the same way before it becomes a line.
 - **Enterprise graph:** requirement, criterion. Requirements every applicable product must meet, set by enterprise teams rather than by a product's PRD, each manifested by criteria (E14).
 - **Exploration graph:** intent, fact, finding, hint, test, digest. A digest is a summary of many facts, used to keep worker context small.
 
@@ -128,7 +132,7 @@ The brief, index, and scope are computed by code (see `retrieval_scope` and `bri
 
 ## 6. Verification (V1 to V5)
 
-Tests are written from the PRD before implementation starts. Tests change only through a testing intent that holds its own claim.
+Tests are written from the PRD before implementation starts. The one exception is a first version the owner liked (section 2): its code exists, so each promise's test must be shown to fail on a copy of the product that breaks that promise, and those runs are recorded as evidence. Every later job is tests first. Tests change only through a testing intent that holds its own claim.
 
 **One test per criterion.** Each live criterion is proven by exactly one test, and that test proves only that criterion: the minimal covering set. A criterion with several cases (every row, column, and diagonal of a board) checks them as a table inside its one test, which names the case that fails. A criterion too large for one test is split into criteria. Code checks the count (see `untested_criteria`, `redundant_criterion_tests`, `tests_with_many_criteria`, and `tests_without_criteria` in `schema.sql`): the gate refuses a tests patch that breaks it, and the proof check reports what is left. The reviewer checks what code cannot: that the test's cases cover every case the criterion's words promise.
 
@@ -366,6 +370,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 | E1 | Requirements exist only in prose, tests cannot be matched to them, or criteria are never reviewed for what they leave out. |
 | E2 | The plan is fixed up front, a person dispatches every step, or new findings do not lead to follow-up work until someone notices. |
 | E3 | Tasks span many sessions, or depend on one agent's conversation history. |
+| E1 | Tests were written before the owner had clarified and simplified the promises they prove, or criteria are often replaced because the owner changed their mind after using the product. |
 | E4 | Workers do not write back what they learn, later tasks or later runs rediscover it, or stale facts are passed on. |
 | E5 | There is no record of which parts of the system have proven work. |
 | E6 | Workers share a working tree, overlap without a check, merge without passing checks, or run one at a time when work could run in parallel. |
@@ -399,6 +404,7 @@ A measure that cannot be taken is itself a finding. A workflow that does not rec
 - Whether the stub scan should ever block a merge.
 - Whether required check types should vary by job risk.
 - How strict the tool-call allowlist should be before it slows normal work.
+- How a workflow can tell that an outcome's promises are clear and simple enough to write tests from.
 - How large a brief may grow before it should be cut, and which facts deserve must-know status.
 - How wide a retrieval scope should be: the intent's anchors only, or also the anchors of related jobs.
 - How large each agent role's evaluation set should be, and how often it is refreshed from new work.

@@ -373,7 +373,7 @@ The repository has two parts. **`kit/` is the kit**: the documents and schema a 
 
 - **Outcome:** a result a person wants, stated in their own terms, such as "a customer can export their data".
 - **Persona:** a type of user an outcome serves.
-- **Done when:** the list of results that says an outcome is met. Each line is a node of the PRD graph.
+- **Done when:** the list of results that says an outcome is met. Each line is a promise the owner would be upset to lose, and a node of the PRD graph.
 - **Acceptance criterion:** one result code can check, part of a mandate: it serves a line of an outcome's Done when, an enterprise requirement, or an architecture decision. The criterion is what is proven: by its tests' evidence, never by an agent's word.
 - **Job:** the content of one pass of the factory: a tranche of work in pursuit of one or more criteria or concepts of any mandate. It belongs to no PRD, is planned before the pass and delivered by pull requests, and is then history: its pull requests are its record. If a criterion it pursued is not proven, it is re-queued, up to five times. A job is not proven; what it pursued is. One that pursues only concepts is accepted by review, and goes to a person only in the cases that hold a change for one.
 - **Delivered:** a job whose final pull request the gate has merged.
